@@ -74,12 +74,12 @@ textarea.field-control { min-height: 185rpx; height: 185rpx; display: block; lin
 .upload-icon { font-size: 1.65em; line-height: 1; }
 .upload-compact { width: max-content; min-height: 64rpx; padding: 8rpx 18rpx; border: 2rpx solid #829f86; }
 .photo-grid { margin: 14rpx 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12rpx; }
-.photo-cell { position: relative; border-radius: 13rpx; background: #e5ead8; overflow: hidden; }
-.photo-cell image { width: 100%; aspect-ratio: 1; }
+.photo-cell { position: relative; aspect-ratio: 1; border-radius: 13rpx; background: #e5ead8; overflow: hidden; }
+.photo-cell image { width: 100%; height: 100%; }
 .remove-photo { position: absolute; top: 0; right: 0; width: 49rpx; height: 49rpx; color: #fff; background: #243e32; font-size: 28rpx; border-radius: 0 0 0 13rpx; }
-.mask { position: fixed; inset: 0; background: rgba(19,34,27,.52); z-index: 8; }
+.mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(19,34,27,.52); z-index: 8; }
 .bottom-sheet { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 28rpx 28rpx 0 0; padding: 24rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); background: #fffefa; }
-.sheet-row { display: flex; text-align: left; align-items: center; gap: 16rpx; min-height: 81rpx; padding: 13rpx 0; border-bottom: 1rpx solid #ede9de; }
+.sheet-row { box-sizing: border-box; display: flex; text-align: left; align-items: center; gap: 16rpx; min-height: 81rpx; padding: 10rpx 0; border-bottom: 1rpx solid #ede9de; }
 .close { width: 54rpx; height: 54rpx; color: #516057; font-size: 1.35em; }
 .timeline { margin-top: 15rpx; }
 .timeline-row { position: relative; min-height: 76rpx; padding: 1rpx 0 14rpx 52rpx; }

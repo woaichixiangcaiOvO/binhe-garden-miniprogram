@@ -339,6 +339,7 @@ test('10 个已注册页面的事件绑定、模板和静态资源文件齐全',
     for (const key of ['iconPath', 'selectedIconPath']) assert.ok(fs.existsSync(path.join(root, item[key])))
   }
   for (const route of list) {
+    assert.ok(fs.existsSync(path.join(root, `${route}.json`)), `${route} 缺少原生页面配置`)
     const instance = usePage(route, { kind: 'join', id: 8 })
     const file = path.join(root, `${route}.wxml`)
     const source = fs.readFileSync(file, 'utf8')
