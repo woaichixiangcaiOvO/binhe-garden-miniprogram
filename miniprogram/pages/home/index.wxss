@@ -1,0 +1,20 @@
+.home { padding-top: 20rpx; }
+.identity { margin-bottom: 25rpx; }
+.home-avatar { width: 109rpx; height: 109rpx; }
+.notice-hero { position: relative; overflow: hidden; min-height: 365rpx; border-radius: 27rpx; background: linear-gradient(110deg, #e8efdb, #e3ecd4); }
+.notice-art { position: absolute; bottom: 0; right: 0; width: 31%; height: 76%; }
+.notice-copy { position: relative; z-index: 1; width: 75%; padding: 20rpx 23rpx; }
+.notice-kicker { color: #116c42; font-weight: 700; gap: 7rpx; margin-bottom: 12rpx; }
+.notice-kicker image { width: 44rpx; height: 38rpx; }
+.notice-hero .h1 { margin: 6rpx 0 7rpx; }
+.notice-time { display: inline-block; color: #066344; font-weight: 700; background: #f5f8e6; padding: 1rpx 12rpx; border-radius: 17rpx; margin: 7rpx 0 10rpx; }
+.notice-link { color: #096644; font-size: .88em; font-weight: 700; padding: 13rpx 8rpx 7rpx 0; text-align: left; }
+.notice-excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.service-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14rpx; }
+.service { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2rpx solid #fffdf7; border-radius: 22rpx; min-height: 156rpx; padding: 7rpx 9rpx 10rpx; font-size: 1em; font-weight: 700; background: #edf0df; }
+.service.aid { background-color: #f8edcc; }
+.service-landscape { position: absolute; bottom: 0; width: 100%; height: 45%; opacity: .68; }
+.service-icon, .service text { position: relative; }
+.service-icon { width: 72rpx; height: 64rpx; margin: 0 0 4rpx; }
+.current-order { width: 100%; min-height: 88rpx; text-align: left; padding: 12rpx 17rpx; font-weight: 700; font-size: 1em; }
+.current-icon { width: 53rpx; height: 53rpx; }

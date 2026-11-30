@@ -1,0 +1,12 @@
+<template name="photoForm">
+  <view wx:if="{{photos.length}}" class="photo-grid">
+    <view wx:for="{{photos}}" wx:key="*this" class="photo-cell">
+      <image src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="viewPhoto" aria-label="预览照片" />
+      <button class="remove-photo" data-index="{{index}}" catchtap="removePhoto" aria-label="移除照片">×</button>
+    </view>
+  </view>
+  <button wx:if="{{limit > photos.length}}" class="upload {{compact ? 'upload-compact' : ''}}" bindtap="addPhoto" disabled="{{choosing || submitting}}">
+    <text wx:if="{{!compact}}" class="upload-icon">＋</text>
+    <text>{{label}}</text>
+  </button>
+</template>

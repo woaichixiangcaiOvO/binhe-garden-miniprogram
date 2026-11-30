@@ -1,0 +1,33 @@
+<view class="page {{large ? 'large' : ''}} home">
+  <view class="row gap identity">
+    <image class="avatar home-avatar" src="/assets/binbin-avatar.webp" mode="aspectFill" aria-label="滨滨" />
+    <view><text class="h2 block">钱塘滨和花园</text><text class="small muted block">杭州 · 滨江</text></view>
+  </view>
+
+  <view wx:if="{{latest}}" class="notice-hero">
+    <image wx:if="{{latest.id === 1}}" class="notice-art" src="/assets/water-illustration.webp" mode="aspectFill" />
+    <view class="notice-copy">
+      <view class="row notice-kicker"><image src="/assets/service-notices.png" mode="aspectFit" /><text>社区通知</text></view>
+      <text class="h1 block">{{latest.title}}</text>
+      <view wx:if="{{latest.id === 1}}"><text class="notice-time">周三 9:00–11:00</text><text class="small summary">供水管道检修，请提前做好用水准备。</text></view>
+      <text wx:else class="small summary notice-excerpt">{{latest.body}}</text>
+      <button class="notice-link" data-page="notices" bindtap="navigate">查看通知 ›</button>
+    </view>
+  </view>
+
+  <view class="h2 space-top space-bottom">常用服务</view>
+  <view class="service-grid">
+    <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate">
+      <image class="service-landscape" src="/assets/river-footer.webp" mode="aspectFill" />
+      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" /><text>{{item.name}}</text>
+    </button>
+  </view>
+
+  <block wx:if="{{current}}">
+    <view class="h2 space-top space-bottom">{{actor === 'office' ? '待处理工单' : actor === 'tech' ? '我的维修任务' : '我正在办'}}</view>
+    <button class="card between current-order" bindtap="showCurrent">
+      <image class="current-icon" src="/assets/service-repair.png" mode="aspectFit" />
+      <text class="grow">{{current.place}}</text><text class="badge {{current.state}}">{{current.label}}</text>
+    </button>
+  </block>
+</view>

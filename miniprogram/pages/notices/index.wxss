@@ -1,0 +1,9 @@
+.notice-banner, .office-banner { height: 155rpx; border-radius: 19rpx; margin-bottom: 23rpx; overflow: hidden; }
+.office-banner { position: relative; background: #e8efde; }
+.office-banner image { position: absolute; width: 100%; height: 100%; }
+.office-banner text { position: relative; display: block; padding: 17rpx 15rpx; }
+.notice-entry { position: relative; border-left: 2rpx solid #bed2ba; margin-left: 10rpx; padding: 0 0 23rpx 24rpx; }
+.notice-dot { position: absolute; width: 12rpx; height: 12rpx; left: -7rpx; top: 12rpx; border-radius: 50%; background: #14754d; }
+.notice-title { margin: 3rpx 0 8rpx; }
+.notice-body { margin-bottom: 12rpx; }
+.notice-photo { width: 100%; aspect-ratio: 2.12; margin: 10rpx 0; border-radius: 17rpx; background: #e5ecda; }

@@ -1,0 +1,7 @@
+.aid-hero { height: 182rpx; }
+.done-hero { height: 225rpx; }
+.detail-row { padding: 24rpx 0; }
+.parcel { width: 100rpx; height: 100rpx; border-radius: 17rpx; flex: none; }
+.finished { text-align: center; padding: 30rpx 0; }
+.completion { width: 225rpx; height: 225rpx; margin: 0 auto; }
+.leaves { width: calc(100% + 48rpx); height: 137rpx; margin: 0 -24rpx; }

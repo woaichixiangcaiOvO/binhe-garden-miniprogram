@@ -1,0 +1,14 @@
+.profile-head { position: relative; overflow: hidden; padding: 25rpx 24rpx 15rpx; border-radius: 24rpx; background: #edf0dd; }
+.profile-head .row, .profile-head button { position: relative; }
+.profile-art { position: absolute; right: 0; bottom: 0; width: 80%; height: 70%; opacity: .68; }
+.profile-link { width: 100%; min-height: 66rpx; padding-top: 12rpx; margin-top: 12rpx; border-top: 1rpx solid #d8e3d0; font-size: .9em; text-align: left; }
+.profile-join { margin-top: 20rpx; }
+.welcome { width: 100%; border-radius: 19rpx; margin-top: 23rpx; }
+.me-links .menu-row { margin: 0 21rpx; width: calc(100% - 42rpx); }
+.menu-row { display: flex; min-height: 91rpx; align-items: center; text-align: left; gap: 13rpx; padding: 12rpx 0; font-size: 1em; font-weight: 700; }
+.menu-row:not(:last-child) { border-bottom: 1rpx solid #e6e1d7; }
+.menu-row image { width: 53rpx; height: 53rpx; padding: 3rpx; border-radius: 13rpx; background: #e6ecd9; }
+.menu-row switch { transform: scale(.83); transform-origin: right; }
+.me-footer { width: calc(100% + 48rpx); margin: 37rpx -24rpx -43rpx; }
+.roles .h2 { text-align: center; padding-left: 54rpx; }
+.role-list { max-height: 55vh; }

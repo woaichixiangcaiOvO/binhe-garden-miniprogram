@@ -1,0 +1,5 @@
+.repair-icon { width: 105rpx; height: 105rpx; flex: none; border-radius: 17rpx; }
+.detail-summary { padding: 19rpx 21rpx; }
+.work-line, .work-status { border-top: 1rpx solid #e1e2d7; margin-top: 15rpx; padding-top: 15rpx; }
+.work-line { display: flex; gap: 13rpx; align-items: center; }
+.work-line image { width: 52rpx; height: 52rpx; border-radius: 13rpx; background: #e5ecd6; }

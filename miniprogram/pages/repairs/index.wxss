@@ -1,0 +1,5 @@
+.repair-icon { width: 105rpx; height: 105rpx; flex: none; border-radius: 17rpx; }
+.order-card { padding: 18rpx 21rpx; }
+.repair-time { display: block; margin: 8rpx 0 11rpx 121rpx; }
+.view-link { width: 100%; min-height: 67rpx; color: #096044; font-size: .94em; font-weight: 700; border-top: 1rpx solid #e6e0d6; text-align: left; }
+.repair-filters .segment { flex: 1; border-radius: 14rpx; min-height: 64rpx; }

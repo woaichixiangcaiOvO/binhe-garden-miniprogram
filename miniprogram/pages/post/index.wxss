@@ -1,0 +1,9 @@
+.publish-top { background: #f8f3eb; }
+.publish-nav { position: relative; display: flex; justify-content: center; align-items: center; }
+.publish-title { position: absolute; transform: translateX(-50%); font-size: 1em; font-weight: 700; white-space: nowrap; }
+.publish-back, .publish-button { position: absolute; display: flex; align-items: center; justify-content: center; min-height: 38px; }
+.publish-back { left: 8px; min-width: 38px; font-size: 31px; line-height: 1; font-weight: 400; }
+.publish-button { border-radius: 7px; color: #086447; font-weight: 700; padding: 3px 7px; font-size: .85em; }
+.publish-hero { height: 183rpx; }
+.publish-content { padding-top: 26rpx; }
+.publish-content .publish-text { height: 245rpx; }

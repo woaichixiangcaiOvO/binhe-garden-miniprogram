@@ -1,0 +1,25 @@
+<template name="repairHead">
+  <view class="row gap">
+    <image class="repair-icon" src="{{order.icon}}" mode="aspectFill" />
+    <view class="grow">
+      <text class="h2 block">{{order.place}}</text>
+      <text class="small muted summary">{{order.body}}</text>
+    </view>
+    <text class="badge {{order.state}}">{{order.label}}</text>
+  </view>
+</template>
+
+<template name="repairTimeline">
+  <view class="timeline">
+    <view wx:for="{{steps}}" wx:for-item="step" wx:key="key" class="timeline-row {{index === steps.length - 1 ? 'last' : ''}}">
+      <view class="dot {{working && index === steps.length - 1 ? 'current' : ''}}">{{working && index === steps.length - 1 ? '·' : '✓'}}</view>
+      <text class="strong summary">{{step.text}}</text>
+      <text class="small muted block">{{step.time}}</text>
+      <view wx:if="{{step.photos.length}}" class="photo-grid">
+        <view wx:for="{{step.photos}}" wx:for-item="photo" wx:key="*this" class="photo-cell">
+          <image src="{{photo}}" mode="aspectFill" data-photos="{{step.photos}}" data-src="{{photo}}" bindtap="previewPhotos" aria-label="查看维修照片" />
+        </view>
+      </view>
+    </view>
+  </view>
+</template>

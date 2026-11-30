@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "pages/home/index", "pages/neighbors/index", "pages/me/index",
+    "pages/post/index", "pages/form/index", "pages/aid/index",
+    "pages/notices/index", "pages/map/index", "pages/repairs/index",
+    "pages/repair-detail/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "钱塘滨和花园",
+    "navigationBarBackgroundColor": "#f8f3eb",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f8f3eb"
+  },
+  "tabBar": {
+    "color": "#45594e",
+    "selectedColor": "#06704c",
+    "backgroundColor": "#faf6ef",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "首页", "iconPath": "assets/tab-home.png", "selectedIconPath": "assets/tab-home-on.png" },
+      { "pagePath": "pages/neighbors/index", "text": "邻里", "iconPath": "assets/tab-neighbors.png", "selectedIconPath": "assets/tab-neighbors-on.png" },
+      { "pagePath": "pages/me/index", "text": "我的", "iconPath": "assets/tab-me.png", "selectedIconPath": "assets/tab-me-on.png" }
+    ]
+  }
+}

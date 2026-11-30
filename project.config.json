@@ -1,0 +1,7 @@
+{
+  "projectname": "binhe-garden",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": { "es6": true, "minified": true, "urlCheck": true }
+}
