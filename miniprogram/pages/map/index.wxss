@@ -5,6 +5,9 @@
 .map-search { gap: 8rpx; min-height: 65rpx; padding: 5rpx 13rpx; margin: 15rpx 0; }
 .map-search input { font-size: 1em; height: 52rpx; }
 .facility-map { display: block; width: 100%; height: 57vh; min-height: 510rpx; max-height: 790rpx; border-radius: 19rpx; overflow: hidden; background: #e2e9d6; }
+.map-unavailable { background: #e8eddf; padding: 22rpx 24rpx; }
+.map-unavailable .btn { margin-top: 14rpx; }
+.map-selection { margin-top: 10rpx; color: #0b583d; font-weight: 700; }
 .map-list-heading { margin: 13rpx 0 9rpx; }
 .facility-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10rpx; }
 .facility { display: flex; align-items: center; justify-content: center; gap: 5rpx; min-height: 65rpx; padding: 7rpx 4rpx; font-size: .72em; border: 1rpx solid #d8ded1; border-radius: 12rpx; background: #fbf7ef; }
