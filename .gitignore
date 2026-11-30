@@ -1,0 +1,5 @@
+project.private.config.json
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
