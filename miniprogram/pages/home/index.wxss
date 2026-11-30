@@ -2,6 +2,10 @@
 .identity { margin-bottom: 25rpx; }
 .home-avatar { width: 109rpx; height: 109rpx; }
 .notice-hero { position: relative; overflow: hidden; min-height: 365rpx; border-radius: 27rpx; background: linear-gradient(110deg, #e8efdb, #e3ecd4); }
+.notice-loading { padding: 26rpx 23rpx; }
+.notice-placeholder { width: 61%; height: 22rpx; margin-bottom: 20rpx; border-radius: 12rpx; background: #d7e3cc; }
+.notice-placeholder-short { width: 28%; }
+.notice-placeholder-title { width: 56%; height: 34rpx; }
 .notice-art { position: absolute; bottom: 0; right: 0; width: 31%; height: 76%; -webkit-mask-image: radial-gradient(ellipse 113% 115% at right bottom, #000 76%, transparent 100%); mask-image: radial-gradient(ellipse 113% 115% at right bottom, #000 76%, transparent 100%); }
 .notice-copy { position: relative; z-index: 1; width: 75%; padding: 20rpx 23rpx; }
 .notice-kicker { color: #116c42; font-weight: 700; gap: 7rpx; margin-bottom: 12rpx; }

@@ -71,7 +71,7 @@ afterEach(() => {
 const store = require('../miniprogram/lib/store')
 const media = require('../miniprogram/lib/media')
 function use(id) { store.act('switch', 0, id) }
-function usePage(route, query) {
+function usePage(route, query, { start = true } = {}) {
   const file = require.resolve(path.join(root, `${route}.js`))
   let config
   global.Page = definition => { config = definition }
@@ -92,8 +92,10 @@ function usePage(route, query) {
     }
   }
   pages.push(instance)
-  instance.onLoad?.(query || {})
-  instance.onShow?.()
+  if (start) {
+    instance.onLoad?.(query || {})
+    instance.onShow?.()
+  }
   return instance
 }
 function event(data, value) { return { currentTarget: { dataset: data }, detail: { value } } }
@@ -330,6 +332,29 @@ test('快速重复打开同一详情只发起一次页面导航，其他页面�
   assert.deepEqual(operations.filter(entry => entry[0] === 'push'), [['push', '/pages/repair-detail/index?id=8'], ['push', '/pages/notices/index']])
 })
 
+test('邻里入口一次更新选中项、横幅和对应列表', () => {
+  use('lin')
+  const neighbors = usePage('pages/neighbors/index')
+  const changes = []
+  const setData = neighbors.setData.bind(neighbors)
+  neighbors.setData = patch => { changes.push(patch); setData(patch) }
+
+  app.globalData.neighborEntry = { tab: 'aid', mine: true }
+  neighbors.onShow()
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].tab, 'aid')
+  assert.equal(changes[0].banner, '/assets/river-aid.webp')
+  assert.deepEqual(changes[0].tasks.map(task => task.owner), ['lin'])
+
+  neighbors.chooseTab(event({ tab: 'clubs' }))
+  neighbors.chooseGroup(event({ id: 'fitness' }))
+  assert.equal(changes.length, 3)
+  assert.equal(changes[1].banner, '/assets/river-clubs.webp')
+  assert.equal(changes[1].group.id, 'chess')
+  assert.equal(changes[2].groupId, 'fitness')
+  assert.equal(changes[2].events[0].group, 'fitness')
+})
+
 test('10 个已注册页面的事件绑定、模板和静态资源文件齐全', () => {
   const config = require('../miniprogram/app.json')
   const list = config.pages
@@ -374,6 +399,13 @@ test('微信 WXML 编译器可展开全部 32 个终版状态与 32 号派单详
     for (const label of labels) assert.ok(JSON.stringify(modal).includes(label), `${number} 缺少 ${label}`)
     checked.push(number)
   }
+
+  const initialHome = usePage('pages/home/index', {}, { start: false })
+  const firstView = JSON.stringify(runtime.$gwx('./pages/home/index.wxml')(initialHome.data))
+  assert.ok(firstView.includes('notice-loading'))
+  assert.ok(firstView.includes('钱塘滨和花园'))
+  assert.ok(firstView.includes('社区设施地图'))
+  assert.ok(!firstView.includes('3、4幢供水检修提醒'))
 
   use('lin')
   const home = usePage('pages/home/index')

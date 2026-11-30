@@ -21,16 +21,17 @@ Page({
     const entry = app.globalData.neighborEntry
     app.globalData.neighborEntry = null
     if (entry) {
-      this.setData({ tab: entry.tab, mine: !!entry.mine, joinedOnly: !!entry.joined })
+      this.refresh({ tab: entry.tab, mine: !!entry.mine, joinedOnly: !!entry.joined })
       wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+      return
     }
     this.refresh()
   },
   onHide() { if (this.data.commentId) this.closeComment() },
-  refresh() {
+  refresh(changes = {}) {
     const demo = ui.store.read()
-    const { tab, groupId, joinedOnly, mine } = this.data
-    const patch = { large: demo.large, banner: banners[tab] }
+    const { tab, groupId, joinedOnly, mine } = { ...this.data, ...changes }
+    const patch = { ...changes, large: demo.large, banner: banners[tab] }
     if (tab === 'feed') patch.posts = demo.posts.map(post => postInfo(demo, post))
     if (tab === 'aid') patch.tasks = demo.tasks.filter(task => !mine || [task.owner, task.helper].includes(demo.actor)).map(task => ui.toTask(demo, task))
     if (tab === 'clubs') {
@@ -51,20 +52,17 @@ Page({
     const tab = event.currentTarget.dataset.tab
     if (tab === this.data.tab) return
     if (this.data.commentId) this.closeComment()
-    this.setData({ tab, mine: false, joinedOnly: false })
-    this.refresh()
+    this.refresh({ tab, mine: false, joinedOnly: false })
   },
   chooseFilter(event) {
     const mine = event.currentTarget.dataset.mine === 'yes'
     if (mine === this.data.mine) return
-    this.setData({ mine })
-    this.refresh()
+    this.refresh({ mine })
   },
   chooseGroup(event) {
-    this.setData({ groupId: event.currentTarget.dataset.id })
-    this.refresh()
+    this.refresh({ groupId: event.currentTarget.dataset.id })
   },
-  allGroups() { this.setData({ joinedOnly: false }); this.refresh() },
+  allGroups() { this.refresh({ joinedOnly: false }) },
   publish() { ui.participate(() => ui.open('post')) },
   publishTask() { ui.participate(() => ui.form('task')) },
   publishEvent() { ui.participate(() => ui.form('event', { group: this.data.groupId })) },

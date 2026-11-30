@@ -14,12 +14,17 @@
       <button class="notice-link" data-page="notices" bindtap="navigate">查看通知 ›</button>
     </view>
   </view>
+  <view wx:elif="{{loading}}" class="notice-hero notice-loading" aria-hidden="true">
+    <view class="notice-placeholder notice-placeholder-short" />
+    <view class="notice-placeholder notice-placeholder-title" />
+    <view class="notice-placeholder" />
+  </view>
 
   <view class="h2 space-top space-bottom">常用服务</view>
   <view class="service-grid">
     <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate">
       <image class="service-landscape" src="/assets/river-footer.webp" mode="aspectFill" />
-      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" /><text>{{item.name}}</text>
+      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" /><text>{{item.key === 'repairs' ? repairLabel : item.name}}</text>
     </button>
   </view>
 
