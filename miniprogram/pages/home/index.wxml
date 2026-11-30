@@ -7,7 +7,7 @@
   <view wx:if="{{latest}}" class="notice-hero">
     <image wx:if="{{latest.id === 1}}" class="notice-art" src="/assets/water-illustration.webp" mode="aspectFill" />
     <view class="notice-copy">
-      <view class="row notice-kicker"><image src="/assets/service-notices.png" mode="aspectFit" /><text>社区通知</text></view>
+      <view class="row notice-kicker"><image class="notice-kicker-icon" src="/assets/service-notices.png" mode="aspectFit" aria-hidden="true" /><text>社区通知</text></view>
       <text class="h1 block">{{latest.title}}</text>
       <view wx:if="{{latest.id === 1}}"><text class="notice-time">周三 9:00–11:00</text><text class="small summary">供水管道检修，请提前做好用水准备。</text></view>
       <text wx:else class="small summary notice-excerpt">{{latest.body}}</text>
@@ -23,8 +23,8 @@
   <view class="h2 space-top space-bottom">常用服务</view>
   <view class="service-grid">
     <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate">
-      <image class="service-landscape" src="/assets/river-footer.webp" mode="aspectFill" />
-      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" /><text>{{item.key === 'repairs' ? repairLabel : item.name}}</text>
+      <image class="service-landscape" src="{{item.art}}" mode="aspectFill" aria-hidden="true" />
+      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" aria-hidden="true" /><text class="service-label">{{item.key === 'repairs' ? repairLabel : item.name}}</text>
     </button>
   </view>
 

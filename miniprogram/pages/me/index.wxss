@@ -1,14 +1,16 @@
-.profile-head { position: relative; overflow: hidden; padding: 25rpx 24rpx 15rpx; border-radius: 24rpx; background: #edf0dd; }
-.profile-head .row, .profile-head button { position: relative; }
-.profile-art { position: absolute; right: 0; bottom: 0; width: 80%; height: 70%; opacity: .68; -webkit-mask-image: radial-gradient(ellipse 125% 115% at right bottom, #000 68%, transparent 100%); mask-image: radial-gradient(ellipse 125% 115% at right bottom, #000 68%, transparent 100%); }
-.profile-link { width: 100%; min-height: 66rpx; padding-top: 12rpx; margin-top: 12rpx; border-top: 1rpx solid #d8e3d0; font-size: .9em; text-align: left; }
+.me { display: flex; flex-direction: column; padding-bottom: 36rpx; }
+.profile-head { position: relative; overflow: hidden; padding: 25rpx 24rpx 18rpx; border-radius: 24rpx; background: #f3efdf; }
+.profile-head .row, .profile-link, .profile-join { position: relative; }
+.profile-head .avatar-lg { width: 151rpx; height: 151rpx; }
+.profile-art { position: absolute; right: 0; top: 0; width: 83%; height: 100%; -webkit-mask-image: linear-gradient(to right, transparent 18%, #000 68%); mask-image: linear-gradient(to right, transparent 18%, #000 68%); }
+.profile-link { width: calc(100% + 48rpx); min-height: 44px; padding: 8rpx 24rpx; margin: 16rpx -24rpx -18rpx; background: #e2ead4; border-top: 1rpx solid #d8e3d0; font-size: .9em; text-align: left; }
 .profile-join { margin-top: 20rpx; }
 .welcome { width: 100%; border-radius: 19rpx; margin-top: 23rpx; }
 .me-links .menu-row { margin: 0 21rpx; width: calc(100% - 42rpx); }
-.menu-row { display: flex; min-height: 91rpx; align-items: center; text-align: left; gap: 13rpx; padding: 12rpx 0; font-size: 1em; font-weight: 700; }
+.menu-row { display: flex; min-height: 108rpx; align-items: center; text-align: left; gap: 13rpx; padding: 12rpx 0; font-size: 1em; font-weight: 700; }
 .menu-row:not(:last-child) { border-bottom: 1rpx solid #e6e1d7; }
-.menu-row image { width: 53rpx; height: 53rpx; padding: 3rpx; border-radius: 13rpx; background: #e6ecd9; }
-.menu-row switch { transform: scale(.83); transform-origin: right; }
-.me-footer { width: calc(100% + 48rpx); margin: 37rpx -24rpx -43rpx; }
+.menu-icon { width: 53rpx; height: 53rpx; padding: 3rpx; border-radius: 13rpx; background: #e6ecd9; }
+.large-switch { transform: scale(.83); transform-origin: right; }
+.me-footer { width: calc(100% + 48rpx); margin: auto -24rpx 0; }
 .roles .h2 { text-align: center; padding-left: 54rpx; }
 .role-list { height: 410rpx; max-height: 55vh; }

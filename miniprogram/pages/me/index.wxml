@@ -1,6 +1,6 @@
 <view class="page {{large ? 'large' : ''}} me">
   <view class="profile-head">
-    <image class="profile-art" src="/assets/river-footer.webp" mode="aspectFill" />
+    <image class="profile-art" src="/assets/pavilion.webp" mode="aspectFill" aria-hidden="true" />
     <view class="row gap">
       <image class="avatar avatar-lg" src="{{avatar}}" mode="aspectFill" />
       <view class="grow">
@@ -17,15 +17,15 @@
   <image wx:if="{{actor === 'guest'}}" class="welcome" src="/assets/binbin-welcome.webp" mode="widthFix" />
 
   <view wx:if="{{member || actor !== 'guest'}}" class="sheet me-links space-top">
-    <button class="menu-row" data-name="repairs" bindtap="go"><image src="/assets/service-repair.png" mode="aspectFit" /><text class="grow">{{actor === 'office' ? '受理与派单' : actor === 'tech' ? '分配给我的维修' : '我的报修'}}</text><text class="arrow">›</text></button>
-    <button wx:if="{{member}}" class="menu-row" data-name="aid" bindtap="go"><image src="/assets/service-help.png" mode="aspectFit" /><text class="grow">我参与的互助</text><text class="arrow">›</text></button>
-    <button wx:if="{{member}}" class="menu-row" data-name="clubs" bindtap="go"><image src="/assets/tab-neighbors-on.png" mode="aspectFit" /><text class="grow">已加入的小组</text><text class="arrow">›</text></button>
-    <button wx:if="{{actor === 'office'}}" class="menu-row" data-name="notices" bindtap="go"><image src="/assets/service-notices.png" mode="aspectFit" /><text class="grow">社区通知</text><text class="arrow">›</text></button>
+    <button class="menu-row" data-name="repairs" bindtap="go"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" /><text class="grow">{{actor === 'office' ? '受理与派单' : actor === 'tech' ? '分配给我的维修' : '我的报修'}}</text><text class="arrow">›</text></button>
+    <button wx:if="{{member}}" class="menu-row" data-name="aid" bindtap="go"><image class="menu-icon" src="/assets/service-help.png" mode="aspectFit" aria-hidden="true" /><text class="grow">我参与的互助</text><text class="arrow">›</text></button>
+    <button wx:if="{{member}}" class="menu-row" data-name="clubs" bindtap="go"><image class="menu-icon" src="/assets/tab-neighbors-on.png" mode="aspectFit" aria-hidden="true" /><text class="grow">已加入的小组</text><text class="arrow">›</text></button>
+    <button wx:if="{{actor === 'office'}}" class="menu-row" data-name="notices" bindtap="go"><image class="menu-icon" src="/assets/service-notices.png" mode="aspectFit" aria-hidden="true" /><text class="grow">社区通知</text><text class="arrow">›</text></button>
   </view>
 
   <view class="sheet me-links space-top">
-    <view class="menu-row"><view class="symbol">Aa</view><text class="grow">大字号</text><switch checked="{{large}}" color="#08704c" bindchange="largeChange" aria-label="大字号" /></view>
-    <button class="menu-row" bindtap="openRoles"><image src="/assets/tab-me-on.png" mode="aspectFit" /><text class="grow">切换演示身份</text><text wx:if="{{actor !== 'guest'}}" class="small muted">{{member ? '住户' : actorName}}</text><text class="arrow">›</text></button>
+    <view class="menu-row"><view class="symbol">Aa</view><text class="grow">大字号</text><switch class="large-switch" checked="{{large}}" color="#08704c" bindchange="largeChange" aria-label="大字号" /></view>
+    <button class="menu-row" bindtap="openRoles"><image class="menu-icon" src="/assets/tab-me-on.png" mode="aspectFit" aria-hidden="true" /><text class="grow">切换演示身份</text><text wx:if="{{actor !== 'guest'}}" class="small muted">{{member ? '住户' : actorName}}</text><text class="arrow">›</text></button>
   </view>
 
   <image class="me-footer" src="{{actor === 'guest' ? '/assets/river-footer.webp' : '/assets/binbin-river.webp'}}" mode="widthFix" />

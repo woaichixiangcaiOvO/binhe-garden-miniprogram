@@ -4,8 +4,11 @@
 .post-avatar { width: 65rpx; height: 65rpx; }
 .post-body { margin: 13rpx 0 15rpx; }
 .post-single .photo-cell { aspect-ratio: 1.92; }
-.post-actions { gap: 22rpx; }
-.post-actions button { font-size: .82em; min-height: 61rpx; padding-right: 10rpx; color: #3d5e4d; }
+.post-actions { gap: 16rpx; }
+.post-action { display: flex; align-items: center; gap: 10rpx; font-size: .82em; min-height: 44px; padding: 0 10rpx 0 0; color: #315341; }
+.post-heart { font-size: 37rpx; line-height: 1; color: #08704c; }
+.post-comment-icon { position: relative; width: 28rpx; height: 22rpx; border: 2rpx solid #08704c; border-radius: 6rpx; }
+.post-comment-icon::after { content: ''; position: absolute; left: 5rpx; bottom: -5rpx; width: 6rpx; height: 6rpx; border-bottom: 2rpx solid #08704c; border-left: 2rpx solid #08704c; background: #f8f3eb; transform: skewY(-32deg); }
 .post-actions .liked { color: #086447; font-weight: 700; }
 .reply { margin: 5rpx 0; }
 .floating { position: fixed; right: 26rpx; bottom: 22rpx; z-index: 3; box-shadow: 0 5rpx 13rpx rgba(21,64,46,.22); }

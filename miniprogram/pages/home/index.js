@@ -1,10 +1,10 @@
 const ui = require('../../lib/ui')
 
 const services = [
-  { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png' },
-  { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png' },
-  { key: 'notices', name: '社区通知', icon: '/assets/service-notices.png' },
-  { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png' }
+  { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png', art: '/assets/plants-aid.webp' },
+  { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png', art: '/assets/plants-notices.webp' },
+  { key: 'notices', name: '社区通知', icon: '/assets/service-notices.png', art: '/assets/plants-aid.webp' },
+  { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png', art: '/assets/river-footer.webp' }
 ]
 
 Page({

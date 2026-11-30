@@ -16,8 +16,8 @@
         </view>
       </view>
       <view class="row post-actions">
-        <button class="{{post.liked ? 'liked' : ''}}" data-id="{{post.id}}" bindtap="like">{{post.liked ? '♥' : '♡'}} 点赞 {{post.likesCount}}</button>
-        <button data-id="{{post.id}}" bindtap="startComment">▢ 评论{{post.comments.length ? ' ' + post.comments.length : ''}}</button>
+        <button class="post-action {{post.liked ? 'liked' : ''}}" data-id="{{post.id}}" bindtap="like"><text class="post-heart" aria-hidden="true">{{post.liked ? '♥' : '♡'}}</text><text>点赞 {{post.likesCount}}</text></button>
+        <button class="post-action" data-id="{{post.id}}" bindtap="startComment"><view class="post-comment-icon" aria-hidden="true" /><text>评论{{post.comments.length ? ' ' + post.comments.length : ''}}</text></button>
       </view>
       <view wx:for="{{post.comments}}" wx:for-item="reply" wx:key="key" class="small summary reply"><text class="strong">{{reply.name}}：</text>{{reply.body}}</view>
     </view>
