@@ -16,9 +16,9 @@
     </block>
 
     <block wx:elif="{{kind === 'repair'}}">
-      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.webp" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.webp" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
       <input wx:if="{{fields.place === '其他公共区域'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
       <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />
     </block>
@@ -38,7 +38,7 @@
     <block wx:elif="{{kind === 'event'}}">
       <view class="member-banner event-banner"><image src="{{group.image}}" mode="aspectFill" /><view><text class="h1">{{group.name}}</text></view></view>
       <view class="field"><text class="field-label">活动名称</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      <view class="field"><text class="field-label">活动地点</text><picker range="{{eventPlaces}}" bindchange="pickPlace"><view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">活动地点</text><picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow">›</text></view></picker></view>
       <input wx:if="{{fields.place === '其他地点'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入其他地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <view class="field"><text class="field-label">活动日期和时间</text><view class="between date-pickers">
         <picker mode="date" value="{{fields.date || today}}" start="{{today}}" data-key="date" bindchange="input"><view class="field-control {{fields.date ? '' : 'placeholder'}}">{{fields.date || '选择日期'}}<text class="arrow">›</text></view></picker>

@@ -13,7 +13,7 @@ Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
     order: null, group: null, address: '', today: '', valid: true,
-    publicPlaces, issues, eventPlaces
+    publicPlaces, issues, eventPlaces, placeIndex: 0, issueIndex: 0
   },
   onLoad(query) {
     const kind = query.kind
@@ -39,9 +39,13 @@ Page({
   },
   pickPlace(event) {
     const choices = this.data.kind === 'event' ? eventPlaces : publicPlaces
-    this.setData({ 'fields.place': choices[Number(event.detail.value)] })
+    const placeIndex = Number(event.detail.value)
+    this.setData({ placeIndex, 'fields.place': choices[placeIndex] })
   },
-  pickIssue(event) { this.setData({ 'fields.issue': issues[Number(event.detail.value)] }) },
+  pickIssue(event) {
+    const issueIndex = Number(event.detail.value)
+    this.setData({ issueIndex, 'fields.issue': issues[issueIndex] })
+  },
   pickOutcome(event) { this.setData({ 'fields.outcome': event.currentTarget.dataset.value, 'fields.body': '' }) },
   keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
   ...media.photoHandlers(1),

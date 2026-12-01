@@ -124,6 +124,8 @@ test('住户提交后打开同一张报修工单，32 派单详情衔接 33 和 
   const submit = usePage('pages/form/index', { kind: 'repair' })
   submit.pickPlace(event({}, 1))
   submit.pickIssue(event({}, 1))
+  assert.equal(submit.data.placeIndex, 1)
+  assert.equal(submit.data.issueIndex, 1)
   await Promise.all([submit.save(), submit.save()])
   const id = store.read().fixes[0].id
   assert.equal(store.read().fixes.filter(item => item.place === '3幢公共楼道').length, 1)
