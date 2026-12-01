@@ -12,6 +12,7 @@ function postInfo(demo, post) {
 
 Page({
   data: {
+    bundledPreview: '',
     tab: 'feed', large: false, mine: false, joinedOnly: false, banner: banners.feed,
     groupId: 'chess', group: null, groups: ui.store.groups, joined: false, posts: [], tasks: [], events: [],
     commentId: 0, comment: '', keyboard: 0, commentFocus: false
@@ -94,7 +95,16 @@ Page({
     if (!this.data.commentId || !this.data.comment.trim()) return
     ui.attempt(() => ui.store.act('comment', this.data.commentId, this.data.comment), () => { this.closeComment(); this.refresh() })
   },
-  photo(event) { const { photos, src } = event.currentTarget.dataset; ui.preview(photos, src) },
+  photo(event) {
+    const { photos, src } = event.currentTarget.dataset
+    if (src.startsWith('/assets/')) {
+      this.setData({ bundledPreview: src })
+      return
+    }
+    ui.preview(photos, src)
+  },
+  closeBundledPreview() { this.setData({ bundledPreview: '' }) },
+  holdPreview() {},
   take(event) {
     const id = event.currentTarget.dataset.id
     ui.participate(() => ui.confirm('确认帮忙', '接单后可以查看联系信息。', () => {

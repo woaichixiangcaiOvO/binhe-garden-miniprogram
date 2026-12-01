@@ -30,3 +30,6 @@
 .comment-bar { position: fixed; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 13rpx; padding: 12rpx 20rpx; background: #fbf7f0; border-top: 1rpx solid #dfddd2; }
 .comment-input { height: 65rpx; padding: 0 15rpx; background: #fffdf9; border: 1rpx solid #deded2; border-radius: 17rpx; font-size: 1em; }
 .comment-send { color: #086447; font-weight: 700; padding: 8rpx 2rpx; }
+.bundled-preview { position: fixed; inset: 0; z-index: 12; background: #111; display: flex; align-items: center; }
+.bundled-preview image { width: 100%; height: 80%; }
+.preview-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; background: #303030; color: #fff; font-size: 26px; line-height: 44px; }

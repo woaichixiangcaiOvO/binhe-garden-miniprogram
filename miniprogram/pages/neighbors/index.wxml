@@ -58,6 +58,11 @@
     </block>
   </view>
 
+  <view wx:if="{{bundledPreview}}" class="bundled-preview" catchtap="closeBundledPreview" catchtouchmove="holdPreview">
+    <image src="{{bundledPreview}}" mode="aspectFit" aria-label="动态照片大图" />
+    <button class="preview-close" aria-label="关闭大图">×</button>
+  </view>
+
   <view wx:if="{{commentId}}" class="comment-bar" style="bottom: {{keyboard}}px">
     <input class="comment-input grow" placeholder="写评论…" maxlength="160" value="{{comment}}" focus="{{commentFocus}}" adjust-position="{{false}}" cursor-spacing="0" confirm-type="send" bindinput="writeComment" bindconfirm="sendComment" bindkeyboardheightchange="keyboardChange" />
     <button class="comment-send" disabled="{{!comment}}" bindtap="sendComment">发送</button><button class="close" bindtap="closeComment" aria-label="取消评论">×</button>
