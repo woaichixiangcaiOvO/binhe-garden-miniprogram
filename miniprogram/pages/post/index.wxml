@@ -9,7 +9,7 @@
   </view>
   <view wx:if="{{!valid}}" class="empty">请先登记成为居民</view>
   <block wx:else>
-    <view class="hero publish-hero"><image class="publish-art" src="/assets/river-clear.webp" mode="aspectFill" aria-hidden="true" /><text class="publish-community">钱塘滨和花园</text></view>
+    <view class="hero publish-hero"><image class="publish-art" src="/assets/river-clear.jpg" mode="aspectFill" aria-hidden="true" /><text class="publish-community">钱塘滨和花园</text></view>
     <view class="section publish-content">
       <view class="card publish-card">
         <view class="field"><text class="field-label">正文</text><textarea class="field-control publish-text" value="{{body}}" placeholder="分享你的小区生活" placeholder-class="placeholder" maxlength="300" hold-keyboard="{{true}}" bindinput="write" /></view>

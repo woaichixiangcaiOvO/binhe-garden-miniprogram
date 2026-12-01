@@ -1,12 +1,12 @@
 <view class="page flush {{large ? 'large' : ''}}">
   <view wx:if="{{!task}}" class="empty">这条求助已找不到</view>
   <block wx:else>
-    <image class="hero aid-hero {{task.state === 'done' ? 'done-hero' : ''}}" src="{{task.state === 'done' ? '/assets/pavilion.webp' : '/assets/river-clubs.webp'}}" mode="aspectFill" />
+    <image class="hero aid-hero {{task.state === 'done' ? 'done-hero' : ''}}" src="{{task.state === 'done' ? '/assets/pavilion.jpg' : '/assets/river-clubs.jpg'}}" mode="aspectFill" />
     <view class="section aid-details">
       <block wx:if="{{task.state === 'done'}}">
-        <view class="row gap line detail-row"><image class="parcel" src="/assets/parcel.webp" mode="aspectFill" /><view class="grow"><text class="h2 block">{{task.title}}</text><text class="small muted block">发布人：{{task.author}}</text><text class="small muted block">发布于 {{task.time}}</text></view><text class="badge done">已完成</text></view>
+        <view class="row gap line detail-row"><image class="parcel" src="/assets/parcel.jpg" mode="aspectFill" /><view class="grow"><text class="h2 block">{{task.title}}</text><text class="small muted block">发布人：{{task.author}}</text><text class="small muted block">发布于 {{task.time}}</text></view><text class="badge done">已完成</text></view>
         <view class="finished"><image class="completion" src="/assets/aid-complete.gif" mode="aspectFit" aria-label="完成对勾" /><text class="muted small block">已于 {{task.completedAt}} 完成</text></view>
-        <image class="hero leaves" src="/assets/leaves.webp" mode="aspectFill" />
+        <image class="hero leaves" src="/assets/leaves.jpg" mode="aspectFill" />
         <button wx:if="{{task.isOwner && !task.thanks}}" class="btn btn-outline space-top" bindtap="thank">感谢邻居（自愿）</button>
         <text wx:elif="{{task.isOwner && task.thanks}}" class="small muted block space-top">已答谢 · {{task.thanks}}</text>
       </block>
@@ -17,7 +17,7 @@
         <view class="between space-top"><button class="btn btn-subtle grow" bindtap="done">✓ 已帮完</button><button class="btn btn-danger grow" bindtap="giveup">× 无法帮忙</button></view>
       </view>
       <block wx:else>
-        <view class="row gap line detail-row"><image class="parcel" src="/assets/parcel.webp" mode="aspectFill" /><view class="grow"><text class="h2 block">{{task.title}}</text><view class="row gap"><text class="badge {{task.state}}">{{task.label}}</text><text class="small muted">{{task.time}}</text></view></view></view>
+        <view class="row gap line detail-row"><image class="parcel" src="/assets/parcel.jpg" mode="aspectFill" /><view class="grow"><text class="h2 block">{{task.title}}</text><view class="row gap"><text class="badge {{task.state}}">{{task.label}}</text><text class="small muted">{{task.time}}</text></view></view></view>
         <view class="line detail-row"><text class="h2 block space-bottom">详情</text><text class="summary">{{task.body}}</text></view>
         <view wx:if="{{task.state === 'review'}}" class="detail-row"><text class="h2 block space-bottom">帮忙记录</text><view class="row gap"><view class="symbol">✓</view><view><text class="strong block">{{task.helperName}}已帮完</text><text class="small muted block">{{task.helpedAt}}</text></view></view></view>
         <button wx:if="{{task.state === 'review' && task.isOwner}}" class="btn btn-main space-top" bindtap="confirmDone">✓ 确认完成</button>

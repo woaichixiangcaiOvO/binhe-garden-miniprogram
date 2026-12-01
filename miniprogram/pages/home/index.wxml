@@ -1,11 +1,11 @@
 <view class="page {{large ? 'large' : ''}} home">
   <view class="row gap identity">
-    <image class="avatar home-avatar" src="/assets/binbin-avatar.webp" mode="aspectFill" aria-label="滨滨" />
+    <image class="avatar home-avatar" src="/assets/binbin-avatar.jpg" mode="aspectFill" aria-label="滨滨" />
     <view><text class="h2 block">钱塘滨和花园</text><text class="small muted block">杭州 · 滨江</text></view>
   </view>
 
   <view wx:if="{{latest}}" class="notice-hero">
-    <image wx:if="{{latest.id === 1}}" class="notice-art" src="/assets/water-illustration.webp" mode="aspectFill" />
+    <image wx:if="{{latest.id === 1}}" class="notice-art" src="/assets/water-illustration.jpg" mode="aspectFill" />
     <view class="notice-copy">
       <view class="row notice-kicker"><image class="notice-kicker-icon" src="/assets/service-notices.png" mode="aspectFit" aria-hidden="true" /><text>社区通知</text></view>
       <text class="h1 block">{{latest.title}}</text>

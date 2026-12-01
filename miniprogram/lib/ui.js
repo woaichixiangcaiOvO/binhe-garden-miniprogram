@@ -49,7 +49,7 @@ function preview(list, current) {
 function toRepair(order) {
   return {
     ...order, label: store.status[order.state],
-    icon: /门/.test(order.place) ? '/assets/door.webp' : '/assets/building.webp',
+    icon: /门/.test(order.place) ? '/assets/door.jpg' : '/assets/building.jpg',
     steps: order.steps.map((step, index) => ({ ...step, key: `${order.id}-${index}` }))
   }
 }

@@ -4,7 +4,7 @@
   <block wx:else>
     <block wx:if="{{kind === 'join' || kind === 'profile'}}">
       <view class="member-banner">
-        <image src="/assets/river-clear.webp" mode="aspectFill" />
+        <image src="/assets/river-clear.jpg" mode="aspectFill" />
         <view><text class="h1 block">钱塘滨和花园</text><text wx:if="{{kind === 'profile'}}" class="h2 block">{{address}}</text></view>
       </view>
       <view wx:if="{{kind === 'join'}}" class="invite-note">一户一码，同住家人可共用</view>
@@ -16,7 +16,7 @@
     </block>
 
     <block wx:elif="{{kind === 'repair'}}">
-      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.webp" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.jpg" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
       <input wx:if="{{fields.place === '其他公共区域'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
       <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
@@ -48,7 +48,7 @@
     </block>
 
     <block wx:else>
-      <image class="form-hero" src="{{kind === 'notice' ? '/assets/river-clear.webp' : '/assets/plants-aid.webp'}}" mode="aspectFill" />
+      <image class="form-hero" src="{{kind === 'notice' ? '/assets/river-clear.jpg' : '/assets/plants-aid.jpg'}}" mode="aspectFill" />
       <view class="field"><text class="field-label">{{kind === 'notice' ? '通知标题' : '需要什么帮助'}}<text wx:if="{{kind === 'task'}}" class="required"> *</text></text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="{{kind === 'notice' ? '请输入通知标题' : '如：帮忙取一个小包裹'}}" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <view class="field"><text class="field-label">内容<text wx:if="{{kind === 'task'}}" class="required"> *</text></text><textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="{{kind === 'notice' ? 500 : 300}}" placeholder="{{kind === 'notice' ? '请输入通知内容' : '请描述你的求助，便于邻居了解和提供帮助。'}}" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <block wx:if="{{kind === 'notice'}}"><text class="field-label">附件</text><template is="photoForm" data="{{photos: photos, limit: 1, label: '＋ 添加附件', compact: true, choosing: choosing, submitting: submitting}}" /></block>

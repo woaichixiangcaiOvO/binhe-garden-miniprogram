@@ -104,6 +104,23 @@ function last(kind) { return operations.filter(entry => entry[0] === kind).at(-1
 function acceptModal() { last('modal').success({ confirm: true }) }
 function order(id) { return store.get(store.read().fixes, id) }
 
+test('旧版演示数据的随包图片可迁移，住户照片和业务记录保留', () => {
+  use('lin')
+  const [key, previous] = [...storage.entries()][0]
+  delete previous.imageVersion
+  previous.members.lin.avatar = '/assets/lin.webp'
+  previous.notices[0].photos = ['/assets/valve.webp']
+  previous.posts[0].photos = ['/assets/chess-post.webp', 'wxfile://usr/user-photo.webp']
+  const restored = store.read()
+  assert.equal(restored.actor, 'lin')
+  assert.equal(restored.members.lin.avatar, '/assets/lin.jpg')
+  assert.deepEqual(restored.notices[0].photos, ['/assets/valve.jpg'])
+  assert.deepEqual(restored.posts[0].photos, ['/assets/chess-post.jpg', 'wxfile://usr/user-photo.webp'])
+  assert.deepEqual(restored.fixes, previous.fixes)
+  store.act('large', 0, true)
+  assert.equal(storage.get(key).imageVersion, 2)
+})
+
 test('同一个家庭邀请码支持不同居民，本机记住当前身份与大字号', () => {
   assert.throws(() => store.save('join', { code: 'bad', name: '访客', phone: '13800000004' }), /邀请码/)
   const a = store.save('join', { code: 'BH030201', name: '甲', phone: '13800000004' })
@@ -205,7 +222,7 @@ test('照片复制与记录保存失败可重试，成功后原始字节保留',
   use('lin')
   const one = path.join(disk, 'photo-1.jpg')
   const two = path.join(disk, 'photo-2.jpg')
-  const image = fs.readFileSync(path.join(root, 'assets', 'chess-post.webp'))
+  const image = fs.readFileSync(path.join(root, 'assets', 'chess-post.jpg'))
   fs.writeFileSync(one, image)
   fs.writeFileSync(two, image)
   failCopy = two
@@ -301,7 +318,7 @@ test('04 访客登记提示、窄屏导航、发表及评论与点赞联动', as
   neighbors.sendComment()
   assert.equal(neighbors.data.posts[0].comments[0].body, '真好')
   assert.equal(neighbors.data.commentId, 0)
-  const bundled = '/assets/chess-post.webp'
+  const bundled = '/assets/chess-post.jpg'
   neighbors.photo(event({ photos: [bundled], src: bundled }))
   assert.equal(neighbors.data.bundledPreview, bundled)
   neighbors.closeBundledPreview()
@@ -347,7 +364,7 @@ test('物业通知发布后在居民页和首页可见，居民不能发布', ()
   use('lin')
   assert.throws(() => store.save('notice', { title: '检修', body: '提醒' }), /物业/)
   use('office')
-  const notice = store.save('notice', { title: '演示检修', body: '请留意', photos: ['/assets/valve.webp'] })
+  const notice = store.save('notice', { title: '演示检修', body: '请留意', photos: ['/assets/valve.jpg'] })
   use('lin')
   const list = usePage('pages/notices/index')
   const home = usePage('pages/home/index')
@@ -375,13 +392,13 @@ test('邻里入口一次更新选中项、横幅和对应列表', () => {
   neighbors.onShow()
   assert.equal(changes.length, 1)
   assert.equal(changes[0].tab, 'aid')
-  assert.equal(changes[0].banner, '/assets/river-aid.webp')
+  assert.equal(changes[0].banner, '/assets/river-aid.jpg')
   assert.deepEqual(changes[0].tasks.map(task => task.owner), ['lin'])
 
   neighbors.chooseTab(event({ tab: 'clubs' }))
   neighbors.chooseGroup(event({ id: 'fitness' }))
   assert.equal(changes.length, 3)
-  assert.equal(changes[1].banner, '/assets/river-clubs.webp')
+  assert.equal(changes[1].banner, '/assets/river-clubs.jpg')
   assert.equal(changes[1].group.id, 'chess')
   assert.equal(changes[2].groupId, 'fitness')
   assert.equal(changes[2].events[0].group, 'fitness')
@@ -446,7 +463,7 @@ test('微信 WXML 编译器可展开全部 32 个终版状态与 32 号派单详
   home.onShow()
   verify('02', home, ['page large home', '常用服务', '查看通知'])
   const neighbors = usePage('pages/neighbors/index')
-  verify('03', neighbors, ['邻里动态', '周末一起下棋', '/assets/chess-post.webp'])
+  verify('03', neighbors, ['邻里动态', '周末一起下棋', '/assets/chess-post.jpg'])
   verify('04', usePage('pages/post/index'), ['分享生活', '发表', '添加照片（选填）'], 'textarea')
   neighbors.startComment(event({ id: 4 }))
   verify('05', neighbors, ['写评论', '发送', '我也来试试'], 'input')
@@ -472,10 +489,10 @@ test('微信 WXML 编译器可展开全部 32 个终版状态与 32 号派单详
   neighbors.chooseTab(event({ tab: 'clubs' }))
   for (const id of ['chess', 'badminton', 'fitness']) {
     neighbors.chooseGroup(event({ id }))
-    verify('14', neighbors, ['发起活动', `club-${id}.webp`, '名额'])
+    verify('14', neighbors, ['发起活动', `club-${id}.jpg`, '名额'])
   }
   verify('15', usePage('pages/form/index', { kind: 'event', group: 'fitness' }), ['邻里健身组', '总名额（含发起人）', '活动日期和时间'], 'picker')
-  verify('16', usePage('pages/notices/index'), ['3、4幢供水检修提醒', '/assets/valve.webp'])
+  verify('16', usePage('pages/notices/index'), ['3、4幢供水检修提醒', '/assets/valve.jpg'])
   use('office')
   verify('17', usePage('pages/notices/index'), ['物业服务中心', '发布官方通知'])
   verify('18', usePage('pages/form/index', { kind: 'notice' }), ['通知标题', '添加附件', '确认提交'], 'textarea')
@@ -498,7 +515,7 @@ test('微信 WXML 编译器可展开全部 32 个终版状态与 32 号派单详
   verify('23', usePage('pages/form/index', { kind: 'profile' }), ['居民昵称', '联系电话', '保存'], 'input')
   use('guest')
   me.onShow()
-  verify('24', me, ['未登记', '邀请码加入小区', 'binbin-welcome.webp'])
+  verify('24', me, ['未登记', '邀请码加入小区', 'binbin-welcome.jpg'])
   neighbors.publish()
   checkModal('25', 'modal', ['加入钱塘滨和花园', '去登记'])
   verify('26', usePage('pages/form/index', { kind: 'join' }), ['一户一码', 'BH030201', '确认加入'], 'input')

@@ -1,6 +1,6 @@
 const ui = require('../../lib/ui')
 
-const banners = { feed: '/assets/river-neighbors.webp', aid: '/assets/river-aid.webp', clubs: '/assets/river-clubs.webp' }
+const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/river-clubs.jpg' }
 
 function postInfo(demo, post) {
   return {

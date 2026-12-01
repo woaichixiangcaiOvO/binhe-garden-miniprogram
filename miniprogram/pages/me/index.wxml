@@ -1,6 +1,6 @@
 <view class="page {{large ? 'large' : ''}} me">
   <view class="profile-head">
-    <image class="profile-art" src="/assets/pavilion.webp" mode="aspectFill" aria-hidden="true" />
+    <image class="profile-art" src="/assets/pavilion.jpg" mode="aspectFill" aria-hidden="true" />
     <view class="row gap">
       <image class="avatar avatar-lg" src="{{avatar}}" mode="aspectFill" />
       <view class="grow">
@@ -14,7 +14,7 @@
     <button wx:elif="{{actor === 'guest'}}" class="btn btn-main profile-join" data-name="join" bindtap="go">邀请码加入小区　›</button>
   </view>
 
-  <image wx:if="{{actor === 'guest'}}" class="welcome" src="/assets/binbin-welcome.webp" mode="widthFix" />
+  <image wx:if="{{actor === 'guest'}}" class="welcome" src="/assets/binbin-welcome.jpg" mode="widthFix" />
 
   <view wx:if="{{member || actor !== 'guest'}}" class="sheet me-links space-top">
     <button class="menu-row" data-name="repairs" bindtap="go"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" /><text class="grow">{{actor === 'office' ? '受理与派单' : actor === 'tech' ? '分配给我的维修' : '我的报修'}}</text><text class="arrow">›</text></button>
@@ -28,7 +28,7 @@
     <button class="menu-row" bindtap="openRoles"><image class="menu-icon" src="/assets/tab-me-on.png" mode="aspectFit" aria-hidden="true" /><text class="grow">切换演示身份</text><text wx:if="{{actor !== 'guest'}}" class="small muted">{{member ? '住户' : actorName}}</text><text class="arrow">›</text></button>
   </view>
 
-  <image class="me-footer" src="{{actor === 'guest' ? '/assets/river-footer.webp' : '/assets/binbin-river.webp'}}" mode="widthFix" />
+  <image class="me-footer" src="{{actor === 'guest' ? '/assets/river-footer.jpg' : '/assets/binbin-river.jpg'}}" mode="widthFix" />
 
   <view wx:if="{{sheet}}" class="mask" bindtap="closeRoles">
     <view class="bottom-sheet roles" catchtap="stop">

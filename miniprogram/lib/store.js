@@ -6,9 +6,9 @@ const roles = {
 }
 const invites = { BH030201: '3幢2单元201室', BH050102: '5幢1单元102室' }
 const groups = [
-  { id: 'badminton', name: '女子羽毛球俱乐部', short: '女子羽毛球', image: '/assets/club-badminton.webp' },
-  { id: 'chess', name: '象棋俱乐部', short: '象棋俱乐部', image: '/assets/club-chess.webp' },
-  { id: 'fitness', name: '邻里健身组', short: '邻里健身组', image: '/assets/club-fitness.webp' }
+  { id: 'badminton', name: '女子羽毛球俱乐部', short: '女子羽毛球', image: '/assets/club-badminton.jpg' },
+  { id: 'chess', name: '象棋俱乐部', short: '象棋俱乐部', image: '/assets/club-chess.jpg' },
+  { id: 'fitness', name: '邻里健身组', short: '邻里健身组', image: '/assets/club-fitness.jpg' }
 ]
 const facilities = [
   { id: 1, name: '快递站', latitude: 30.19992, longitude: 120.22579 },
@@ -37,18 +37,18 @@ function upcoming(days) {
 }
 function initial() {
   return {
-    actor: 'guest', large: false, sequence: 100,
+    actor: 'guest', large: false, sequence: 100, imageVersion: 2,
     members: {
-      lin: { name: roles.lin, address: invites.BH030201, phone: '13800000001', avatar: '/assets/lin.webp' },
-      chen: { name: roles.chen, address: invites.BH050102, phone: '13800000002', avatar: '/assets/chen.webp' }
+      lin: { name: roles.lin, address: invites.BH030201, phone: '13800000001', avatar: '/assets/lin.jpg' },
+      chen: { name: roles.chen, address: invites.BH050102, phone: '13800000002', avatar: '/assets/chen.jpg' }
     },
     notices: [
-      { id: 1, title: '3、4幢供水检修提醒', body: '周三 9:00–11:00\n供水管道检修，请提前做好用水准备。', time: '11-30 09:00', photos: ['/assets/valve.webp'] },
-      { id: 2, title: '周末邻里象棋交流', body: '欢迎居民到活动室交流棋艺。', time: '11-29 16:30', photos: ['/assets/chess-notice.webp'] },
-      { id: 3, title: '公共设施巡检已完成', body: '已完成楼道照明和健身器材巡检。', time: '11-28 10:00', photos: ['/assets/exercise-notice.webp'] }
+      { id: 1, title: '3、4幢供水检修提醒', body: '周三 9:00–11:00\n供水管道检修，请提前做好用水准备。', time: '11-30 09:00', photos: ['/assets/valve.jpg'] },
+      { id: 2, title: '周末邻里象棋交流', body: '欢迎居民到活动室交流棋艺。', time: '11-29 16:30', photos: ['/assets/chess-notice.jpg'] },
+      { id: 3, title: '公共设施巡检已完成', body: '已完成楼道照明和健身器材巡检。', time: '11-28 10:00', photos: ['/assets/exercise-notice.jpg'] }
     ],
     posts: [
-      { id: 4, owner: 'chen', body: '周末一起下棋，新手也欢迎。', time: '今天 09:20', photos: ['/assets/chess-post.webp'], likes: [], sampleLikes: 8, comments: [{ owner: 'lin', body: '我也来试试！' }] },
+      { id: 4, owner: 'chen', body: '周末一起下棋，新手也欢迎。', time: '今天 09:20', photos: ['/assets/chess-post.jpg'], likes: [], sampleLikes: 8, comments: [{ owner: 'lin', body: '我也来试试！' }] },
       { id: 5, owner: 'lin', body: '楼下的桂花开了，散步时可以顺路看看。', time: '今天 10:05', photos: [], likes: [], sampleLikes: 3, comments: [] }
     ],
     tasks: [
@@ -74,11 +74,23 @@ function initial() {
 
 function read() {
   const saved = wx.getStorageSync(KEY)
-  if (saved) return saved
+  if (saved) {
+    if (saved.imageVersion !== 2) {
+      for (const member of Object.values(saved.members)) {
+        if (member.avatar) member.avatar = bundledImagePath(member.avatar)
+      }
+      for (const entry of [...saved.notices, ...saved.posts]) {
+        if (entry.photos) entry.photos = entry.photos.map(bundledImagePath)
+      }
+      saved.imageVersion = 2
+    }
+    return saved
+  }
   const demo = initial()
   wx.setStorageSync(KEY, demo)
   return demo
 }
+function bundledImagePath(path) { return path.replace(/^(\/assets\/[a-z0-9-]+)\.webp$/, '$1.jpg') }
 function check(ok, message) { if (!ok) throw new Error(message) }
 function text(value, label, limit) {
   const clean = String(value || '').trim()
@@ -105,7 +117,7 @@ function requireItem(list, id) {
   return entry
 }
 function name(demo, owner) { return (demo.members[owner] || {}).name || roles[owner] || '王叔叔' }
-function avatar(demo, owner) { return (demo.members[owner] || {}).avatar || (owner === 'wang' ? '/assets/wang.webp' : '/assets/guest.webp') }
+function avatar(demo, owner) { return (demo.members[owner] || {}).avatar || (owner === 'wang' ? '/assets/wang.jpg' : '/assets/guest.jpg') }
 function toggle(list, value) { return list.includes(value) ? list.filter(item => item !== value) : [...list, value] }
 function photos(value) { return Array.isArray(value) ? value.filter(path => typeof path === 'string' && path).slice(0, 3) : [] }
 
