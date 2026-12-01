@@ -121,6 +121,9 @@ test('同一个家庭邀请码支持不同居民，本机记住当前身份与�
 
 test('住户提交后打开同一张报修工单，32 派单详情衔接 33 和 36', async () => {
   use('lin')
+  const repairList = usePage('pages/repairs/index')
+  repairList.start()
+  assert.equal(last('push'), '/pages/form/index?kind=repair')
   const submit = usePage('pages/form/index', { kind: 'repair' })
   submit.pickPlace(event({}, 1))
   submit.pickIssue(event({}, 1))
