@@ -4,7 +4,7 @@
     <view class="publish-nav" style="height: {{bar}}px">
       <button class="publish-back" bindtap="back" aria-label="返回">‹</button>
       <text class="publish-title" style="left: {{titleCenter}}px">分享生活</text>
-      <button wx:if="{{valid}}" class="publish-button" style="right: {{right}}px" bindtap="publish" disabled="{{submitting || choosing}}">发表</button>
+      <button wx:if="{{valid}}" class="publish-button" style="right: {{right}}px; width: {{actionWidth}}px" bindtap="publish" hover-class="publish-pressed" hover-start-time="0" disabled="{{submitting || choosing}}">发表</button>
     </view>
   </view>
   <view wx:if="{{!valid}}" class="empty">请先登记成为居民</view>
@@ -12,7 +12,7 @@
     <view class="hero publish-hero"><image class="publish-art" src="/assets/river-clear.webp" mode="aspectFill" aria-hidden="true" /><text class="publish-community">钱塘滨和花园</text></view>
     <view class="section publish-content">
       <view class="card publish-card">
-        <view class="field"><text class="field-label">正文</text><textarea class="field-control publish-text" value="{{body}}" placeholder="分享你的小区生活" placeholder-class="placeholder" maxlength="300" bindinput="write" /></view>
+        <view class="field"><text class="field-label">正文</text><textarea class="field-control publish-text" value="{{body}}" placeholder="分享你的小区生活" placeholder-class="placeholder" maxlength="300" hold-keyboard="{{true}}" bindinput="write" /></view>
         <template is="photoForm" data="{{photos: photos, limit: 3, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />
       </view>
     </view>

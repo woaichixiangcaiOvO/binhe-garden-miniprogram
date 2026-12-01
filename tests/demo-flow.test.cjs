@@ -275,6 +275,11 @@ test('04 访客登记提示、窄屏导航、发表及评论与点赞联动', as
   store.act('large', 0, true)
   const post = usePage('pages/post/index')
   assert.ok(post.data.titleCenter < 160)
+  assert.ok(post.data.bar >= 44)
+  assert.ok(post.data.actionWidth >= 44)
+  const actionRight = 320 - post.data.right
+  assert.ok(actionRight <= 230 - 12)
+  assert.ok(actionRight - post.data.actionWidth - post.data.titleCenter >= 40)
   assert.equal(post.data.valid, true)
   await post.publish()
   assert.equal(last('toast'), '请先填写正文')
