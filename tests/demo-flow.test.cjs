@@ -48,6 +48,7 @@ beforeEach(() => {
     showToast(options) { operations.push(['toast', options.title]) },
     showModal(options) { operations.push(['modal', options]) },
     showActionSheet(options) { operations.push(['actionSheet', options]) },
+    previewImage(options) { operations.push(['preview', options]) },
     navigateTo(options) { operations.push(['push', options.url]) },
     redirectTo(options) { operations.push(['replace', options.url]) },
     navigateBack(options) { operations.push(['back', options?.delta || 1]) },
@@ -300,6 +301,14 @@ test('04 访客登记提示、窄屏导航、发表及评论与点赞联动', as
   neighbors.sendComment()
   assert.equal(neighbors.data.posts[0].comments[0].body, '真好')
   assert.equal(neighbors.data.commentId, 0)
+  const bundled = '/assets/chess-post.webp'
+  neighbors.photo(event({ photos: [bundled], src: bundled }))
+  assert.equal(neighbors.data.bundledPreview, bundled)
+  neighbors.closeBundledPreview()
+  assert.equal(neighbors.data.bundledPreview, '')
+  const local = 'wxfile://usr/neighborhood.webp'
+  neighbors.photo(event({ photos: [local], src: local }))
+  assert.deepEqual(last('preview'), { urls: [local], current: local })
 })
 
 test('19 地图搜索、选点、断网回退及组件失败后的重试', () => {
