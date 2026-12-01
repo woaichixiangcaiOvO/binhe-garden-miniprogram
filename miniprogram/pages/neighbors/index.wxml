@@ -21,7 +21,7 @@
       </view>
       <view wx:for="{{post.comments}}" wx:for-item="reply" wx:key="key" class="small summary reply"><text class="strong">{{reply.name}}：</text>{{reply.body}}</view>
     </view>
-    <button wx:if="{{!commentId}}" class="floating fab" aria-label="分享生活" bindtap="publish">＋</button>
+    <button wx:if="{{!commentId}}" class="floating fab" aria-label="分享生活" bindtap="publish"><view class="fab-plus" aria-hidden="true" /></button>
   </view>
 
   <view wx:elif="{{tab === 'aid'}}" class="section aid-list">

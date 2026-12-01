@@ -1,12 +1,20 @@
-<template name="photoForm">
-  <view wx:if="{{photos.length}}" class="photo-grid">
-    <view wx:for="{{photos}}" wx:key="*this" class="photo-cell">
-      <image src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="viewPhoto" aria-label="预览照片" />
-      <button class="remove-photo" data-index="{{index}}" catchtap="removePhoto" aria-label="移除照片">×</button>
-    </view>
+<template name="photoCells">
+  <view wx:for="{{photos}}" wx:key="*this" class="photo-cell">
+    <image src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="viewPhoto" aria-label="预览照片" />
+    <button class="remove-photo" data-index="{{index}}" catchtap="removePhoto" aria-label="移除照片">×</button>
   </view>
-  <button wx:if="{{limit > photos.length}}" class="upload {{tile ? 'upload-tile' : compact ? 'upload-compact' : ''}}" bindtap="addPhoto" disabled="{{choosing || submitting}}">
+</template>
+
+<template name="photoAdd">
+  <button wx:if="{{limit > photos.length}}" class="upload {{grid ? 'upload-grid' : tile ? 'upload-tile' : compact ? 'upload-compact' : ''}}" bindtap="addPhoto" disabled="{{choosing || submitting}}">
     <text wx:if="{{!compact}}" class="upload-icon">＋</text>
     <text>{{label}}</text>
   </button>
+</template>
+
+<template name="photoForm">
+  <view wx:if="{{photos.length}}" class="photo-grid">
+    <template is="photoCells" data="{{photos: photos}}" />
+  </view>
+  <template is="photoAdd" data="{{photos: photos, limit: limit, label: label, tile: tile, compact: compact, choosing: choosing, submitting: submitting}}" />
 </template>

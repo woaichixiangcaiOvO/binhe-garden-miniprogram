@@ -290,19 +290,17 @@ test('互助联系方式只对接单人可见，放弃可重新接单且答谢�
   assert.throws(() => store.act('task', id, '发一句谢谢'), /重复答谢/)
 })
 
-test('04 访客登记提示、窄屏导航、发表及评论与点赞联动', async () => {
+test('04 访客登记提示、键盘避让、发表及评论与点赞联动', async () => {
   const neighbors = usePage('pages/neighbors/index')
   neighbors.publish()
   assert.equal(last('modal').confirmText, '去登记')
   use('chen')
   store.act('large', 0, true)
   const post = usePage('pages/post/index')
-  assert.ok(post.data.titleCenter < 160)
-  assert.ok(post.data.bar >= 44)
-  assert.ok(post.data.actionWidth >= 44)
-  const actionRight = 320 - post.data.right
-  assert.ok(actionRight <= 230 - 12)
-  assert.ok(actionRight - post.data.actionWidth - post.data.titleCenter >= 40)
+  post.keyboardChange({ detail: { height: 280 } })
+  assert.equal(post.data.keyboard, 280)
+  post.keyboardChange({ detail: { height: 0 } })
+  assert.equal(post.data.keyboard, 0)
   assert.equal(post.data.valid, true)
   await post.publish()
   assert.equal(last('toast'), '请先填写正文')
@@ -464,7 +462,7 @@ test('微信 WXML 编译器可展开全部 32 个终版状态与 32 号派单详
   verify('02', home, ['page large home', '常用服务', '查看通知'])
   const neighbors = usePage('pages/neighbors/index')
   verify('03', neighbors, ['邻里动态', '周末一起下棋', '/assets/chess-post.jpg'])
-  verify('04', usePage('pages/post/index'), ['分享生活', '发表', '添加照片（选填）'], 'textarea')
+  verify('04', usePage('pages/post/index'), ['分享你的小区生活', '发表', '添加照片', 'upload-grid', 'publish-footer'], 'textarea')
   neighbors.startComment(event({ id: 4 }))
   verify('05', neighbors, ['写评论', '发送', '我也来试试'], 'input')
   neighbors.chooseTab(event({ tab: 'aid' }))

@@ -1,25 +1,15 @@
 const ui = require('../../lib/ui')
 const media = require('../../lib/media')
-const actionWidth = 48
-const titleClearance = 45
 
 Page({
-  data: { large: false, valid: false, body: '', photos: [], choosing: false, submitting: false, top: 24, bar: 44, right: 96, titleCenter: 160, actionWidth },
+  data: { large: false, valid: false, body: '', photos: [], choosing: false, submitting: false, keyboard: 0 },
   onLoad() {
     const demo = ui.store.read()
-    const window = wx.getWindowInfo()
-    const menu = wx.getMenuButtonBoundingClientRect()
-    const top = window.statusBarHeight || 24
-    const right = menu && menu.left ? window.windowWidth - menu.left + 12 : 96
-    this.setData({
-      large: demo.large, valid: !!demo.members[demo.actor], top,
-      bar: menu && menu.height ? Math.max(44, menu.height + 2 * Math.max(2, menu.top - top)) : 44,
-      right, titleCenter: Math.min(window.windowWidth / 2, window.windowWidth - right - actionWidth - titleClearance)
-    })
+    this.setData({ large: demo.large, valid: !!demo.members[demo.actor] })
   },
   write(event) { this.setData({ body: event.detail.value }) },
+  keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
   ...media.photoHandlers(3),
-  back() { wx.navigateBack() },
   async publish() {
     if (!this.data.valid || this.data.submitting || this.data.choosing) return
     if (!this.data.body.trim()) { ui.notice('请先填写正文'); return }

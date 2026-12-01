@@ -1,13 +1,12 @@
-.publish-top { background: #f8f3eb; }
-.publish-nav { position: relative; display: flex; justify-content: center; align-items: center; }
-.publish-title { position: absolute; transform: translateX(-50%); font-size: 1em; font-weight: 700; white-space: nowrap; }
-.publish-back, .publish-button { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; min-height: 44px; }
-.publish-back { left: 8px; min-width: 44px; font-size: 31px; line-height: 1; font-weight: 400; }
-.publish-button { border-radius: 7px; color: #086447; font-weight: 700; padding: 3px 7px; font-size: .85em; }
-.publish-pressed { background: #e2ebd8; }
+.publish { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .publish-hero { position: relative; height: 208rpx; }
 .publish-art { width: 100%; height: 100%; }
 .publish-community { position: absolute; left: 55rpx; top: 35%; font-size: 1.28em; font-weight: 700; line-height: 1.28; }
-.publish-content { padding-top: 20rpx; }
-.publish-card .publish-text { height: 282rpx; }
-.publish-card .upload { min-height: 236rpx; }
+.publish-content { padding: 30rpx 46rpx 0; }
+.publish-text { display: block; width: 100%; height: 264rpx; padding: 0; font-size: 1em; line-height: 1.55; }
+.publish-photos { margin: 14rpx 0 0; }
+.upload-grid { aspect-ratio: 1; min-height: 0; gap: 5rpx; border-radius: 13rpx; font-size: .78em; }
+.publish-footer { padding: 8px 24rpx calc(10px + env(safe-area-inset-bottom)); }
+.publish-footer.keyboard-open { padding-bottom: 8px; }
+.publish-submit { min-height: 48px; font-size: 18px; }
+.large .publish-submit { font-size: 20px; }
