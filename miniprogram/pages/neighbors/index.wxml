@@ -11,8 +11,8 @@
       <view class="row gap"><image class="avatar post-avatar" src="{{post.avatar}}" mode="aspectFill" /><view><text class="strong block">{{post.author}}</text><text class="small muted block">{{post.time}}</text></view></view>
       <text class="summary post-body">{{post.body}}</text>
       <view wx:if="{{post.photos.length}}" class="{{post.photos.length === 1 ? 'post-single' : 'photo-grid'}}">
-        <view wx:for="{{post.photos}}" wx:for-item="photo" wx:key="*this" class="photo-cell">
-          <image src="{{photo}}" mode="aspectFill" lazy-load="{{postIndex > 0 || index > 0}}" data-photos="{{post.photos}}" data-src="{{photo}}" bindtap="photo" aria-label="查看动态照片" />
+        <view wx:for="{{post.photos}}" wx:for-item="photo" wx:key="*this" class="photo-cell" data-photos="{{post.photos}}" data-src="{{photo}}" bindtap="photo" role="button" aria-label="查看动态照片">
+          <image src="{{photo}}" mode="aspectFill" lazy-load="{{postIndex > 0 || index > 0}}" aria-hidden="true" />
         </view>
       </view>
       <view class="row post-actions">
