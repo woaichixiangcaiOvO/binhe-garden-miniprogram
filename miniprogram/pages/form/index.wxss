@@ -8,9 +8,14 @@
 .event-banner > view { width: 75%; }
 .invite-note { width: max-content; padding: 7rpx 21rpx; border-radius: 100rpx; margin: 0 auto 18rpx; background: #e5ecd4; font-weight: 700; }
 .required { color: #c65117; }
+.repair-picker { min-height: 44px; }
+.picker-icon { width: 52rpx; height: 52rpx; flex: none; border-radius: 13rpx; }
 .order-note { border-left: 5rpx solid #318461; padding: 0 15rpx; margin-bottom: 23rpx; font-size: .94em; font-weight: 700; }
-.result-choice .btn { background: #faf7f0; }
+.result-option { position: relative; padding-right: 45rpx; padding-left: 45rpx; min-height: 44px; background: #faf7f0; }
 .result-choice .chosen { background: #e0eddb; }
 .result-choice .unfixed { background: #ffe1b5; color: #8e4a06; border-color: #d38e25; }
+.result-check { position: absolute; right: 14rpx; width: 30rpx; height: 30rpx; line-height: 30rpx; border-radius: 50%; color: #fff; background: #086447; font-size: 19rpx; }
+.unfixed .result-check { background: #a15a0b; }
+.upload-tile { width: 164rpx; min-height: 164rpx; gap: 8rpx; padding: 9rpx; }
 .date-pickers picker { flex: 1; min-width: 0; }
 .inline-submit { margin-top: 30rpx; }

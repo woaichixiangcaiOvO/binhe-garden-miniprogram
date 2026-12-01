@@ -16,9 +16,9 @@
     </block>
 
     <block wx:elif="{{kind === 'repair'}}">
-      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" bindchange="pickPlace"><view class="field-control between"><view class="symbol">⌂</view><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.webp" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
       <input wx:if="{{fields.place === '其他公共区域'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" bindchange="pickIssue"><view class="field-control between"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
+      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
       <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />
     </block>
@@ -26,12 +26,12 @@
     <block wx:elif="{{kind === 'result'}}">
       <view class="order-note summary">{{order.place}} · {{order.body}}</view>
       <view class="field"><text class="field-label">维修结果</text><view class="between result-choice">
-        <button class="btn btn-outline grow {{fields.outcome === 'fixed' ? 'chosen' : ''}}" data-value="fixed" bindtap="pickOutcome">已修好</button>
-        <button class="btn btn-outline grow {{fields.outcome === 'unfixed' ? 'chosen unfixed' : ''}}" data-value="unfixed" bindtap="pickOutcome">未修好</button>
+        <button class="btn btn-outline grow result-option {{fields.outcome === 'fixed' ? 'chosen' : ''}}" data-value="fixed" bindtap="pickOutcome">已修好<text wx:if="{{fields.outcome === 'fixed'}}" class="result-check" aria-hidden="true">✓</text></button>
+        <button class="btn btn-outline grow result-option {{fields.outcome === 'unfixed' ? 'chosen unfixed' : ''}}" data-value="unfixed" bindtap="pickOutcome">未修好<text wx:if="{{fields.outcome === 'unfixed'}}" class="result-check" aria-hidden="true">✓</text></button>
       </view></view>
       <view class="field"><text class="field-label">{{fields.outcome === 'fixed' ? '维修说明' : '未修好原因'}}</text><textarea class="field-control strong-border" data-key="body" value="{{fields.body}}" maxlength="160" placeholder="{{fields.outcome === 'fixed' ? '请填写维修结果' : '请填写暂时未修好的原因'}}" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <text class="field-label">维修照片 <text class="small muted">（选填）</text></text>
-      <template is="photoForm" data="{{photos: photos, limit: 1, label: '＋ 添加照片', compact: true, choosing: choosing, submitting: submitting}}" />
+      <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片', tile: true, choosing: choosing, submitting: submitting}}" />
       <text class="small muted block space-top">{{fields.outcome === 'fixed' ? '提交后由报修住户确认' : '提交后由物业跟进处理'}}</text>
     </block>
 

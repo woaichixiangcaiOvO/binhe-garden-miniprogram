@@ -1,5 +1,10 @@
 .repair-icon { width: 105rpx; height: 105rpx; flex: none; border-radius: 17rpx; }
 .detail-summary { padding: 19rpx 21rpx; }
+.dispatch-card { padding: 24rpx; border-color: #a8bea4; }
+.dispatch-card .repair-title { font-size: 1.28em; }
+.dispatch-card .badge { font-size: .82em; padding: 6rpx 16rpx; }
+.dispatch-card .btn { min-height: 95rpx; }
 .work-line, .work-status { border-top: 1rpx solid #e1e2d7; margin-top: 15rpx; padding-top: 15rpx; }
-.work-line { display: flex; gap: 13rpx; align-items: center; }
-.work-line image { width: 52rpx; height: 52rpx; border-radius: 13rpx; background: #e5ecd6; }
+.work-line { display: flex; gap: 18rpx; align-items: center; padding-top: 20rpx; padding-bottom: 5rpx; }
+.work-icon, .work-clock { width: 55rpx; height: 55rpx; flex: none; border-radius: 13rpx; background: #e5ecd6; }
+.work-clock { font-size: 1.3em; }

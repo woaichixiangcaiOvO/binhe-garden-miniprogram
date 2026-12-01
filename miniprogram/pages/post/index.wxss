@@ -4,6 +4,9 @@
 .publish-back, .publish-button { position: absolute; display: flex; align-items: center; justify-content: center; min-height: 38px; }
 .publish-back { left: 8px; min-width: 38px; font-size: 31px; line-height: 1; font-weight: 400; }
 .publish-button { border-radius: 7px; color: #086447; font-weight: 700; padding: 3px 7px; font-size: .85em; }
-.publish-hero { height: 183rpx; }
-.publish-content { padding-top: 26rpx; }
-.publish-content .publish-text { height: 245rpx; }
+.publish-hero { position: relative; height: 208rpx; }
+.publish-art { width: 100%; height: 100%; }
+.publish-community { position: absolute; left: 55rpx; top: 35%; font-size: 1.28em; font-weight: 700; line-height: 1.28; }
+.publish-content { padding-top: 20rpx; }
+.publish-card .publish-text { height: 282rpx; }
+.publish-card .upload { min-height: 236rpx; }

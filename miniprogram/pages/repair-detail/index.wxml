@@ -2,21 +2,21 @@
 <view class="page {{large ? 'large' : ''}} {{canConfirm ? 'pad-double' : (canStart || canResult) ? 'pad-bottom' : ''}}">
   <view wx:if="{{!order}}" class="empty">当前身份无法查看此工单</view>
   <block wx:else>
-    <view class="card detail-summary">
-      <template is="repairHead" data="{{order: order}}" />
+    <view class="card detail-summary {{role === 'office' ? 'dispatch-card' : ''}}">
+      <template is="repairHead" data="{{order: order, hideBody: role === 'office'}}" />
       <block wx:if="{{role === 'office'}}">
-        <view class="work-line"><view class="symbol">♙</view><text>{{author}}</text></view>
-        <view class="work-line"><image src="/assets/service-repair.png" mode="aspectFit" /><text class="summary">{{order.body}}</text></view>
-        <view class="work-line"><view class="symbol">◷</view><view><text class="block">居民已提交报修</text><text class="small muted block">{{order.steps[0].time}}</text></view></view>
-        <button wx:if="{{canAssign}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">受理并指派给周师傅</button>
+        <view class="work-line"><image class="work-icon" src="/assets/tab-me.png" mode="aspectFit" aria-hidden="true" /><text class="strong">{{author}}</text></view>
+        <view class="work-line"><image class="work-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" /><text class="strong summary">{{order.body}}</text></view>
+        <view class="work-line"><view class="symbol work-clock" aria-hidden="true">◷</view><view><text class="strong block">居民已提交报修</text><text class="small muted block">{{order.steps[0].time}}</text></view></view>
       </block>
       <view wx:if="{{role === 'worker'}}" class="between work-status"><text class="strong">任务状态</text><text class="badge {{order.state}}">{{order.label}}</text></view>
       <view wx:if="{{order.photos.length}}" class="photo-grid">
         <view wx:for="{{order.photos}}" wx:key="*this" class="photo-cell"><image src="{{item}}" mode="aspectFill" data-photos="{{order.photos}}" data-src="{{item}}" bindtap="previewPhotos" aria-label="查看报修照片" /></view>
       </view>
+      <button wx:if="{{canAssign}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">受理并指派给周师傅</button>
       <block wx:if="{{role === 'resident'}}"><view class="line space-top"></view><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></block>
     </view>
-    <view wx:if="{{role !== 'resident'}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></view>
+    <view wx:if="{{role === 'worker' || (role === 'office' && order.steps.length > 1)}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: role === 'office'}}" /></view>
     <view wx:if="{{canStart || canResult || canConfirm}}" class="fixed">
       <button wx:if="{{canStart}}" class="btn btn-main" bindtap="start" disabled="{{saving}}">开始维修</button>
       <button wx:elif="{{canResult}}" class="btn btn-main" bindtap="result">填写维修结果</button>

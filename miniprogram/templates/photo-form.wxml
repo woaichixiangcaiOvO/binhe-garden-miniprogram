@@ -5,7 +5,7 @@
       <button class="remove-photo" data-index="{{index}}" catchtap="removePhoto" aria-label="移除照片">×</button>
     </view>
   </view>
-  <button wx:if="{{limit > photos.length}}" class="upload {{compact ? 'upload-compact' : ''}}" bindtap="addPhoto" disabled="{{choosing || submitting}}">
+  <button wx:if="{{limit > photos.length}}" class="upload {{tile ? 'upload-tile' : compact ? 'upload-compact' : ''}}" bindtap="addPhoto" disabled="{{choosing || submitting}}">
     <text wx:if="{{!compact}}" class="upload-icon">＋</text>
     <text>{{label}}</text>
   </button>
