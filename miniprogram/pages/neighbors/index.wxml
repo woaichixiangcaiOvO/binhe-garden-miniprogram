@@ -59,7 +59,7 @@
   </view>
 
   <view wx:if="{{bundledPreview}}" class="bundled-preview" catchtap="closeBundledPreview" catchtouchmove="holdPreview">
-    <image src="{{bundledPreview}}" mode="aspectFit" aria-label="动态照片大图" />
+    <image class="bundled-preview-image" src="{{bundledPreview}}" mode="aspectFit" aria-label="动态照片大图" />
     <button class="preview-close" aria-label="关闭大图">×</button>
   </view>
 
