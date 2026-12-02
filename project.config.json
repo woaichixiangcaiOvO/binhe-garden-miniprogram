@@ -3,6 +3,7 @@
   "appid": "touristappid",
   "compileType": "miniprogram",
   "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
   "setting": { "es6": true, "minified": true, "urlCheck": true },
   "packOptions": {
     "include": [{ "type": "folder", "value": "assets" }]
