@@ -11,13 +11,21 @@ Page({
   data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name },
   async onShow() {
     this.setData({ large: cloud.large() })
-    const [summary, upcoming] = await Promise.allSettled([cloud.call('home'), activities.browse()])
-    if (summary.status === 'fulfilled') {
-      const { latest, current, role } = summary.value
-      this.setData({ latest, current: current && ui.toRepair(current), role,
-        repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name })
-    } else this.setData({ latest: null, current: null, role: '', repairLabel: services[0].name })
-    if (upcoming.status === 'fulfilled') this.setData({ activity: upcoming.value[0] || null })
+    const request = (this.homeRequest || 0) + 1
+    this.homeRequest = request
+    try {
+      const { latest, current, role, activity } = await cloud.call('home')
+      if (this.homeRequest !== request) return
+      this.setData({
+        latest, current: current && ui.toRepair(current), role,
+        activity: activity ? activities.present(activity) : null,
+        repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
+      })
+    } catch {
+      if (this.homeRequest === request) {
+        this.setData({ latest: null, current: null, activity: null, role: '', repairLabel: services[0].name })
+      }
+    }
   },
   navigate(event) {
     const page = event.currentTarget.dataset.page

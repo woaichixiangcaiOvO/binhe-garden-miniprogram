@@ -219,13 +219,13 @@ async function run(identity, action, data) {
       return profile
     }
     case 'home': {
-      const [notices, current] = await Promise.all([noticeList(db,1), list(db,actor,true)])
-      return { role: actor?.role, latest: notices[0] || null, current: current[0] || null }
+      const [notices, current, upcoming] = await Promise.all([
+        noticeList(db, 1), list(db, actor, true), activityList(db, 1)
+      ])
+      return { role: actor?.role || '', latest: notices[0] || null, current: current[0] || null, activity: upcoming[0] || null }
     }
     case 'notices': return noticeList(db,50)
-    case 'activities':
-      return (await rows(db,`SELECT id,category,title,place,starts_at,remaining FROM binhe.activities
-        WHERE published AND starts_at >= now() ORDER BY starts_at,id LIMIT 50`)).map(({starts_at,...item}) => ({ ...item,time: stamp.format(starts_at) }))
+    case 'activities': return activityList(db, 50)
     case 'repairs':
       check(actor, '请先加入小区')
       return { role: actor.role, orders: await list(db,actor) }
@@ -235,6 +235,11 @@ async function run(identity, action, data) {
       return rows(db, "SELECT id,name FROM binhe.accounts WHERE role='worker' AND active ORDER BY name,id")
     default: throw new UserError('未知操作')
   }
+}
+async function activityList(db, count) {
+  const activities = await rows(db, `SELECT id,category,title,place,starts_at,remaining FROM binhe.activities
+    WHERE published AND starts_at >= now() ORDER BY starts_at,id LIMIT $1`, [count])
+  return activities.map(({ starts_at, ...item }) => ({ ...item, time: stamp.format(starts_at) }))
 }
 function noticeList(db, count) {
   return rows(db, 'SELECT id,title,body,time_window,impact,published_at FROM binhe.notices WHERE published_at <= now() ORDER BY published_at DESC,id DESC LIMIT $1', [count])
