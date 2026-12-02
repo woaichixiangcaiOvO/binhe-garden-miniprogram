@@ -8,7 +8,9 @@ Page({
   async refresh() {
     this.setData({ large: cloud.large(), loading: true, error: '' })
     try {
+      const requestedAt = Date.now()
       const { role, order } = await cloud.call('repair', { id: this.id })
+      this.photosRequestedAt = requestedAt
       this.setData({
         role, order: ui.toRepair(order), author: order.author,
         canAssign: role === 'office' && order.state === 'waiting',
@@ -56,5 +58,25 @@ Page({
   result() { ui.form('result', { id: this.id }) },
   confirmRepair() { ui.confirm('确认完成', '确认这项公共设施问题已解决？', () => this.update('confirm')) },
   reopen() { ui.confirm('仍有问题', '提交后，物业将继续处理同一工单。', () => this.update('reopen'), '提交') },
-  previewPhotos(event) { const { photos, src } = event.currentTarget.dataset; ui.preview(photos, src) }
+  async previewPhotos(event) {
+    const { photos, src } = event.currentTarget.dataset
+    if (Date.now() - this.photosRequestedAt < 120000) {
+      ui.preview(photos, src)
+      return
+    }
+
+    const stepIndex = this.data.order?.steps.findIndex(step => step.photos.includes(src))
+    if (stepIndex == null || stepIndex < 0 || this.refreshingPhoto) return
+    const photoIndex = this.data.order.steps[stepIndex].photos.indexOf(src)
+    this.refreshingPhoto = true
+    try {
+      await this.refresh()
+      const refreshed = this.data.order?.steps[stepIndex]?.photos
+      if (refreshed?.[photoIndex]) ui.preview(refreshed, refreshed[photoIndex])
+      else if (this.data.order) ui.notice('照片暂时无法打开')
+      else ui.notice(this.data.error || '照片暂时无法打开')
+    } finally {
+      this.refreshingPhoto = false
+    }
+  }
 })
