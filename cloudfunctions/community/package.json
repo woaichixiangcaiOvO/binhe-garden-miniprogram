@@ -1,1 +1,1 @@
-{"name":"binhe-community","private":true,"main":"index.js","dependencies":{"pg":"^8.16.3","wx-server-sdk":"5.0.1-beta.1"},"overrides":{"axios":"0.34.0"}}
+{"name":"binhe-community","private":true,"main":"index.js","dependencies":{"wx-server-sdk":"5.0.1-beta.1"},"overrides":{"axios":"0.34.0"}}
