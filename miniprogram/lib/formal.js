@@ -1,6 +1,14 @@
 const config = require('./formal-config')
 let initialized = false
 const largeKey = 'binhe.garden.formal.large'
+// Base64 expands this to about 86 KiB, leaving room for the form fields.
+const maxPhotoBytes = 64 * 1024
+const photoSizes = [
+  { edge: 1280, quality: 65 },
+  { edge: 900, quality: 52 },
+  { edge: 640, quality: 42 },
+  { edge: 400, quality: 35 }
+]
 
 async function call(action, data = {}) {
   if (!config.env) throw new Error('当前版本尚未连接社区服务')
@@ -8,7 +16,16 @@ async function call(action, data = {}) {
     wx.cloud.init({ env: config.env })
     initialized = true
   }
-  const { result } = await wx.cloud.callFunction({ name: 'community', data: { action, data } })
+  let response
+  try {
+    response = await wx.cloud.callFunction({ name: 'community', data: { action, data } })
+  } catch (error) {
+    if (data.photo && /data exceed(?:s|ed)? max(?:imum)? size/i.test(error.errMsg || error.message || '')) {
+      throw new Error('照片超过微信上传限制，请换一张较小的照片，或移除照片后提交')
+    }
+    throw error
+  }
+  const { result } = response
   if (!result || !result.ok) throw new Error(result?.message || '社区服务暂不可用，请重试')
   return result.value
 }
@@ -20,16 +37,29 @@ function inDevelopment() { wx.showToast({ title: '该服务暂未开放', icon: 
 
 async function photoData(paths) {
   if (!paths.length) return null
-  let path = paths[0]
+  const [path] = paths
   const fs = wx.getFileSystemManager()
-  if (fs.statSync(path).size > 340 * 1024) {
-    const compressed = await new Promise((resolve, reject) => wx.compressImage({
-      src: path, quality: 62, compressedWidth: 1280, success: resolve, fail: reject
-    }))
-    path = compressed.tempFilePath
+
+  try {
+    if (fs.statSync(path).size <= maxPhotoBytes) return fs.readFileSync(path, 'base64')
+    const image = await new Promise((resolve, reject) => wx.getImageInfo({ src: path, success: resolve, fail: reject }))
+    const dimension = image.width >= image.height ? 'compressedWidth' : 'compressedHeight'
+    const longEdge = Math.max(image.width, image.height)
+    for (let index = 0; index < photoSizes.length; index++) {
+      const { edge, quality } = photoSizes[index]
+      const compressed = await new Promise((resolve, reject) => {
+        const options = { src: path, quality, success: resolve, fail: reject }
+        options[dimension] = Math.min(edge, longEdge)
+        wx.compressImage(options)
+      })
+      if (fs.statSync(compressed.tempFilePath).size <= maxPhotoBytes) {
+        return fs.readFileSync(compressed.tempFilePath, 'base64')
+      }
+    }
+  } catch {
+    throw new Error('照片处理失败，请重新选一张照片，或移除照片后提交')
   }
-  if (fs.statSync(path).size > 340 * 1024) throw new Error('照片过大，请选择较小的图片')
-  return fs.readFileSync(path, 'base64')
+  throw new Error('照片压缩后仍然太大，请换一张较小的照片，或移除照片后提交')
 }
 
 module.exports = { call, large, setLarge, requestId, photoData, inDevelopment }
