@@ -25,8 +25,8 @@ function gateway() {
   if (!/^[a-z0-9-]+$/.test(env || '') || !process.env.CLOUDBASE_APIKEY) throw new Error('Gateway configuration missing')
   return `https://${env}.api.tcloudbasegateway.com`
 }
-async function rpc(operation, caller, input) {
-  const response = await fetch(gateway() + '/v1/rdb/rest/rpc/binhe_community', {
+async function rpc(operation, caller, input, method = 'binhe_community') {
+  const response = await fetch(gateway() + '/v1/rdb/rest/rpc/' + method, {
     method: 'POST',
     headers: { authorization: 'Bearer ' + process.env.CLOUDBASE_APIKEY, 'content-type': 'application/json' },
     body: JSON.stringify({ operation, caller, input }),
@@ -113,6 +113,9 @@ async function change(openid, action, data) {
 async function run(identity, action, data) {
   const openid = identity.OPENID
   if (['create','assign','start','result','confirm','reopen'].includes(action)) return change(openid, action, data)
+  if (['activityBoard','groupMembership','activityRsvp','activityCreate'].includes(action)) {
+    return runActivity(openid, action, data)
+  }
   const input = {}
   if (action === 'join') {
     input.codeHash = hash(text(data.code,16,'邀请码').toUpperCase())
@@ -126,7 +129,7 @@ async function run(identity, action, data) {
     input.id = positiveId(data.id)
   }
   check(['join','profile','repair','repairs','session','home','notices','activities','workers'].includes(action), '未知操作')
-  const value = await rpc(action, openid, input)
+  const value = await rpc(action, openid, input, action === 'home' ? 'binhe_activity' : 'binhe_community')
   switch (action) {
     case 'home': return { ...value, current: await formatOrder(value.current), activity: formatActivity(value.activity) }
     case 'activities': return value.map(formatActivity)
@@ -134,6 +137,37 @@ async function run(identity, action, data) {
     case 'repair': return { ...value, order: await formatOrder(value.order, true) }
     default: return value
   }
+}
+
+async function runActivity(openid, action, data) {
+  const input = {}
+  if (action === 'groupMembership' || action === 'activityCreate') {
+    input.category = data.category
+    check(['badminton','chess','fitness'].includes(input.category), '请选择兴趣小组')
+  }
+  if (action === 'activityRsvp' || action === 'groupMembership') {
+    check(typeof data.joined === 'boolean', '请选择是否参加')
+    input.joined = data.joined
+  }
+  if (action === 'activityRsvp') {
+    input.id = positiveId(data.id)
+    check(input.id, '活动已不可用')
+  }
+  if (action === 'activityCreate') {
+    input.title = text(data.title, 50, '活动名称')
+    input.place = text(data.place, 60, '活动地点')
+    input.capacity = Number(data.capacity)
+    check(Number.isInteger(input.capacity) && input.capacity >= 1 && input.capacity <= 100, '总名额应为 1 至 100 的整数')
+    input.requestId = text(data.requestId, 80, '操作编号')
+    check(/^[a-z0-9-]+$/i.test(input.requestId), '操作编号无效')
+    const local = data.date + 'T' + data.clock
+    check(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local), '请选择活动日期和时间')
+    const startsAt = Date.parse(local + ':00+08:00')
+    check(Number.isFinite(startsAt) && new Date(startsAt + 8 * 3600000).toISOString().slice(0,16) === local, '请选择有效的活动日期和时间')
+    input.startsAt = new Date(startsAt).toISOString()
+  }
+  const result = await rpc(action, openid, input, 'binhe_activity')
+  return action === 'activityBoard' ? { ...result, rows: result.rows.map(formatActivity) } : result
 }
 
 exports.main = async (event = {}) => {
