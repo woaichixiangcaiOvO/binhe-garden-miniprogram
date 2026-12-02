@@ -9,7 +9,7 @@
 .map-unavailable .btn { margin-top: 14rpx; }
 .map-selection { margin-top: 10rpx; color: #0b583d; font-weight: 700; }
 .map-list-heading { margin: 13rpx 0 9rpx; }
-.facility-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10rpx; }
-.facility { display: flex; align-items: center; justify-content: center; gap: 5rpx; min-height: 65rpx; padding: 7rpx 4rpx; font-size: .72em; border: 1rpx solid #d8ded1; border-radius: 12rpx; background: #fbf7ef; }
+.facility-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10rpx; }
+.facility { display: flex; align-items: center; gap: 10rpx; min-height: 76rpx; padding: 8rpx 14rpx; text-align: left; line-height: 1.4; white-space: normal; border: 1rpx solid #d8ded1; border-radius: 12rpx; background: #fbf7ef; }
 .facility.selected { background: #dcefdc; border-color: #75a688; color: #0b583d; font-weight: 700; }
 .facility image { width: 23rpx; height: 27rpx; flex: none; }
