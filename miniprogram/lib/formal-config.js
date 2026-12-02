@@ -1,1 +1,1 @@
-module.exports = { env: 'binhe-staging-d0gvd6m9i693afefa' }
+module.exports = { env: 'cloud1-d8g5pigpa2774e495' }
