@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "社区通知" }
+{ "navigationBarTitleText": "社区通知", "enablePullDownRefresh": true }

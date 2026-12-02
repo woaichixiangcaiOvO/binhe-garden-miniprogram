@@ -21,6 +21,7 @@
     <view class="h2 space-top space-bottom">工作台</view>
     <view class="sheet me-links">
       <button class="menu-row" data-name="repairs" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true"/><text class="grow">{{account.role === 'office' ? '受理与派单' : '分配给我的维修'}}</text><text class="arrow">›</text></button>
+      <button wx:if="{{account.role === 'office'}}" class="menu-row" data-name="notice" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-notices.png" mode="aspectFit" aria-hidden="true"/><text class="grow">发布社区通知</text><text class="arrow">›</text></button>
     </view>
   </block>
   <block wx:if="{{account.role === 'resident'}}">

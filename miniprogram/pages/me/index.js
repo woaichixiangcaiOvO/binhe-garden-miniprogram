@@ -15,7 +15,7 @@ Page({
   },
   go(event) {
     const name = event.currentTarget.dataset.name
-    if (name === 'join' || name === 'profile') ui.form(name)
+    if (name === 'join' || name === 'profile' || name === 'notice') ui.form(name)
     else if (name === 'repairs') ui.open(name)
     else if (name === 'clubs') ui.open('activities', { view: 'mine' })
     else cloud.inDevelopment()

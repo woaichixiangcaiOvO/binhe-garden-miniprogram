@@ -11,7 +11,7 @@
       <text class="h2 block">{{latest ? latest.title : '查看小区公告'}}</text>
       <text wx:if="{{latest}}" class="small summary notice-excerpt">{{latest.body}}</text>
       <text wx:if="{{latest.time_window}}" class="notice-time">{{latest.time_window}}</text>
-      <text wx:if="{{latest.impact}}" class="small summary block">{{latest.impact}}</text>
+      <text wx:if="{{latest.impact}}" class="small summary block">影响范围 · {{latest.impact}}</text>
     </view>
   </button>
 

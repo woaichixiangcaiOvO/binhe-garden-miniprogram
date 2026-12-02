@@ -1,7 +1,8 @@
 const cloud = require('../../lib/formal')
 Page({
   data: { large: false, notices: [], loading: true, error: '' },
-  onShow() { this.refresh() },
+  onShow() { return this.refresh() },
+  onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async refresh() {
     this.setData({ large: cloud.large(), loading: true, error: '' })
     try { this.setData({ notices: await cloud.call('notices') }) }

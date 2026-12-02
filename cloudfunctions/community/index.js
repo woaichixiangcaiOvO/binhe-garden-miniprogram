@@ -116,6 +116,18 @@ async function run(identity, action, data) {
   if (['activityBoard','groupMembership','activityRsvp','activityCreate'].includes(action)) {
     return runActivity(openid, action, data)
   }
+  if (action === 'noticePublish') {
+    const kind = data.kind
+    check(['maintenance','daily'].includes(kind), '请选择通知类型')
+    const requestId = text(data.requestId, 80, '操作编号')
+    check(/^[a-z0-9-]+$/i.test(requestId), '操作编号无效')
+    const input = { kind, requestId, title: text(data.title, 50, '通知标题'), body: text(data.body, 500, '通知正文') }
+    if (kind === 'maintenance') {
+      input.timeWindow = text(data.timeWindow, 60, '检修时间')
+      input.impact = text(data.impact, 120, '影响范围')
+    }
+    return rpc(action, openid, input, 'binhe_publish_notice')
+  }
   const input = {}
   if (action === 'join') {
     input.codeHash = hash(text(data.code,16,'邀请码').toUpperCase())

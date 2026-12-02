@@ -3,11 +3,11 @@
   <view wx:if="{{loading}}" class="empty">正在加载社区通知…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <view wx:elif="{{!notices.length}}" class="empty">暂无社区通知</view>
-  <view wx:for="{{notices}}" wx:key="id" class="notice-entry">
+  <view wx:if="{{!loading && !error}}" wx:for="{{notices}}" wx:key="id" class="notice-entry">
     <view class="notice-dot"></view>
     <text class="h2 block notice-title">{{item.title}}</text>
-    <text wx:if="{{item.time_window}}" class="small strong block">{{item.time_window}}</text>
-    <text wx:if="{{item.impact}}" class="small muted block">{{item.impact}}</text>
+    <text wx:if="{{item.time_window}}" class="small strong block">时间 · {{item.time_window}}</text>
+    <text wx:if="{{item.impact}}" class="small muted block">影响范围 · {{item.impact}}</text>
     <text class="summary notice-body">{{item.body}}</text>
   </view>
 </view>
