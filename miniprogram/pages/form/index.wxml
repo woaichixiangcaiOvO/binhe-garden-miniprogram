@@ -37,7 +37,8 @@
     </block>
 
     <block wx:elif="{{kind === 'event'}}">
-      <view class="member-banner event-banner"><image src="{{group.image}}" mode="aspectFill" /><view><text class="h1">{{group.name}}</text></view></view>
+      <view class="member-banner event-banner"><image src="{{group ? group.image : '/assets/river-clubs.jpg'}}" mode="aspectFill" /><view><text class="h1">{{group ? group.name : '发起活动'}}</text></view></view>
+      <view class="field"><text class="field-label">兴趣小组</text><picker range="{{groupNames}}" value="{{groupIndex}}" bindchange="pickGroup"><view class="field-control between"><text class="{{group ? '' : 'placeholder'}}">{{group ? group.name : '请选择兴趣小组'}}</text><text class="arrow">›</text></view></picker></view>
       <view class="field"><text class="field-label">活动名称</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <view class="field"><text class="field-label">活动地点</text><picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow">›</text></view></picker></view>
       <input wx:if="{{fields.place === '其他地点'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入其他地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
@@ -56,6 +57,6 @@
       <block wx:else><view class="field"><text class="field-label">接单联系电话<text class="required"> *</text></text><input class="field-control" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="请输入接单联系电话" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view><view class="tip small">ⓘ 仅成功接单的邻居可查看</view></block>
     </block>
 
-    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : '确认提交'}}</button></view>
+    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : '确认提交'}}</button></view>
   </block>
 </view>

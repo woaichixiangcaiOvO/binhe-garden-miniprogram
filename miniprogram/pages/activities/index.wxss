@@ -10,3 +10,9 @@
 .activity-tag{color:#086447;padding:4rpx 14rpx;background:#e6eedc;border-radius:100rpx;font-size:.88em}
 .activity-name{margin:14rpx 0 8rpx}
 .activity-info .summary{margin-bottom:6rpx}
+.activity-actions,.group-row{display:flex;align-items:center;flex-wrap:wrap;gap:16rpx}
+.activity-actions{margin-top:16rpx}
+.activity-actions button,.group-row button{margin:0}
+.activity-status{color:#086447;font-weight:700}
+.group-row{justify-content:space-between;background:#fffdf7;border:1px solid #e7eade;border-radius:20rpx;padding:12rpx 18rpx;margin-bottom:12rpx}
+.group-name{min-height:64rpx;padding:8rpx 4rpx;text-align:left;font-size:inherit;font-weight:700}

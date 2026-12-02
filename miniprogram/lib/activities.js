@@ -6,11 +6,13 @@ const categories = [
 ]
 function present(row) {
   const category = categories.find(item => item.id === row.category)
-  return { ...row, image: category.image, categoryName: category.name }
+  const status = row.organizer ? '我发起的' : row.signedUp ? '已报名' : row.remaining === 0 ? '已满员' : ''
+  return { ...row, image: category.image, categoryName: category.name, status }
 }
 
 async function browse() {
-  return (await formal.call('activities')).map(present)
+  const board = await formal.call('activityBoard')
+  return { ...board, rows: board.rows.map(present) }
 }
 
 module.exports = { categories, browse, present }

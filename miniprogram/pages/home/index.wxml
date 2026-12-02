@@ -34,7 +34,11 @@
   <view class="h2 space-top space-bottom">近期活动</view>
   <button class="recent-activity" data-page="activities" bindtap="navigate" hover-class="community-pressed">
     <image src="{{activity ? activity.image : '/assets/river-clubs.jpg'}}" mode="aspectFill" aria-hidden="true"/>
-    <view class="activity-entry-copy"><text class="strong block">{{activity ? activity.title : '查看全部活动'}}</text><text wx:if="{{activity}}" class="small block">{{activity.time}}　{{activity.place}}</text></view>
+    <view class="activity-entry-copy">
+      <text class="strong block">{{activity ? activity.title : '查看全部活动'}}</text>
+      <text wx:if="{{activity}}" class="small block">{{activity.time}}　{{activity.place}}</text>
+      <text wx:if="{{activity && activity.remaining !== null}}" class="small block">剩余 {{activity.remaining}} 个名额{{activity.status ? ' · ' + activity.status : ''}}</text>
+    </view>
     <text class="arrow">›</text>
   </button>
 </view>

@@ -1,24 +1,84 @@
 const formal = require('../../lib/formal')
 const activities = require('../../lib/activities')
+const ui = require('../../lib/ui')
 Page({
-  data: { large: false, current: 'all', filters: [{ id: 'all', name: '全部' }, ...activities.categories], rows: [], items: [], loading: true, error: '' },
-  onLoad() { this.refresh() },
-  onShow() { this.setData({ large: formal.large() }) },
+  data: {
+    large: false, current: 'all', filters: [{ id: 'all', name: '全部' }, ...activities.categories],
+    rows: [], items: [], groups: [], showGroups: false, mine: false, role: '', loading: true, error: '', pending: ''
+  },
+  onLoad(query) {
+    const mine = query.view === 'mine'
+    this.setData({ mine, showGroups: mine || query.view === 'groups' })
+    if (mine) ui.setTitle('已加入的小组')
+  },
+  onShow() {
+    this.setData({ large: formal.large() })
+    return this.refresh()
+  },
+  onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async refresh() {
-    this.setData({ loading: true, error: '' })
+    const request = (this.boardRequest || 0) + 1
+    this.boardRequest = request
+    this.setData({ error: '' })
     try {
-      const rows = await activities.browse()
-      this.setData({ rows, items: this.filtered(rows, this.data.current), loading: false })
+      const { rows, groups, role } = await activities.browse()
+      if (request !== this.boardRequest) return
+      this.setData({
+        rows, role, groups: this.groupRows(groups), items: this.filtered(rows, this.data.current), loading: false
+      })
     } catch (error) {
-      this.setData({ error: error.message, loading: false })
+      if (request === this.boardRequest) this.setData({ error: error.message || '活动暂时无法加载', loading: false })
     }
+  },
+  groupRows(joined) {
+    const groups = activities.categories.map(item => ({ ...item, joined: joined.includes(item.id) }))
+    return this.data.mine ? groups.filter(item => item.joined) : groups
   },
   select(event) {
     const current = event.currentTarget.dataset.id
+    if (this.data.mine) {
+      this.setData({ mine: false })
+      ui.setTitle('近期活动')
+      void this.refresh()
+    }
     if (current === this.data.current) return
     this.setData({ current, items: this.filtered(this.data.rows, current) })
   },
   filtered(rows, current) {
     return current === 'all' ? rows : rows.filter(item => item.category === current)
+  },
+  create() {
+    ui.form('event', this.data.current === 'all' ? {} : { category: this.data.current })
+  },
+  joinCommunity() { ui.form('join') },
+  async membership(event) {
+    if (this.data.pending) return
+    const group = this.data.groups.find(item => item.id === event.currentTarget.dataset.id)
+    if (!group) return
+    this.setData({ pending: group.id })
+    try {
+      const { joined } = await formal.call('groupMembership', { category: group.id, joined: !group.joined })
+      ui.notice(joined ? '已加入小组' : '已退出小组', 'success')
+      await this.refresh()
+    } catch (error) { ui.notice(error.message || '小组操作失败，请重试') }
+    finally { this.setData({ pending: '' }) }
+  },
+  async rsvp(event) {
+    if (this.data.pending) return
+    const row = this.data.rows.find(item => item.id === Number(event.currentTarget.dataset.id))
+    if (!row || row.organizer || row.remaining === null || (!row.signedUp && !row.remaining)) return
+    this.setData({ pending: String(row.id) })
+    try {
+      const result = await formal.call('activityRsvp', { id: row.id, joined: !row.signedUp })
+      this.boardRequest += 1
+      const rows = this.data.rows.map(item => item.id === row.id ? activities.present({
+        ...item, signedUp: result.joined, remaining: result.remaining
+      }) : item)
+      this.setData({ rows, items: this.filtered(rows, this.data.current), error: '', loading: false })
+      ui.notice(result.joined ? '报名成功' : '已取消报名', 'success')
+    } catch (error) {
+      ui.notice(error.message || '报名操作失败，请重试')
+      await this.refresh()
+    } finally { this.setData({ pending: '' }) }
   }
 })

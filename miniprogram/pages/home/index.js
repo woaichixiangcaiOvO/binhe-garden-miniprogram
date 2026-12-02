@@ -9,8 +9,12 @@ const services = [
 ]
 Page({
   data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name },
-  async onShow() {
+  onShow() {
     this.setData({ large: cloud.large() })
+    return this.refresh()
+  },
+  onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
+  async refresh() {
     const request = (this.homeRequest || 0) + 1
     this.homeRequest = request
     try {

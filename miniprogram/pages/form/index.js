@@ -1,14 +1,18 @@
 const ui = require('../../lib/ui')
 const media = require('../../lib/media')
 const cloud = require('../../lib/formal')
-const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果' }
+const { categories } = require('../../lib/activities')
+const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起小组活动' }
 const publicPlaces = ['单元门', '公共楼道', '园区道路', '公共活动区', '其他公共区域']
 const issues = ['门禁无法正常关闭', '公共照明不亮', '设施损坏', '其他问题']
+const eventPlaces = ['小区活动室', '园区球场', '园区健身区', '其他地点']
+const groupNames = categories.map(item => item.name)
 
 Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
-    order: null, address: '', valid: false, loading: true, error: '', publicPlaces, issues, placeIndex: 0, issueIndex: 0
+    order: null, group: null, groupIndex: 0, today: '', address: '', valid: false, loading: true, error: '',
+    publicPlaces, issues, eventPlaces, groupNames, placeIndex: 0, issueIndex: 0
   },
   onLoad(query) {
     this.query = query
@@ -30,10 +34,14 @@ Page({
         if (order.state !== 'working') throw new Error('当前工单无法填写维修结果')
       }
       const fields = {
-        body: '', phone: '', name: '', code: '', place: '', customPlace: '', issue: '', customIssue: '', outcome: 'fixed'
+        body: '', phone: '', name: '', code: '', place: '', customPlace: '', issue: '', customIssue: '', outcome: 'fixed',
+        title: '', capacity: '', date: '', clock: ''
       }
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
-      this.setData({ fields, order, address: account.address || '', valid: true })
+      const groupIndex = categories.findIndex(item => item.id === this.query.category)
+      const group = kind === 'event' && groupIndex >= 0 ? categories[groupIndex] : null
+      const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)
+      this.setData({ fields, order, group, groupIndex: Math.max(0, groupIndex), today, address: account.address || '', valid: true })
     } catch (error) { this.setData({ valid: false, error: error.message }) }
     finally { this.setData({ loading: false }) }
   },
@@ -43,7 +51,12 @@ Page({
   },
   pickPlace(event) {
     const placeIndex = Number(event.detail.value)
-    this.setData({ placeIndex, 'fields.place': publicPlaces[placeIndex] })
+    const choices = this.data.kind === 'event' ? eventPlaces : publicPlaces
+    this.setData({ placeIndex, 'fields.place': choices[placeIndex] })
+  },
+  pickGroup(event) {
+    const groupIndex = Number(event.detail.value)
+    this.setData({ groupIndex, group: categories[groupIndex] })
   },
   pickIssue(event) {
     const issueIndex = Number(event.detail.value)
@@ -65,16 +78,28 @@ Page({
       if (values.place.length > 60) { ui.notice('故障位置最多 60 字'); return }
     }
     if (kind === 'result') values.id = order.id
+    if (kind === 'event') {
+      const group = this.data.group
+      const place = fields.place === '其他地点' ? fields.customPlace.trim() : fields.place
+      const capacity = Number(fields.capacity)
+      if (!group) { ui.notice('请选择兴趣小组'); return }
+      if (!fields.title.trim() || !place) { ui.notice('请填写活动名称和地点'); return }
+      if (!fields.date || !fields.clock) { ui.notice('请选择活动日期和时间'); return }
+      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) { ui.notice('总名额应为 1 至 100 的整数'); return }
+      Object.assign(values, { category: group.id, place, capacity })
+    }
     this.setData({ submitting: true })
     try {
       const content = JSON.stringify([values, photos])
       if (this.pending?.content !== content) {
         this.pending = { content, id: cloud.requestId(), photo: await cloud.photoData(photos) }
       }
-      const id = await cloud.call(kind === 'repair' ? 'create' : kind,
+      const action = { repair: 'create', event: 'activityCreate' }[kind] || kind
+      const id = await cloud.call(action,
         { ...values, photo: this.pending.photo, requestId: this.pending.id })
       wx.hideKeyboard()
-      ui.notice(kind === 'join' ? '已加入社区' : kind === 'profile' ? '资料已保存' : '已提交', 'success')
+      const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起' }[kind] || '已提交'
+      ui.notice(success, 'success')
       const fail = () => wx.switchTab({ url: '/pages/home/index' })
       if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })
       else if (kind === 'result' && fields.outcome === 'unfixed') {

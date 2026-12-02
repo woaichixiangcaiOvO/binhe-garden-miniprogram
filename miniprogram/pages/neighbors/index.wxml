@@ -9,5 +9,5 @@
     <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
     <text class="h1">兴趣小组</text>
   </view>
-  <button wx:if="{{tab === 'clubs'}}" class="btn btn-main space-top" bindtap="activities" hover-class="community-pressed">查看近期活动</button>
+  <button wx:if="{{tab === 'clubs'}}" class="btn btn-main space-top" bindtap="activities" hover-class="community-pressed">查看小组和近期活动</button>
 </view>
