@@ -15,6 +15,7 @@ image { display: block; }
 .page.pad-double { padding-bottom: calc(245rpx + env(safe-area-inset-bottom)); }
 .flush { padding: 0 0 42rpx; }
 .section { padding: 0 24rpx; }
+.community-pressed { opacity:.76; }
 .h1 { font-size: 1.28em; font-weight: 700; line-height: 1.25; }
 .h2 { font-size: 1.11em; font-weight: 700; line-height: 1.32; }
 .space-top { margin-top: 24rpx; }

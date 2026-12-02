@@ -1,11 +1,11 @@
-const ui = require('../../lib/ui')
-
+const cloud = require('../../lib/formal')
 Page({
-  data: { large: false, office: false, notices: [] },
-  onShow() {
-    const demo = ui.store.read()
-    this.setData({ large: demo.large, office: demo.actor === 'office', notices: demo.notices })
-  },
-  publish() { if (this.data.office) ui.form('notice') },
-  photo(event) { const { photos, src } = event.currentTarget.dataset; ui.preview(photos, src) }
+  data: { large: false, notices: [], loading: true, error: '' },
+  onShow() { this.refresh() },
+  async refresh() {
+    this.setData({ large: cloud.large(), loading: true, error: '' })
+    try { this.setData({ notices: await cloud.call('notices') }) }
+    catch (error) { this.setData({ error: error.message }) }
+    finally { this.setData({ loading: false }) }
+  }
 })

@@ -1,6 +1,9 @@
 <import src="../../templates/repair.wxml" />
 <view class="page {{large ? 'large' : ''}} {{role === 'resident' ? 'pad-bottom' : ''}}">
-  <block wx:if="{{role === 'resident'}}">
+  <view wx:if="{{loading && !role}}" class="empty">正在加载工单…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{role === 'guest'}}" class="empty"><text class="block">加入小区后可以提交和查看报修</text><button class="btn btn-main space-top" bindtap="start">邀请码加入小区</button></view>
+  <block wx:elif="{{role === 'resident'}}">
     <view class="tip warm">▱　仅受理小区公共设施问题</view>
     <view class="h2 space-top space-bottom">报修进度</view>
     <view wx:if="{{!orders.length}}" class="empty">暂无报修记录</view>

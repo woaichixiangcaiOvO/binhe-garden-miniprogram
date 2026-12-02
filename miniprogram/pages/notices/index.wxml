@@ -1,11 +1,13 @@
-<view class="page {{large ? 'large' : ''}} {{office ? 'pad-bottom' : ''}} notices">
-  <view wx:if="{{office}}" class="office-banner"><image src="/assets/river-clear.jpg" mode="aspectFill" /><text class="strong">⌖ 钱塘滨和花园 · 物业服务中心</text></view>
-  <image wx:else class="hero notice-banner" src="/assets/plants-notices.jpg" mode="aspectFill" />
-  <view wx:if="{{!notices.length}}" class="empty">暂无社区通知</view>
-  <view wx:for="{{notices}}" wx:key="id" wx:for-item="notice" wx:for-index="noticeIndex" class="notice-entry">
+<view class="page {{large ? 'large' : ''}} notices">
+  <image class="hero notice-banner" src="/assets/plants-notices.jpg" mode="aspectFill"/>
+  <view wx:if="{{loading}}" class="empty">正在加载社区通知…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{!notices.length}}" class="empty">暂无社区通知</view>
+  <view wx:for="{{notices}}" wx:key="id" class="notice-entry">
     <view class="notice-dot"></view>
-    <text class="small muted block">{{notice.time}}</text><text class="h2 block notice-title">{{notice.title}}</text><text class="summary notice-body">{{notice.body}}</text>
-    <image wx:for="{{notice.photos}}" wx:key="*this" wx:for-item="photo" src="{{photo}}" class="notice-photo" mode="aspectFill" lazy-load="{{noticeIndex > 0}}" data-photos="{{notice.photos}}" data-src="{{photo}}" bindtap="photo" aria-label="查看通知配图" />
+    <text class="h2 block notice-title">{{item.title}}</text>
+    <text wx:if="{{item.time_window}}" class="small strong block">{{item.time_window}}</text>
+    <text wx:if="{{item.impact}}" class="small muted block">{{item.impact}}</text>
+    <text class="summary notice-body">{{item.body}}</text>
   </view>
-  <view wx:if="{{office}}" class="fixed"><button class="btn btn-main" bindtap="publish">发布官方通知</button></view>
 </view>

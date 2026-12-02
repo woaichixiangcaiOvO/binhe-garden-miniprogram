@@ -1,6 +1,7 @@
 <import src="../../templates/photo-form.wxml" />
 <view class="page pad-bottom {{large ? 'large' : ''}} ui-form">
-  <view wx:if="{{!valid}}" class="empty">当前身份无法执行此操作</view>
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{!valid}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="load">重新加载</button></view>
   <block wx:else>
     <block wx:if="{{kind === 'join' || kind === 'profile'}}">
       <view class="member-banner">
@@ -9,15 +10,15 @@
       </view>
       <view wx:if="{{kind === 'join'}}" class="invite-note">一户一码，同住家人可共用</view>
       <view class="card form-card">
-        <view wx:if="{{kind === 'join'}}" class="field"><text class="field-label">家庭邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="演示码 BH030201" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">居民昵称</text><input class="field-control strong-border" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入居民昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">联系电话</text><input class="field-control strong-border" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="请输入联系电话" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+        <view wx:if="{{kind === 'join'}}" class="field"><text class="field-label">家庭邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入物业发放的邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+        <view class="field"><text class="field-label">昵称</text><input class="field-control strong-border" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+        <view class="field"><text class="field-label">联系电话</text><input class="field-control strong-border" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="选填" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       </view>
     </block>
 
     <block wx:elif="{{kind === 'repair'}}">
       <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.jpg" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
-      <input wx:if="{{fields.place === '其他公共区域'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+      <input wx:if="{{fields.place}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
       <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />

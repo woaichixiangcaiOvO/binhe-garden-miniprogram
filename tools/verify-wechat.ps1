@@ -1,4 +1,4 @@
-param([string]$DevToolsRoot = 'D:\Development\WeChatDevTools')
+param([string]$DevToolsRoot = 'D:\Development\WeChatDevTools', [switch]$CompileOnly)
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
@@ -24,6 +24,7 @@ try {
   & $wcsc -lc -o $compiledWxss @styles
   if ($LASTEXITCODE -ne 0) { throw 'WeChat WXSS compiler failed.' }
   Write-Output "WeChat compilers passed: $($markup.Count) WXML and $($styles.Count) WXSS files."
+  if ($CompileOnly) { return }
   $env:BINHE_WXML_COMPILED = $compiledWxml
   & node --test (Join-Path $project 'tests\demo-flow.test.cjs')
   if ($LASTEXITCODE -ne 0) { throw 'Demo verification failed.' }

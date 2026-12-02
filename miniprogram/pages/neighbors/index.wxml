@@ -1,70 +1,13 @@
-<view class="page flush neighbors {{large ? 'large' : ''}} {{commentId ? 'comment-open' : ''}}">
-  <image class="hero neighbor-hero" src="{{banner}}" mode="aspectFill" />
-  <view class="tab-strip section">
-    <button class="{{tab === 'feed' ? 'active' : ''}}" data-tab="feed" bindtap="chooseTab">邻里动态</button>
-    <button class="{{tab === 'aid' ? 'active' : ''}}" data-tab="aid" bindtap="chooseTab">邻里互助</button>
-    <button class="{{tab === 'clubs' ? 'active' : ''}}" data-tab="clubs" bindtap="chooseTab">兴趣小组</button>
+<view class="page {{large ? 'large' : ''}}">
+  <view class="segmented">
+    <button class="segment {{tab === 'feed' ? 'active' : ''}}" data-tab="feed" bindtap="select">邻里动态</button>
+    <button class="segment {{tab === 'aid' ? 'active' : ''}}" data-tab="aid" bindtap="select">邻里互助</button>
+    <button class="segment {{tab === 'clubs' ? 'active' : ''}}" data-tab="clubs" bindtap="select">兴趣小组</button>
   </view>
-
-  <view wx:if="{{tab === 'feed'}}" class="section feed">
-    <view wx:for="{{posts}}" wx:key="id" wx:for-item="post" wx:for-index="postIndex" class="post line" id="post-{{post.id}}">
-      <view class="row gap"><image class="avatar post-avatar" src="{{post.avatar}}" mode="aspectFill" /><view><text class="strong block">{{post.author}}</text><text class="small muted block">{{post.time}}</text></view></view>
-      <text class="summary post-body">{{post.body}}</text>
-      <view wx:if="{{post.photos.length}}" class="{{post.photos.length === 1 ? 'post-single' : 'photo-grid'}}">
-        <view wx:for="{{post.photos}}" wx:for-item="photo" wx:key="*this" class="photo-cell" data-photos="{{post.photos}}" data-src="{{photo}}" bindtap="photo" role="button" aria-label="查看动态照片">
-          <image src="{{photo}}" mode="aspectFill" lazy-load="{{postIndex > 0 || index > 0}}" aria-hidden="true" />
-        </view>
-      </view>
-      <view class="row post-actions">
-        <button class="post-action {{post.liked ? 'liked' : ''}}" data-id="{{post.id}}" bindtap="like"><text class="post-heart" aria-hidden="true">{{post.liked ? '♥' : '♡'}}</text><text>点赞 {{post.likesCount}}</text></button>
-        <button class="post-action" data-id="{{post.id}}" bindtap="startComment"><view class="post-comment-icon" aria-hidden="true" /><text>评论{{post.comments.length ? ' ' + post.comments.length : ''}}</text></button>
-      </view>
-      <view wx:for="{{post.comments}}" wx:for-item="reply" wx:key="key" class="small summary reply"><text class="strong">{{reply.name}}：</text>{{reply.body}}</view>
-    </view>
-    <button wx:if="{{!commentId}}" class="floating fab" aria-label="分享生活" bindtap="publish"><view class="fab-plus" aria-hidden="true" /></button>
+  <view wx:if="{{tab !== 'clubs'}}" class="empty">这里暂未开放</view>
+  <view wx:else class="neighbor-groups space-top">
+    <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
+    <text class="h1">兴趣小组</text>
   </view>
-
-  <view wx:elif="{{tab === 'aid'}}" class="section aid-list">
-    <view class="segmented"><button class="segment dark {{!mine ? 'active' : ''}}" data-mine="no" bindtap="chooseFilter">全部求助</button><button class="segment dark {{mine ? 'active' : ''}}" data-mine="yes" bindtap="chooseFilter">只看我参与的</button></view>
-    <view wx:if="{{!tasks.length}}" class="empty">这里还没有互助记录</view>
-    <view wx:for="{{tasks}}" wx:key="id" class="card aid-card">
-      <view class="between"><view class="row gap grow"><image class="avatar post-avatar" src="{{item.avatar}}" mode="aspectFill" /><view><text class="strong block">{{item.author}}</text><text class="small muted block">{{item.time}}</text></view></view><text class="badge {{item.state}}">{{item.label}}</text></view>
-      <text class="h2 block aid-title">{{item.title}}</text><text class="small summary muted">{{item.body}}</text>
-      <button wx:if="{{item.state === 'open' && !item.isOwner}}" class="btn btn-outline btn-small btn-pill space-top" data-id="{{item.id}}" bindtap="take">我来帮忙</button>
-      <button wx:else class="btn btn-outline btn-small btn-pill space-top" data-id="{{item.id}}" bindtap="openAid">{{item.isOwner && item.state === 'review' ? '查看并确认' : '查看详情'}}</button>
-    </view>
-    <button class="floating btn btn-main btn-pill" bindtap="publishTask">＋ 发布无偿求助</button>
-  </view>
-
-  <view wx:else class="section club-list">
-    <view wx:if="{{joinedOnly}}" class="between bottom-space"><text class="h2">已加入的小组</text><button class="segment" bindtap="allGroups">查看全部</button></view>
-    <view class="segmented club-tabs"><button wx:for="{{groups}}" wx:key="id" class="segment dark {{item.id === groupId ? 'active' : ''}}" data-id="{{item.id}}" bindtap="chooseGroup">{{item.short}}</button></view>
-    <view wx:if="{{!group}}" class="empty">还没有加入小组</view>
-    <block wx:else>
-      <view wx:if="{{!events.length}}" class="card bottom-space"><text class="summary bottom-space">当前没有活动</text><button class="btn btn-outline" bindtap="joinGroup">{{joined ? '退出小组' : '加入小组'}}</button></view>
-      <view wx:for="{{events}}" wx:key="id" class="sheet event-card">
-        <image class="event-art" src="{{group.image}}" mode="aspectFill" aria-label="{{group.name}}活动插画" />
-        <view class="event-copy">
-          <text class="small green strong block">□ 小组活动</text><text class="h1 block event-heading">{{item.title}}</text>
-          <text class="small block">◷ {{item.date}}　{{item.clock}}</text><text class="small block">⌖ {{item.place}}</text>
-          <text class="small block">已报 {{item.people.length}} 人 · {{item.remaining ? '剩余 ' + item.remaining + ' 个名额' : '已满员'}}</text>
-          <view class="between group-actions">
-            <button class="btn btn-outline grow" bindtap="joinGroup">{{joined ? '退出小组' : '加入小组'}}</button>
-            <button class="btn btn-main grow" disabled="{{item.isOwner || item.passed || (!item.remaining && !item.signedUp)}}" data-id="{{item.id}}" bindtap="rsvp">{{item.isOwner ? '已发起' : item.passed ? '已开始' : item.signedUp ? '取消报名' : item.remaining ? '报名参加' : '已满员'}}</button>
-          </view>
-        </view>
-      </view>
-      <button class="btn btn-outline space-top" bindtap="publishEvent">＋ 发起活动</button>
-    </block>
-  </view>
-
-  <view wx:if="{{bundledPreview}}" class="bundled-preview" catchtap="closeBundledPreview" catchtouchmove="holdPreview">
-    <image class="bundled-preview-image" src="{{bundledPreview}}" mode="aspectFit" aria-label="动态照片大图" />
-    <button class="preview-close" aria-label="关闭大图">×</button>
-  </view>
-
-  <view wx:if="{{commentId}}" class="comment-bar" style="bottom: {{keyboard}}px">
-    <input class="comment-input grow" placeholder="写评论…" maxlength="160" value="{{comment}}" focus="{{commentFocus}}" adjust-position="{{false}}" cursor-spacing="0" confirm-type="send" bindinput="writeComment" bindconfirm="sendComment" bindkeyboardheightchange="keyboardChange" />
-    <button class="comment-send" disabled="{{!comment}}" bindtap="sendComment">发送</button><button class="close" bindtap="closeComment" aria-label="取消评论">×</button>
-  </view>
+  <button wx:if="{{tab === 'clubs'}}" class="btn btn-main space-top" bindtap="activities" hover-class="community-pressed">查看近期活动</button>
 </view>

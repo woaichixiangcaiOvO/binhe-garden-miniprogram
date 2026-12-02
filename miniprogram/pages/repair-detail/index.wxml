@@ -1,8 +1,10 @@
 <import src="../../templates/repair.wxml" />
 <view class="page {{large ? 'large' : ''}} {{canConfirm ? 'pad-double' : (canStart || canResult) ? 'pad-bottom' : ''}}">
-  <view wx:if="{{!order}}" class="empty">当前身份无法查看此工单</view>
+  <view wx:if="{{!order && loading}}" class="empty">正在加载工单…</view>
+  <view wx:elif="{{!order}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <block wx:else>
     <view class="card detail-summary {{role === 'office' ? 'dispatch-card' : ''}}">
+      <text class="small muted block">工单编号 {{order.id}}</text>
       <template is="repairHead" data="{{order: order, hideBody: role === 'office'}}" />
       <block wx:if="{{role === 'office'}}">
         <view class="work-line"><image class="work-icon" src="/assets/tab-me.png" mode="aspectFit" aria-hidden="true" /><text class="strong">{{author}}</text></view>
@@ -13,7 +15,7 @@
       <view wx:if="{{order.photos.length}}" class="photo-grid">
         <view wx:for="{{order.photos}}" wx:key="*this" class="photo-cell"><image src="{{item}}" mode="aspectFill" data-photos="{{order.photos}}" data-src="{{item}}" bindtap="previewPhotos" aria-label="查看报修照片" /></view>
       </view>
-      <button wx:if="{{canAssign}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">受理并指派给周师傅</button>
+      <button wx:if="{{canAssign}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
       <block wx:if="{{role === 'resident'}}"><view class="line space-top"></view><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></block>
     </view>
     <view wx:if="{{role === 'worker' || (role === 'office' && order.steps.length > 1)}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: role === 'office'}}" /></view>
@@ -23,4 +25,12 @@
       <block wx:else><button class="btn btn-main" bindtap="confirmRepair" disabled="{{saving}}">确认完成</button><button class="btn btn-outline" bindtap="reopen" disabled="{{saving}}">仍有问题</button></block>
     </view>
   </block>
+  <view wx:if="{{selectingWorker}}" class="mask">
+    <view class="bottom-sheet">
+      <view class="between"><text class="h2">选择维修人员</text><button class="close" bindtap="closeWorkers" aria-label="关闭">×</button></view>
+      <scroll-view scroll-y style="max-height:55vh">
+        <button wx:for="{{workers}}" wx:key="id" class="sheet-row between" data-id="{{item.id}}" bindtap="chooseWorker"><text>{{item.name}}</text><text class="arrow">›</text></button>
+      </scroll-view>
+    </view>
+  </view>
 </view>

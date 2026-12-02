@@ -25,3 +25,10 @@
 .service-icon { position: relative; width: 98rpx; height: 93rpx; }
 .current-order { width: 100%; min-height: 88rpx; text-align: left; padding: 12rpx 17rpx; font-weight: 700; font-size: 1em; }
 .current-icon { width: 53rpx; height: 53rpx; }
+.notice-compact { display:block; width:100%; min-height:0; background:#e6eedc; text-align:left; font-size:inherit; }
+.notice-compact .notice-copy { width:auto; padding:22rpx 85rpx 22rpx 22rpx; }
+.notice-compact .notice-kicker { margin-bottom:5rpx; }
+.notice-compact .notice-art { opacity:.66; }
+.recent-activity { display:flex; width:100%; align-items:center; text-align:left; gap:16rpx; background:#fffdf7; border-radius:22rpx; overflow:hidden; font-size:inherit; padding-right:18rpx; }
+.recent-activity image { flex:none; width:170rpx; height:116rpx; }
+.activity-entry-copy { flex:1; min-width:0; padding:12rpx 0; }

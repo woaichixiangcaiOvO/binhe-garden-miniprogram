@@ -1,0 +1,22 @@
+<view class="page activity-page {{large ? 'large' : ''}}">
+  <view class="activity-intro">
+    <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
+    <text class="h1 block">近期活动</text>
+  </view>
+  <view class="activity-filters">
+    <button wx:for="{{filters}}" wx:key="id" class="activity-filter {{current === item.id ? 'selected' : ''}}" aria-pressed="{{current === item.id}}" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}</button>
+  </view>
+  <view wx:if="{{loading}}" class="empty">正在加载活动…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{!items.length}}" class="empty">这里暂时没有近期活动</view>
+  <view wx:for="{{items}}" wx:key="id" class="activity-row">
+    <image class="activity-picture" src="{{item.image}}" mode="aspectFill" lazy-load aria-hidden="true"/>
+    <view class="activity-info">
+      <text class="activity-tag">{{item.categoryName}}</text>
+      <text class="h2 block activity-name">{{item.title}}</text>
+      <text class="summary block">{{item.time}}</text>
+      <text class="summary block">{{item.place}}</text>
+      <text wx:if="{{item.remaining !== null}}" class="small muted block">剩余 {{item.remaining}} 个名额</text>
+    </view>
+  </view>
+</view>
