@@ -81,8 +81,8 @@ function noticeTimeWindow(data) {
   const startLabel = `${startDate} ${startTime}`
   return startDate === endDate ? `${startLabel}–${endTime}` : `${startLabel} – ${endDate} ${endTime}`
 }
-async function signedPhoto(key) {
-  const response = await storageRequest(`${storageUrl('/sign')}/${key}`, JSON.stringify({ expiresIn: 180 }), 'application/json')
+async function signedPhoto(key, expiresIn = 180) {
+  const response = await storageRequest(`${storageUrl('/sign')}/${key}`, JSON.stringify({ expiresIn }), 'application/json')
   const payload = await response.json()
   const data = payload.data || payload
   const path = data.signedURL || data.signedUrl
@@ -146,6 +146,9 @@ async function run(identity, action, data) {
       input.timeWindow = noticeTimeWindow(data)
       input.impact = text(data.impact, 120, '影响范围')
     }
+    if (data.expiryDate || data.expiryTime) {
+      input.expiresAt = new Date(localDateTime(data.expiryDate, data.expiryTime, '下架')).toISOString()
+    }
     if (data.photo) {
       check(typeof data.photo === 'string' && data.photo.length <= 465000, '请重新选择附件')
       const photo = photoObject(data.photo, 'notice-' + hash(`${openid}:${requestId}:${hash(data.photo)}`))
@@ -160,8 +163,11 @@ async function run(identity, action, data) {
   if (action === 'noticeAttachment') {
     const id = positiveId(data.id)
     check(id, '这条通知的附件已不可用')
-    const key = await rpc(action, openid, { id }, 'binhe_notice_content')
-    return signedPhoto(key)
+    const { key, expires_at: expiresAt } = await rpc(action, openid, { id }, 'binhe_notice_content')
+    if (!expiresAt) return signedPhoto(key)
+    const expiresIn = Math.min(180, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000))
+    check(expiresIn > 0, '这条通知的附件已不可用')
+    return signedPhoto(key, expiresIn)
   }
   const input = {}
   if (action === 'join') {
@@ -176,7 +182,7 @@ async function run(identity, action, data) {
     input.id = positiveId(data.id)
   }
   check(['join','profile','repair','repairs','session','home','activities','workers'].includes(action), '未知操作')
-  const value = await rpc(action, openid, input, action === 'home' ? 'binhe_activity' : 'binhe_community')
+  const value = await rpc(action, openid, input, action === 'home' ? 'binhe_notice_content' : 'binhe_community')
   switch (action) {
     case 'home': return { ...value, current: await formatOrder(value.current), activity: formatActivity(value.activity) }
     case 'activities': return value.map(formatActivity)

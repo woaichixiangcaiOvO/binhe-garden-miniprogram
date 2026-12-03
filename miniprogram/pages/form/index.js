@@ -36,7 +36,7 @@ Page({
       const fields = {
         body: '', phone: '', name: '', code: '', place: '', customPlace: '', issue: '', customIssue: '', outcome: 'fixed',
         title: '', capacity: '', date: '', clock: '', noticeKind: 'maintenance', impact: '',
-        startDate: '', startTime: '', endDate: '', endTime: ''
+        startDate: '', startTime: '', endDate: '', endTime: '', autoExpiry: false, expiryDate: '', expiryTime: ''
       }
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
       const groupIndex = categories.findIndex(item => item.id === this.query.category)
@@ -70,6 +70,17 @@ Page({
     const { startDate: previousStart, endDate } = this.data.fields
     this.setData({ 'fields.startDate': startDate, 'fields.endDate': endDate === previousStart || endDate < startDate ? startDate : endDate })
   },
+  toggleNoticeExpiry(event) {
+    const autoExpiry = event.detail.value
+    const { noticeKind, endDate, endTime, expiryDate, expiryTime } = this.data.fields
+    const fields = { 'fields.autoExpiry': autoExpiry }
+    if (autoExpiry && noticeKind === 'maintenance' && !expiryDate && !expiryTime && endDate && endTime
+      && Date.parse(endDate + 'T' + endTime + ':00+08:00') > Date.now()) {
+      fields['fields.expiryDate'] = endDate
+      fields['fields.expiryTime'] = endTime
+    }
+    this.setData(fields)
+  },
   keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
   ...media.photoHandlers(1),
   async save() {
@@ -97,6 +108,15 @@ Page({
           ui.notice('结束时间须晚于开始时间')
           return
         }
+      }
+      if (fields.autoExpiry) {
+        if (!fields.expiryDate || !fields.expiryTime) {
+          ui.notice('请选择下架日期和时间')
+          return
+        }
+      } else {
+        delete values.expiryDate
+        delete values.expiryTime
       }
       values.kind = fields.noticeKind
     }

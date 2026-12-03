@@ -87,6 +87,16 @@
       </view>
       <text class="field-label">图片附件 <text class="small muted">（选填）</text></text>
       <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加附件', choosing: choosing, submitting: submitting}}" />
+      <view class="field space-top">
+        <view class="between">
+          <text class="strong">定时下架</text>
+          <switch checked="{{fields.autoExpiry}}" bindchange="toggleNoticeExpiry" color="#086447" aria-label="定时下架" />
+        </view>
+        <view wx:if="{{fields.autoExpiry}}" class="between date-pickers space-top">
+          <picker mode="date" value="{{fields.expiryDate || today}}" start="{{today}}" data-key="expiryDate" bindchange="input"><view class="field-control {{fields.expiryDate ? '' : 'placeholder'}}">{{fields.expiryDate || '选择下架日期'}}<text class="arrow">›</text></view></picker>
+          <picker mode="time" value="{{fields.expiryTime || '18:00'}}" data-key="expiryTime" bindchange="input"><view class="field-control {{fields.expiryTime ? '' : 'placeholder'}}">{{fields.expiryTime || '选择下架时间'}}<text class="arrow">›</text></view></picker>
+        </view>
+      </view>
     </block>
 
     <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : '确认提交'}}</button></view>

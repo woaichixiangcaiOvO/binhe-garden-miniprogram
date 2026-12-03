@@ -1,6 +1,7 @@
 const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
 const activities = require('../../lib/activities')
+const noticeExpiry = require('../../lib/notice-expiry')
 const services = [
   { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png', art: '/assets/plants-aid.jpg' },
   { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png', art: '/assets/plants-notices.jpg' },
@@ -10,24 +11,44 @@ const services = [
 Page({
   data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name },
   onShow() {
+    this.visible = true
+    this.watchNoticeExpiry()
     this.setData({ large: cloud.large() })
     return this.refresh()
   },
+  onHide() {
+    this.visible = false
+    clearTimeout(this.noticeTimer)
+  },
+  onUnload() { this.onHide() },
+  watchNoticeExpiry() {
+    clearTimeout(this.noticeTimer)
+    const { latest } = this.data
+    if (!this.visible || !latest) return
+    this.noticeTimer = noticeExpiry.schedule([latest], () => {
+      if (noticeExpiry.expired(this.data.latest)) {
+        this.setData({ latest: null })
+        void this.refresh(true)
+      } else this.watchNoticeExpiry()
+    })
+  },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
-  async refresh() {
+  async refresh(preserveOnError = false) {
     const request = (this.homeRequest || 0) + 1
     this.homeRequest = request
     try {
       const { latest, current, role, activity } = await cloud.call('home')
       if (this.homeRequest !== request) return
       this.setData({
-        latest, current: current && ui.toRepair(current), role,
+        latest: noticeExpiry.expired(latest) ? null : latest, current: current && ui.toRepair(current), role,
         activity: activity ? activities.present(activity) : null,
         repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
       })
+      this.watchNoticeExpiry()
     } catch {
-      if (this.homeRequest === request) {
+      if (this.homeRequest === request && !preserveOnError) {
         this.setData({ latest: null, current: null, activity: null, role: '', repairLabel: services[0].name })
+        this.watchNoticeExpiry()
       }
     }
   },
