@@ -1,13 +1,66 @@
-<view class="page {{large ? 'large' : ''}}">
+<view class="page neighbors {{large ? 'large' : ''}} {{commentId ? 'comment-open' : ''}}">
   <view class="segmented">
     <button class="segment {{tab === 'feed' ? 'active' : ''}}" data-tab="feed" bindtap="select">邻里动态</button>
     <button class="segment {{tab === 'aid' ? 'active' : ''}}" data-tab="aid" bindtap="select">邻里互助</button>
     <button class="segment {{tab === 'clubs' ? 'active' : ''}}" data-tab="clubs" bindtap="select">兴趣小组</button>
   </view>
-  <view wx:if="{{tab !== 'clubs'}}" class="empty">这里暂未开放</view>
-  <view wx:else class="neighbor-groups space-top">
-    <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
-    <text class="h1">兴趣小组</text>
-  </view>
-  <button wx:if="{{tab === 'clubs'}}" class="btn btn-main space-top" bindtap="activities" hover-class="community-pressed">查看小组和近期活动</button>
+  <block wx:if="{{tab === 'clubs'}}">
+    <view class="neighbor-groups space-top">
+      <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
+      <text class="h1">兴趣小组</text>
+    </view>
+    <button class="btn btn-main space-top" bindtap="activities" hover-class="community-pressed">查看小组和近期活动</button>
+  </block>
+  <block wx:else>
+    <image class="hero neighbor-hero space-top" src="{{banner}}" mode="aspectFill" aria-hidden="true" />
+    <view wx:if="{{loading}}" class="empty">正在加载…</view>
+    <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+    <view wx:elif="{{role !== 'resident'}}" class="empty">
+      <text class="block">邻里动态和互助向小区居民开放</text>
+      <button wx:if="{{role === 'guest'}}" class="btn btn-outline space-top" bindtap="join">登记成为居民</button>
+    </view>
+    <view wx:elif="{{tab === 'feed'}}" class="feed">
+      <view wx:if="{{!posts.length}}" class="empty">还没有邻里动态</view>
+      <view wx:for="{{posts}}" wx:for-item="post" wx:key="id" class="post card">
+        <view class="between">
+          <view class="row gap grow">
+            <image class="avatar post-avatar" src="/assets/binbin-avatar.jpg" mode="aspectFill" aria-hidden="true" />
+            <view class="grow"><text class="strong block">{{post.author}}</text><text class="small muted block">{{post.time}}</text></view>
+          </view>
+          <text wx:if="{{post.status !== 'published'}}" class="badge waiting">{{post.label}}</text>
+        </view>
+        <text class="summary post-body block">{{post.body}}</text>
+        <text wx:if="{{post.reason}}" class="small muted block">{{post.reason}}</text>
+        <button wx:if="{{post.photoCount}}" class="btn btn-small btn-outline" data-id="{{post.id}}" bindtap="photo">查看照片（{{post.photoCount}}）</button>
+        <view wx:if="{{post.status === 'published'}}" class="row post-actions">
+          <button class="post-action {{post.liked ? 'liked' : ''}}" data-id="{{post.id}}" bindtap="like" aria-pressed="{{post.liked}}"><text class="post-heart" aria-hidden="true">{{post.liked ? '♥' : '♡'}}</text><text>点赞 {{post.likesCount}}</text></button>
+          <button class="post-action" data-id="{{post.id}}" bindtap="startComment"><view class="post-comment-icon" aria-hidden="true"/><text>评论</text></button>
+          <button wx:if="{{!post.own}}" class="post-action report-action" data-id="{{post.id}}" bindtap="report">举报</button>
+        </view>
+        <view wx:for="{{post.comments}}" wx:for-item="reply" wx:key="id" class="small summary reply">
+          <view class="grow"><text class="strong">{{reply.author}}：</text>{{reply.body}}
+            <text wx:if="{{reply.status !== 'published'}}" class="small muted block">{{reply.label}}{{reply.reason ? ' · ' + reply.reason : ''}}</text>
+          </view>
+          <button wx:if="{{!reply.own && reply.status === 'published'}}" class="comment-report" data-id="{{reply.id}}" bindtap="report">举报</button>
+        </view>
+      </view>
+      <button wx:if="{{!commentId}}" class="floating fab" aria-label="发布动态" bindtap="publish"><view class="fab-plus" aria-hidden="true" /></button>
+    </view>
+    <view wx:else class="aid-list">
+      <view class="segmented"><button class="segment {{!mine ? 'active' : ''}}" data-mine="no" bindtap="filter">全部求助</button><button class="segment {{mine ? 'active' : ''}}" data-mine="yes" bindtap="filter">我参与的</button></view>
+      <view wx:if="{{!tasks.length}}" class="empty">这里还没有互助记录</view>
+      <view wx:for="{{tasks}}" wx:key="id" class="card aid-card">
+        <view class="between"><view class="grow"><text class="strong block">{{item.author}}</text><text class="small muted block">{{item.time}}</text></view><text class="badge {{item.status === 'published' ? item.state : 'waiting'}}">{{item.label}}</text></view>
+        <text class="h2 block aid-title">{{item.title}}</text>
+        <text class="small summary muted block">{{item.body}}</text>
+        <button class="btn btn-outline btn-small btn-pill space-top" data-id="{{item.id}}" bindtap="openAid">{{item.own && item.state === 'review' ? '查看并确认' : '查看详情'}}</button>
+      </view>
+      <button class="floating btn btn-main btn-pill" bindtap="publishAid">＋ 发布无偿求助</button>
+    </view>
+    <view wx:if="{{commentId}}" class="comment-bar" style="bottom: {{keyboard}}px">
+      <input class="comment-input grow" placeholder="写评论…" maxlength="160" value="{{comment}}" focus="{{true}}" adjust-position="{{false}}" confirm-type="send" bindinput="writeComment" bindconfirm="sendComment" bindkeyboardheightchange="keyboardChange" disabled="{{pending}}" />
+      <button class="comment-send" disabled="{{!comment || pending}}" bindtap="sendComment">发送</button>
+      <button class="close" disabled="{{pending}}" bindtap="closeComment" aria-label="取消评论">×</button>
+    </view>
+  </block>
 </view>

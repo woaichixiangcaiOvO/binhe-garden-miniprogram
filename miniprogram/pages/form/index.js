@@ -2,7 +2,7 @@ const ui = require('../../lib/ui')
 const media = require('../../lib/media')
 const cloud = require('../../lib/formal')
 const { categories } = require('../../lib/activities')
-const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起小组活动', notice: '发布社区通知' }
+const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起小组活动', notice: '发布社区通知', task: '发布无偿求助' }
 const publicPlaces = ['单元门', '公共楼道', '园区道路', '公共活动区', '其他公共区域']
 const issues = ['门禁无法正常关闭', '公共照明不亮', '设施损坏', '其他问题']
 const eventPlaces = ['小区活动室', '园区球场', '园区健身区', '其他地点']
@@ -36,7 +36,7 @@ Page({
       const fields = {
         body: '', phone: '', name: '', code: '', place: '', customPlace: '', issue: '', customIssue: '', outcome: 'fixed',
         title: '', capacity: '', date: '', clock: '', noticeKind: 'maintenance', impact: '',
-        startDate: '', startTime: '', endDate: '', endTime: '', autoExpiry: false, expiryDate: '', expiryTime: ''
+        startDate: '', startTime: '', endDate: '', endTime: '', autoExpiry: false, expiryDate: '', expiryTime: '', phoneConsent: false
       }
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
       const groupIndex = categories.findIndex(item => item.id === this.query.category)
@@ -82,6 +82,7 @@ Page({
     this.setData(fields)
   },
   keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
+  shareTaskPhone(event) { this.setData({ 'fields.phoneConsent': event.detail.value }) },
   ...media.photoHandlers(1),
   async save() {
     if (this.data.submitting || this.data.choosing || !this.data.valid) return
@@ -96,6 +97,16 @@ Page({
       if (values.place.length > 60) { ui.notice('故障位置最多 60 字'); return }
     }
     if (kind === 'result') values.id = order.id
+    if (kind === 'task') {
+      const phone = fields.phone.trim()
+      if (!fields.title.trim() || !fields.body.trim()) { ui.notice('请填写求助标题和说明'); return }
+      if (phone && (!/^1\d{10}$/.test(phone) || !fields.phoneConsent)) {
+        ui.notice('请填写有效手机号并同意共享')
+        return
+      }
+      values.phone = phone
+      values.consent = fields.phoneConsent
+    }
     if (kind === 'notice') {
       if (!fields.title.trim() || !fields.body.trim()) { ui.notice('请填写通知标题和正文'); return }
       if (fields.noticeKind === 'maintenance') {
@@ -136,15 +147,16 @@ Page({
       if (this.pending?.content !== content) {
         this.pending = { content, id: cloud.requestId(), photo: await cloud.photoData(photos) }
       }
-      const action = { repair: 'create', event: 'activityCreate', notice: 'noticePublish' }[kind] || kind
+      const action = { repair: 'create', event: 'activityCreate', notice: 'noticePublish', task: 'aidCreate' }[kind] || kind
       const id = await cloud.call(action,
         { ...values, photo: this.pending.photo, requestId: this.pending.id })
       wx.hideKeyboard()
-      const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布' }[kind] || '已提交'
+      const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布', task: '求助已提交审核' }[kind] || '已提交'
       ui.notice(success, 'success')
       const fail = () => wx.switchTab({ url: '/pages/home/index' })
       if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })
       else if (kind === 'notice') wx.redirectTo({ url: '/pages/notices/index', fail })
+      else if (kind === 'task') wx.redirectTo({ url: '/pages/aid/index?id=' + id, fail })
       else if (kind === 'result' && fields.outcome === 'unfixed') {
         const pages = getCurrentPages()
         if (pages[pages.length - 3]?.route === 'pages/repairs/index') wx.navigateBack({ delta: 2, fail })

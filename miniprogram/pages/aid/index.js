@@ -1,37 +1,77 @@
 const ui = require('../../lib/ui')
+const cloud = require('../../lib/formal')
+const neighbor = require('../../lib/neighborhood')
 
-const thanksOptions = ['发一句谢谢', '模拟答谢 5 元', '模拟答谢 10 元']
+const actions = {
+  take: ['确认接单', '接单后，可查看发布者同意共享的号码。', '我来帮忙'],
+  giveup: ['无法帮忙', '放弃后，这条求助将重新开放。', '确认放弃'],
+  helped: ['已帮完', '提交后由求助发布者确认。', '确认提交'],
+  confirm: ['确认完成', '你已收到这次帮助？', '确认完成'],
+  thank: ['感谢邻居', '向接单人发送一句谢谢。', '发送']
+}
 
 Page({
-  data: { large: false, task: null },
+  data: { large: false, task: null, loading: true, error: '', pending: false },
   onLoad(query) { this.id = Number(query.id) },
-  onShow() { this.refresh() },
-  refresh() {
-    const demo = ui.store.read()
-    const task = ui.store.get(demo.tasks, this.id)
-    this.setData({ large: demo.large, task: task ? ui.toTask(demo, task) : null })
+  onShow() { return this.refresh() },
+  onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
+  async refresh() {
+    this.setData({ large: cloud.large(), loading: true, error: '' })
+    try {
+      const task = await cloud.call('aidDetail', { id: this.id })
+      this.setData({ task: task ? neighbor.aidSummary(task) : null })
+    } catch (error) { this.setData({ task: null, error: error.message || '暂时无法加载求助' }) }
+    finally { this.setData({ loading: false }) }
   },
-  change(action, after) {
-    ui.attempt(() => ui.store.act('task', this.id, action), () => { this.refresh(); if (after) after() })
+  action(event) {
+    const verb = event.currentTarget.dataset.verb
+    const labels = actions[verb]
+    if (!labels || this.data.pending) return
+    ui.confirm(labels[0], labels[1], () => this.change(verb), labels[2])
   },
-  take() { ui.participate(() => ui.confirm('确认帮忙', '接单后可以查看联系信息。', () => this.change('take'), '我来帮忙')) },
-  giveup() { ui.confirm('无法帮忙', '这条求助将重新开放给其他邻居。', () => this.change('giveup', () => wx.navigateBack())) },
-  done() { ui.confirm('已帮完', '提交后由发布者确认。', () => this.change('done')) },
-  confirmDone() { ui.confirm('确认完成', '确认已经收到这次帮助？', () => this.change('confirm', () => this.thank())) },
-  contact() {
-    ui.attempt(() => ui.store.taskPhone(ui.store.read(), this.id), phone => {
+  async change(verb) {
+    if (this.data.pending) return
+    this.setData({ pending: true })
+    if (this.actionRequest?.verb !== verb) this.actionRequest = { id: this.id, verb, requestId: cloud.requestId() }
+    try {
+      await cloud.call('aidChange', this.actionRequest)
+      this.actionRequest = null
+      if (verb === 'thank') ui.notice('已向邻居发送感谢', 'success')
+    } catch (error) { ui.notice(error.message || '操作失败，请重试') }
+    finally {
+      await this.refresh()
+      this.setData({ pending: false })
+    }
+  },
+  async contact() {
+    if (!this.data.task?.canContact || this.data.pending) return
+    this.setData({ pending: true })
+    try {
+      const phone = await cloud.call('aidContact', { id: this.id })
       wx.showModal({
-        title: '联系发布者', content: `${phone}\n演示号码请勿拨打`, confirmText: '拨打电话', confirmColor: '#086447',
-        success(result) { if (result.confirm) ui.notice('已模拟拨打电话') }
+        title: '联系发布者', content: phone, confirmText: '拨打电话', confirmColor: '#086447',
+        success: async result => {
+          if (!result.confirm) return
+          try {
+            const currentPhone = await cloud.call('aidContact', { id: this.id })
+            wx.makePhoneCall({ phoneNumber: currentPhone })
+          } catch (error) {
+            ui.notice(error.message || '当前无法联系发布者')
+            void this.refresh()
+          }
+        }
       })
-    })
+    } catch (error) {
+      ui.notice(error.message || '当前无法查看联系方式')
+      await this.refresh()
+    } finally { this.setData({ pending: false }) }
   },
-  thank() {
-    const task = this.data.task
-    if (!task || !task.isOwner || task.thanks) return
-    wx.showActionSheet({
-      itemList: thanksOptions,
-      success: result => this.change(thanksOptions[result.tapIndex], () => ui.notice('已发送答谢', 'success'))
+  report() {
+    neighbor.enterReason('举报求助', '请说明举报原因', async reason => {
+      try {
+        await cloud.call('report', { id: this.id, reason })
+        ui.notice('已提交给物业', 'success')
+      } catch (error) { ui.notice(error.message || '举报失败，请重试') }
     })
   }
 })

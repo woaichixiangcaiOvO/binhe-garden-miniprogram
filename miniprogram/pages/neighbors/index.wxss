@@ -1,3 +1,34 @@
 .neighbor-groups{position:relative;overflow:hidden;border-radius:28rpx;height:240rpx;background:#e6eedc;display:flex;align-items:flex-end;padding:26rpx}
 .neighbor-groups image{position:absolute;inset:0;width:100%;height:100%;opacity:.63}
 .neighbor-groups text{position:relative;color:#103e30}
+.neighbor-hero { height: 165rpx; }
+.feed { padding-bottom: 100rpx; }
+.post { padding: 22rpx 0 21rpx; }
+.post-avatar { width: 65rpx; height: 65rpx; }
+.post-body { margin: 13rpx 0 15rpx; }
+.post-actions { gap: 16rpx; }
+.post-action { display: flex; align-items: center; gap: 10rpx; font-size: .82em; min-height: 44px; padding: 0 10rpx 0 0; color: #315341; }
+.post-heart { font-size: 37rpx; line-height: 1; color: #08704c; }
+.post-comment-icon { position: relative; width: 28rpx; height: 22rpx; border: 2rpx solid #08704c; border-radius: 6rpx; }
+.post-comment-icon::after { content: ''; position: absolute; left: 5rpx; bottom: -5rpx; width: 6rpx; height: 6rpx; border-bottom: 2rpx solid #08704c; border-left: 2rpx solid #08704c; background: #f8f3eb; transform: skewY(-32deg); }
+.post-actions .liked { color: #086447; font-weight: 700; }
+.floating { position: fixed; right: 26rpx; bottom: 22rpx; z-index: 3; box-shadow: 0 5rpx 13rpx rgba(21,64,46,.22); }
+.fab { width: 96rpx; height: 96rpx; border-radius: 50%; background: #086447; color: white; display: flex; align-items: center; justify-content: center; }
+.fab-plus { position: relative; width: 34rpx; height: 34rpx; }
+.fab-plus::before, .fab-plus::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 4rpx; background: currentColor; }
+.fab-plus::before { width: 100%; height: 5rpx; }
+.fab-plus::after { width: 5rpx; height: 100%; }
+.aid-list { padding-top: 21rpx; padding-bottom: 110rpx; }
+.aid-card { margin-bottom: 17rpx; padding: 18rpx; }
+.aid-title { margin: 11rpx 0 4rpx; }
+.comment-open { padding-bottom: 160rpx; }
+.comment-bar { position: fixed; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 13rpx; padding: 12rpx 20rpx; background: #fbf7f0; border-top: 1rpx solid #dfddd2; }
+.comment-input { height: 65rpx; padding: 0 15rpx; background: #fffdf9; border: 1rpx solid #deded2; border-radius: 17rpx; font-size: 1em; }
+.comment-send { color: #086447; font-weight: 700; padding: 8rpx 2rpx; }
+.neighbor-hero { display: block; border-radius: 22rpx; }
+.post { padding: 22rpx; margin-top: 16rpx; }
+.post-actions { flex-wrap: wrap; }
+.report-action { margin-left: auto; }
+.reply { display: flex; gap: 12rpx; align-items: center; padding: 5rpx 0; }
+.comment-report { flex: none; min-height: 44px; color: #506653; padding: 0 6rpx; }
+.aid-list .segmented { margin-bottom: 16rpx; }

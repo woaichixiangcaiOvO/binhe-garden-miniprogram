@@ -99,6 +99,17 @@
       </view>
     </block>
 
-    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : '确认提交'}}</button></view>
+    <block wx:elif="{{kind === 'task'}}">
+      <view class="field"><text class="field-label">求助标题</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="如 帮忙取一个小包裹" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view class="field"><text class="field-label">求助说明</text><textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="300" placeholder="说明需要什么帮助和约定地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view class="field"><text class="field-label">联系电话（选填）</text><input class="field-control" type="number" data-key="phone" value="{{fields.phone}}" maxlength="11" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view wx:if="{{fields.phone}}" class="between field">
+        <text class="grow small">同意把电话提供给当前接单人。对方仅在进行中和待确认时可查看。</text>
+        <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向接单人共享联系电话" />
+      </view>
+      <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
+    </block>
+
+    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? '提交审核' : '确认提交'}}</button></view>
   </block>
 </view>

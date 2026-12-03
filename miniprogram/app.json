@@ -2,7 +2,8 @@
   "pages": [
     "pages/home/index", "pages/neighbors/index", "pages/me/index",
     "pages/form/index", "pages/notices/index", "pages/repairs/index",
-    "pages/repair-detail/index", "pages/activities/index", "pages/map/index"
+    "pages/repair-detail/index", "pages/activities/index", "pages/map/index",
+    "pages/post/index", "pages/aid/index", "pages/moderation/index"
   ],
   "window": {
     "navigationBarTitleText": "钱塘滨和花园",

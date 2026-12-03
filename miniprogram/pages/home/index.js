@@ -55,6 +55,7 @@ Page({
   navigate(event) {
     const page = event.currentTarget.dataset.page
     if (['repairs', 'activities', 'notices', 'map'].includes(page)) ui.open(page)
+    else if (page === 'aid') ui.neighbor('aid')
     else cloud.inDevelopment()
   },
   showCurrent() { if (this.data.current) ui.open('repair-detail', { id: this.data.current.id }) }
