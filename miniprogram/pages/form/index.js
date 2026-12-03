@@ -17,7 +17,7 @@ Page({
   onLoad(query) {
     this.query = query
     ui.setTitle(titles[query.kind] || '社区服务')
-    this.load()
+    return this.load()
   },
   async load() {
     const { kind, id } = this.query

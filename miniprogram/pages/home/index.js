@@ -9,7 +9,7 @@ const services = [
   { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png', art: '/assets/river-footer.jpg' }
 ]
 Page({
-  data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name },
+  data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name, error: '', loading: false },
   onShow() {
     this.visible = true
     this.watchNoticeExpiry()
@@ -33,9 +33,11 @@ Page({
     })
   },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
+  retry() { if (!this.data.loading) return this.refresh() },
   async refresh(preserveOnError = false) {
     const request = (this.homeRequest || 0) + 1
     this.homeRequest = request
+    if (!preserveOnError) this.setData({ loading: true, error: '' })
     try {
       const { latest, current, role, activity } = await cloud.call('home')
       if (this.homeRequest !== request) return
@@ -45,12 +47,13 @@ Page({
         repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
       })
       this.watchNoticeExpiry()
-    } catch {
+    } catch (error) {
       if (this.homeRequest === request && !preserveOnError) {
-        this.setData({ latest: null, current: null, activity: null, role: '', repairLabel: services[0].name })
+        this.setData({ latest: null, current: null, activity: null, role: '', repairLabel: services[0].name,
+          error: error.message || '暂时无法加载社区信息' })
         this.watchNoticeExpiry()
       }
-    }
+    } finally { if (this.homeRequest === request) this.setData({ loading: false }) }
   },
   navigate(event) {
     const page = event.currentTarget.dataset.page

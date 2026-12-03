@@ -1,0 +1,263 @@
+const assert = require('node:assert/strict')
+const { AsyncLocalStorage } = require('node:async_hooks')
+const { createHash } = require('node:crypto')
+const { readFileSync, readdirSync } = require('node:fs')
+const path = require('node:path')
+const { test } = require('node:test')
+const { PGlite } = require('@electric-sql/pglite')
+
+const directory = path.resolve(__dirname, '../database')
+const source = readFileSync(path.resolve(__dirname, '../cloudfunctions/community/index.js'), 'utf8')
+const photo = '/9j/AA=='
+const testPhone = '13800000000'
+
+async function fixture(t) {
+  const db = new PGlite()
+  const identities = new AsyncLocalStorage()
+  const uploads = new Set()
+  const config = { BINHE_APPID: 'wx-test', BINHE_ENV: 'test-env', BINHE_PHOTO_BUCKET: 'test-photos', CLOUDBASE_APIKEY: 'test-key' }
+  t.after(() => db.close())
+  await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;')
+  const migrations = readdirSync(directory).filter(name => /^\d+.*\.sql$/.test(name)).sort()
+  for (const name of migrations) await db.exec(readFileSync(path.join(directory, name), 'utf8'))
+  await db.exec(readFileSync(path.join(directory, migrations.at(-1)), 'utf8'))
+  await db.exec(`
+    INSERT INTO binhe.homes(address) VALUES ('体验房屋 101');
+    INSERT INTO binhe.accounts(openid,role,name,home_id) VALUES
+      ('office','office','物业甲',NULL),('worker','worker','师傅甲',NULL),('worker2','worker','师傅乙',NULL),
+      ('A','resident','居民甲',1),('B','resident','居民乙',1),('C','resident','居民丙',1);
+  `)
+  const allowlist = new Set(['binhe_community', 'binhe_notice_content', 'binhe_publish_notice', 'binhe_activity',
+    'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign'])
+  const mockSdk = { init() {}, getWXContext: () => identities.getStore() }
+  const cloudModule = { exports: {} }
+  async function gateway(address, options) {
+    assert.equal(options.headers.authorization, 'Bearer test-key')
+    const { pathname, hostname } = new URL(address)
+    assert.equal(hostname, 'test-env.api.tcloudbasegateway.com')
+    if (pathname.startsWith('/v1/rdb/rest/rpc/')) {
+      const method = pathname.split('/').at(-1)
+      assert.ok(allowlist.has(method), method)
+      const { operation, caller, input } = JSON.parse(options.body)
+      try {
+        const { rows } = await db.query(`SELECT public.${method}($1,$2,$3::jsonb) AS value`, [operation, caller, input])
+        return Response.json(rows[0].value)
+      } catch (error) {
+        if (error.code === 'PT422') return Response.json({ code: error.code, message: error.message }, { status: 422 })
+        throw error
+      }
+    }
+    const key = pathname.split('/').at(-1)
+    if (pathname.startsWith('/v1/storages/object/sign/')) {
+      assert.ok(uploads.has(key), 'attempted to sign an object absent from storage')
+      const { expiresIn } = JSON.parse(options.body)
+      assert.ok(expiresIn > 0 && expiresIn <= 180)
+      return Response.json({ signedURL: '/object/sign/test-photos/' + key + '?token=test' })
+    }
+    assert.match(pathname, /^\/v1\/storages\/object\/test-photos\//)
+    assert.equal(options.headers['content-type'], 'image/jpeg')
+    uploads.add(key)
+    return Response.json({})
+  }
+  const consoleStub = { error: (...args) => assert.fail(args.join(' ')) }
+  const resolveModule = name => name === 'wx-server-sdk' ? mockSdk : require(name)
+  new Function('require', 'exports', 'process', 'fetch', 'console', source)(
+    resolveModule, cloudModule.exports, { env: config }, gateway, consoleStub
+  )
+  const call = (openid, action, data = {}, appid = config.BINHE_APPID) =>
+    identities.run({ OPENID: openid, APPID: appid }, () => cloudModule.exports.main({ action, data }))
+  async function ok(...args) {
+    const result = await call(...args)
+    assert.equal(result.ok, true, result.message)
+    return result.value
+  }
+  async function denied(...args) {
+    const result = await call(...args)
+    assert.equal(result.ok, false)
+    return result.message
+  }
+  return { db, ok, denied, call, uploads, config }
+}
+
+test('物业发放邀请码，同户不同账号各自绑定，管理员可撤销员工权限', async t => {
+  const { db, ok, denied } = await fixture(t)
+  await denied('visitor', 'session', {}, 'wrong-app')
+  await denied('A', 'inviteHomes', { query: '101' })
+  const [room] = await ok('office', 'inviteHomes', { query: '101' })
+  assert.equal(room.address, '体验房屋 101')
+  const input = { homeId: room.id, uses: 2, days: 3, requestId: 'home-101-test' }
+  const invite = await ok('office', 'inviteIssue', input)
+  assert.match(invite.code, /^[0-9A-F]{16}$/)
+  assert.deepEqual(await ok('office', 'inviteIssue', input), invite)
+  await denied('office', 'inviteIssue', { ...input, uses: 3 })
+  const joined = await ok('guest-a', 'join', { name: '住户甲', code: invite.code.toLowerCase() })
+  assert.deepEqual(await ok('guest-a', 'join', { name: '住户甲', code: invite.code }), joined)
+  await ok('guest-b', 'join', { name: '住户乙', code: invite.code })
+  assert.equal((await ok('guest-b', 'session')).address, room.address)
+  await denied('guest-c', 'join', { name: '住户丙', code: invite.code })
+  const inviteRows = await db.query('SELECT code_hash,uses_left,initial_uses FROM binhe.invites WHERE request_id=$1', [input.requestId])
+  assert.equal(inviteRows.rows.length, 1)
+  assert.match(inviteRows.rows[0].code_hash, /^[0-9a-f]{64}$/)
+  assert.equal(inviteRows.rows[0].uses_left, 0)
+  assert.equal(inviteRows.rows[0].initial_uses, 2)
+
+  const admin = (operation, input) => db.query('SELECT binhe.administer_staff($1,$2::jsonb)', [operation, input])
+  const workerCode = 'ABCDEF1234567890'
+  const revokedCode = 'ABCDEF1234567891'
+  const digest = code => createHash('sha256').update(code).digest('hex')
+  const expiresAt = new Date(Date.now() + 600000).toISOString()
+  await admin('staffInvite', { role: 'worker', codeHash: digest(workerCode), expiresAt })
+  await ok('new-worker', 'join', { name: '体验维修', code: workerCode })
+  assert.equal((await ok('new-worker', 'session')).role, 'worker')
+  await denied('other-worker', 'join', { name: '另一体验维修', code: workerCode })
+  await admin('staffInvite', { role: 'office', codeHash: digest(revokedCode), expiresAt })
+  await admin('revokeStaffInvite', { codeHash: digest(revokedCode) })
+  await denied('new-office', 'join', { name: '体验物业', code: revokedCode })
+
+  const workerId = (await ok('office', 'workers')).find(worker => worker.name === '师傅甲').id
+  const id = await ok('A', 'create', { place: '入口', body: '灯坏', requestId: 'suspension-order' })
+  await ok('office', 'assign', { id, workerId, requestId: 'suspension-assign' })
+  await ok('worker', 'start', { id, requestId: 'suspension-start' })
+  await admin('setStaffActive', { id: workerId, active: false, reason: '人员变更测试' })
+  await denied('worker', 'result', { id, outcome: 'fixed', body: '换灯', requestId: 'suspension-result' })
+  assert.equal((await ok('office', 'workers')).some(worker => worker.id === workerId), false)
+  const order = (await ok('A', 'repair', { id })).order
+  assert.equal(order.state, 'waiting')
+  assert.equal(order.steps.at(-1).text, '原维修人员已停用，工单退回物业')
+  await denied('office', 'assign', { id, workerId, requestId: 'suspension-reassign' })
+  const permissions = await db.query(`SELECT
+    has_function_privilege('anon','public.binhe_resident_invites(text,text,jsonb)','execute') AS anon_issue,
+    has_function_privilege('authenticated','public.binhe_resident_invites(text,text,jsonb)','execute') AS auth_issue,
+    has_function_privilege('service_role','binhe.administer_staff(text,jsonb)','execute') AS service_admin`)
+  assert.deepEqual(permissions.rows[0], { anon_issue: false, auth_issue: false, service_admin: false })
+})
+
+test('跨角色工单、照片与两条退回路由保留同一条工单', async t => {
+  const { ok, denied, uploads, config } = await fixture(t)
+  const payload = { place: '公共入口', body: '灯坏', photo, requestId: 'repair-one' }
+  config.BINHE_ATTACHMENTS_PAUSED = 'true'
+  await denied('A', 'create', payload)
+  assert.equal(uploads.size, 0)
+  config.BINHE_ATTACHMENTS_PAUSED = 'false'
+  const id = await ok('A', 'create', payload)
+  assert.equal(await ok('A', 'create', payload), id)
+  assert.equal(uploads.size, 1)
+  await denied('B', 'repair', { id })
+  await denied('worker', 'repair', { id })
+  const workerId = (await ok('office', 'workers')).find(worker => worker.name === '师傅甲').id
+  const change = (who, action, key, data = {}) => ok(who, action, { id, requestId: key, ...data })
+  for (const round of [1, 2, 3]) {
+    await change('office', 'assign', 'assign-' + round, { workerId })
+    assert.match((await ok('worker', 'repair', { id })).order.photos[0], /token=test/)
+    await change('worker', 'start', 'start-' + round)
+    await change('worker', 'result', 'result-' + round, {
+      outcome: round === 1 ? 'unfixed' : 'fixed', body: '维修记录 ' + round, photo
+    })
+    if (round === 2) await change('A', 'reopen', 'reopen')
+    if (round < 3) assert.equal((await ok('office', 'repair', { id })).order.state, 'waiting')
+  }
+  await change('A', 'confirm', 'confirm')
+  const { order } = await ok('A', 'repair', { id })
+  assert.equal(order.state, 'closed')
+  assert.equal(order.steps.length, 12)
+  assert.equal(order.steps.flatMap(step => step.photos).length, 4)
+  assert.equal((await ok('B', 'repairs')).orders.length, 0)
+})
+
+test('活动名额不会重复占用，取消后另一居民能报名', async t => {
+  const { ok, denied } = await fixture(t)
+  const startsAt = new Date(Date.now() + 3 * 86400000 + 8 * 3600000).toISOString()
+  const input = { title: '体验名额', place: '体验活动室', category: 'chess', date: startsAt.slice(0, 10),
+    clock: startsAt.slice(11, 16), capacity: 2, requestId: 'event-one' }
+  await ok('A', 'groupMembership', { category: 'chess', joined: true })
+  const id = await ok('A', 'activityCreate', input)
+  assert.equal(await ok('A', 'activityCreate', input), id)
+  const before = (await ok('guest', 'activityBoard')).rows[0]
+  assert.equal(before.remaining, 1)
+  await denied('guest', 'activityRsvp', { id, joined: true })
+  await ok('B', 'activityRsvp', { id, joined: true })
+  await ok('B', 'activityRsvp', { id, joined: true })
+  await denied('C', 'activityRsvp', { id, joined: true })
+  await ok('B', 'activityRsvp', { id, joined: false })
+  await ok('C', 'activityRsvp', { id, joined: true })
+  assert.equal((await ok('C', 'activityBoard')).rows[0].remaining, 0)
+})
+
+test('物业通知滚轮、附件和下架保留既有通知读取', async t => {
+  const { db, ok, denied } = await fixture(t)
+  await db.exec("INSERT INTO binhe.notices(title,body,published_at) VALUES ('原通知','原内容',now()-interval '1 day')");
+  const localTime = new Date(Date.now() + 8 * 3600000 + 3600000).toISOString()
+  const notice = {
+    kind: 'maintenance', title: '体验通知', body: '检修说明', impact: '测试楼栋', photo, requestId: 'notice-one',
+    startDate: '2026-12-03', startTime: '12:00', endDate: '2026-12-03', endTime: '13:00',
+    expiryDate: localTime.slice(0, 10), expiryTime: localTime.slice(11, 16)
+  }
+  await denied('A', 'noticePublish', notice)
+  await denied('office', 'noticePublish', { ...notice, endTime: '11:00' })
+  const id = await ok('office', 'noticePublish', notice)
+  assert.equal(await ok('office', 'noticePublish', notice), id)
+  assert.equal((await ok('A', 'home')).latest.time_window, '2026-12-03 12:00–13:00')
+  assert.match(await ok('A', 'noticeAttachment', { id }), /token=test/)
+  await denied('guest', 'noticeAttachment', { id })
+  await db.query("UPDATE binhe.notices SET expires_at=now()-interval '1 minute' WHERE id=$1", [id])
+  assert.equal((await ok('A', 'home')).latest.title, '原通知')
+  assert.deepEqual((await ok('A', 'notices')).map(item => item.title), ['原通知'])
+  await denied('A', 'noticeAttachment', { id })
+})
+
+test('动态图文与评论审核、点赞、举报、下架状态和权限', async t => {
+  const { ok, denied } = await fixture(t)
+  const requestId = 'post-one'
+  const key = await ok('A', 'postPhotoUpload', { requestId, slot: 0, photo })
+  const payload = { body: '体验动态', requestId, photoKeys: [key] }
+  await denied('B', 'postCreate', payload)
+  const id = await ok('A', 'postCreate', payload)
+  assert.equal(await ok('A', 'postCreate', payload), id)
+  assert.equal((await ok('A', 'feed'))[0].status, 'pending')
+  assert.deepEqual(await ok('B', 'feed'), [])
+  await denied('B', 'postPhotos', { id })
+  assert.match((await ok('office', 'postPhotos', { id }))[0], /token=test/)
+  await denied('B', 'moderate', { id, decision: 'published' })
+  await ok('office', 'moderate', { id, decision: 'published' })
+  assert.match((await ok('B', 'postPhotos', { id }))[0], /token=test/)
+  await ok('B', 'postLike', { id, liked: true })
+  await ok('B', 'postLike', { id, liked: true })
+  assert.equal((await ok('A', 'feed'))[0].likesCount, 1)
+  const reply = await ok('B', 'commentCreate', { id, body: '体验评论', requestId: 'reply-one' })
+  assert.equal((await ok('A', 'feed'))[0].comments.length, 0)
+  await ok('office', 'moderate', { id: reply, decision: 'published' })
+  assert.equal((await ok('A', 'feed'))[0].comments[0].body, '体验评论')
+  await ok('B', 'report', { id, reason: '体验举报' })
+  const report = (await ok('office', 'moderationQueue')).reports[0]
+  await ok('office', 'resolveReport', { id: report.id, decision: 'hidden' })
+  assert.deepEqual(await ok('B', 'feed'), [])
+  await denied('B', 'postPhotos', { id })
+  assert.equal((await ok('A', 'feed'))[0].status, 'hidden')
+})
+
+test('互助仅有一位接单人，号码按同意和当前接单状态授权', async t => {
+  const { ok, denied, call } = await fixture(t)
+  const input = { title: '体验求助', body: '测试流程', phone: testPhone, requestId: 'aid-one' }
+  await denied('A', 'aidCreate', input)
+  const id = await ok('A', 'aidCreate', { ...input, consent: true })
+  await ok('office', 'moderate', { id, decision: 'published' })
+  assert.equal(JSON.stringify(await ok('B', 'aidBoard')).includes(testPhone), false)
+  await denied('B', 'aidContact', { id })
+  const attempt = who => call(who, 'aidChange', { id, verb: 'take', requestId: 'take-' + who })
+  const outcomes = await Promise.all([attempt('B'), attempt('C')])
+  assert.equal(outcomes.filter(outcome => outcome.ok).length, 1)
+  const [winner, other] = outcomes[0].ok ? ['B', 'C'] : ['C', 'B']
+  assert.equal(await ok(winner, 'aidContact', { id }), testPhone)
+  await denied(other, 'aidContact', { id })
+  await denied('office', 'aidContact', { id })
+  const change = (who, verb) => ok(who, 'aidChange', { id, verb, requestId: verb + '-' + who })
+  await change(winner, 'giveup')
+  await denied(winner, 'aidContact', { id })
+  await change(other, 'take')
+  await change(other, 'helped')
+  assert.equal(await ok(other, 'aidContact', { id }), testPhone)
+  await change('A', 'confirm')
+  await denied(other, 'aidContact', { id })
+  await change('A', 'thank')
+  assert.equal((await ok(other, 'aidDetail', { id })).thanked, true)
+})

@@ -1,0 +1,40 @@
+<view class="page {{large ? 'large' : ''}}">
+  <view wx:if="{{loading}}" class="empty">正在连接社区服务…</view>
+  <view wx:elif="{{!allowed}}" class="empty">
+    <text class="block">{{error}}</text>
+    <button class="btn btn-outline space-top" bindtap="load">重新加载</button>
+  </view>
+  <block wx:else>
+    <view class="card">
+      <text class="h2 block">选择房屋</text>
+      <view class="row gap space-top">
+        <input class="field-control grow" aria-label="楼栋或房号" value="{{query}}" placeholder="输入楼栋或房号" maxlength="60" confirm-type="search" disabled="{{issuing}}" bindinput="inputQuery" bindconfirm="search"/>
+        <button class="btn btn-outline btn-small" bindtap="search" loading="{{searching}}" disabled="{{searching || issuing}}">搜索</button>
+      </view>
+      <text wx:if="{{searchError}}" class="small block space-top">{{searchError}}</text>
+      <text wx:elif="{{searched && !rooms.length}}" class="small muted block space-top">未找到房屋，请核对楼栋或房号</text>
+      <button wx:for="{{rooms}}" wx:key="id" class="btn {{room.id === item.id ? 'btn-main' : 'btn-outline'}} space-top" data-id="{{item.id}}" bindtap="selectRoom" disabled="{{issuing}}">
+        {{item.address}}
+      </button>
+    </view>
+    <view wx:if="{{room && !invite}}" class="card space-top">
+      <text class="h2 block">给 {{room.address}} 发码</text>
+      <picker range="{{useLabels}}" value="{{usesIndex}}" bindchange="pickUses" disabled="{{issuing}}">
+        <view class="menu-row"><text class="grow">可使用次数</text><text>{{useLabels[usesIndex]}}</text><text class="arrow">›</text></view>
+      </picker>
+      <picker range="{{daysLabels}}" value="{{daysIndex}}" bindchange="pickDays" disabled="{{issuing}}">
+        <view class="menu-row"><text class="grow">有效期</text><text>{{daysLabels[daysIndex]}}</text><text class="arrow">›</text></view>
+      </picker>
+      <text wx:if="{{issueError}}" class="small block space-top">{{issueError}}</text>
+      <button class="btn btn-main space-top" bindtap="issue" loading="{{issuing}}" disabled="{{issuing}}">{{issueError ? '重试发放' : '生成居民邀请码'}}</button>
+    </view>
+    <view wx:if="{{invite}}" class="card space-top">
+      <text class="h2 block">{{invite.address}} 的居民邀请码</text>
+      <text class="h1 strong block space-top" user-select>{{invite.code}}</text>
+      <text class="small muted block space-top">剩余 {{invite.usesLeft}} 次 · {{invite.expiry}} 到期</text>
+      <text class="small muted block space-top">请转交给该户居民，邀请码离开本页后将隐藏。</text>
+      <button class="btn btn-main space-top" bindtap="copy">复制邀请码</button>
+      <button class="btn btn-outline space-top" bindtap="reset">继续发放</button>
+    </view>
+  </block>
+</view>

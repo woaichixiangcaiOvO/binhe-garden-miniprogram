@@ -35,6 +35,7 @@ Page({
       ui.notice('动态已提交审核', 'success')
       wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/neighbors/index' }) } })
     } catch (error) {
+      if (error.message === '图片尚未上传完成，请重试') keys.length = 0
       this.setData({ submitting: false })
       ui.notice(error.message || '发表失败，请重试')
     }

@@ -1,8 +1,15 @@
 const cloud = require('wx-server-sdk')
-const { createHash } = require('node:crypto')
+const { createHash, createHmac, randomUUID } = require('node:crypto')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 class UserError extends Error {}
+class ServiceError extends Error {
+  constructor(component, status) {
+    super(component + ' request failed')
+    this.component = component
+    this.status = status
+  }
+}
 function check(condition, message) { if (!condition) throw new UserError(message) }
 const hash = value => createHash('sha256').update(value).digest('hex')
 const stamp = new Intl.DateTimeFormat('zh-CN', {
@@ -34,7 +41,7 @@ async function rpc(operation, caller, input, method = 'binhe_community') {
   })
   const value = await response.json()
   if (response.status === 422 && value.code === 'PT422') throw new UserError(value.message)
-  if (!response.ok) throw new Error('Database operation failed: ' + response.status, { cause: value.code })
+  if (!response.ok) throw new ServiceError('database', response.status)
   return value
 }
 function storageUrl(path) {
@@ -47,7 +54,7 @@ async function storageRequest(url, body, type, extra = {}) {
     method: 'POST', body, headers: { authorization: 'Bearer ' + process.env.CLOUDBASE_APIKEY, 'content-type': type, ...extra },
     signal: AbortSignal.timeout(2500)
   })
-  if (!response.ok) throw new Error('Storage operation failed: ' + response.status)
+  if (!response.ok) throw new ServiceError('storage', response.status)
   return response
 }
 function photoObject(value, keyPrefix) {
@@ -61,7 +68,11 @@ function photoObject(value, keyPrefix) {
   return { key: keyPrefix + '.' + extension, bytes, type: jpg ? 'image/jpeg' : 'image/png' }
 }
 async function uploadPhoto({ key, bytes, type }) {
+  attachmentsAvailable()
   await storageRequest(`${storageUrl('')}/${key}`, bytes, type, { 'x-upsert': 'true' })
+}
+function attachmentsAvailable() {
+  check(process.env.BINHE_ATTACHMENTS_PAUSED !== 'true', '图片上传暂不可用，可稍后重试或暂不附图')
 }
 function localDateTime(date, clock, label) {
   const local = date + 'T' + clock
@@ -127,11 +138,30 @@ async function change(openid, action, data) {
     await uploadPhoto(photo)
     input.photoKey = photo.key
   }
-  return rpc(action, openid, input)
+  return rpc(action, openid, input, action === 'assign' ? 'binhe_repair_assign' : 'binhe_community')
+}
+
+async function runResidentInvites(openid, action, data) {
+  const method = 'binhe_resident_invites'
+  if (action === 'inviteHomes') {
+    return rpc(action, openid, { query: text(data.query, 60, '楼栋或房号') }, method)
+  }
+  const requestId = neighborhoodRequest(data.requestId)
+  const { uses, days } = data
+  const homeId = positiveId(data.homeId)
+  check(homeId && Number.isInteger(uses) && uses >= 1 && uses <= 10 && [1, 3, 7].includes(days), '请选择房屋、有效期和使用次数')
+  gateway()
+  // Derive the same unguessable code for a retry without saving plaintext in PostgreSQL.
+  const code = createHmac('sha256', process.env.CLOUDBASE_APIKEY)
+    .update(JSON.stringify(['resident-invite', openid, requestId]))
+    .digest('hex').slice(0, 16).toUpperCase()
+  const invite = await rpc(action, openid, { requestId, homeId, uses, days, codeHash: hash(code) }, method)
+  return { ...invite, code }
 }
 
 async function run(identity, action, data) {
   const openid = identity.OPENID
+  if (action === 'inviteHomes' || action === 'inviteIssue') return runResidentInvites(openid, action, data)
   if (['feed','postPhotos','postPhotoUpload','postCreate','commentCreate','postLike','report','moderationQueue','moderate','resolveReport'].includes(action)) {
     return runNeighborhood(openid, action, data)
   }
@@ -232,6 +262,7 @@ async function runNeighborhood(openid, action, data) {
     if (post) {
       const keys = data.photoKeys ?? []
       check(Array.isArray(keys) && keys.length <= 3 && keys.every(key => typeof key === 'string' && /^post-[a-f0-9]{64}\.(jpg|png)$/.test(key)), '请重新选择照片')
+      if (keys.length) attachmentsAvailable()
       input.photoKeys = keys
     } else input.id = neighborhoodId(data.id)
     return call(action, { ...input, fingerprint: hash(JSON.stringify(input)) })
@@ -301,7 +332,14 @@ exports.main = async (event = {}) => {
     const value = await run(identity, event.action, event.data || {})
     return { ok: true, value }
   } catch (error) {
-    if (!(error instanceof UserError)) console.error('community request failed', error.code || error.name)
-    return { ok: false, message: error instanceof UserError ? error.message : '社区服务暂不可用，请稍后重试' }
+    if (error instanceof UserError) return { ok: false, message: error.message }
+    const reference = randomUUID().slice(0, 8)
+    const orderId = ['repair', 'assign', 'start', 'result', 'confirm', 'reopen'].includes(event?.action)
+      ? positiveId(event?.data?.id) : null
+    console.error('community request failed', JSON.stringify({
+      reference, component: error instanceof ServiceError ? error.component : 'cloud-function',
+      status: error instanceof ServiceError ? error.status : undefined, orderId
+    }))
+    return { ok: false, message: '社区服务暂不可用，请稍后重试（' + reference + '）' }
   }
 }

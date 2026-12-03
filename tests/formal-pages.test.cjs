@@ -1,0 +1,166 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { test } = require('node:test')
+const manifest = require('../miniprogram/app.json')
+const root = path.resolve(__dirname, '../miniprogram')
+
+function page(route) {
+  const file = require.resolve(path.join(root, route + '.js'))
+  let definition
+  global.Page = candidate => { definition = candidate }
+  delete require.cache[file]
+  require(file)
+  return {
+    ...definition,
+    data: structuredClone(definition.data),
+    setData(patch) {
+      for (const [key, value] of Object.entries(patch)) {
+        const segments = key.split('.')
+        const property = segments.pop()
+        const target = segments.reduce((object, segment) => object[segment], this.data)
+        target[property] = structuredClone(value)
+      }
+    }
+  }
+}
+
+function fixture(t, handle) {
+  const callHistory = []
+  const actions = []
+  const original = global.wx
+  t.after(() => { global.wx = original })
+  global.wx = {
+    cloud: {
+      init() {},
+      async callFunction({ name, data }) {
+        assert.equal(name, 'community')
+        callHistory.push(structuredClone(data))
+        return { result: { ok: true, value: await handle(data.action, data.data) } }
+      }
+    },
+    getStorageSync() { return false },
+    getFileSystemManager() { return { statSync: () => ({ size: 4 }), readFileSync: () => '/9j/AA==' } },
+    setNavigationBarTitle() {},
+    hideKeyboard() {},
+    showToast({ title }) { actions.push(['toast', title]) },
+    navigateBack() { actions.push(['back']) },
+    setClipboardData({ data }) { actions.push(['copy', data]) }
+  }
+  return { callHistory, actions }
+}
+
+const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
+
+test('所有正式版路由、模板事件和本地素材存在', () => {
+  for (const item of manifest.tabBar.list) {
+    assert.ok(manifest.pages.includes(item.pagePath))
+    for (const icon of [item.iconPath, item.selectedIconPath]) assert.ok(fs.existsSync(path.join(root, icon)), icon)
+  }
+  for (const route of manifest.pages) {
+    assert.doesNotThrow(() => JSON.parse(fs.readFileSync(path.join(root, route + '.json'), 'utf8')), route)
+    const view = fs.readFileSync(path.join(root, route + '.wxml'), 'utf8')
+    const directory = path.dirname(path.join(root, route))
+    const templates = [...view.matchAll(/<import src="([^"]+)"/g)].map(match => fs.readFileSync(path.resolve(directory, match[1]), 'utf8'))
+    const handlers = page(route)
+    const markup = [view, ...templates].join('\n')
+    for (const [, handler] of markup.matchAll(/\b(?:bind|catch):?[a-z]+="(\w+)"/g)) {
+      assert.equal(typeof handlers[handler], 'function', route + ' / ' + handler)
+    }
+    const script = fs.readFileSync(path.join(root, route + '.js'), 'utf8')
+    for (const [asset] of (markup + script).matchAll(/\/assets\/[a-z0-9.-]+\.(?:jpe?g|png|gif|webp)/g)) {
+      assert.ok(fs.existsSync(path.join(root, asset)), route + ' / ' + asset)
+    }
+  }
+})
+
+test('正式发布包缺少生产配置时不会连接体验库', t => {
+  const file = require.resolve('../miniprogram/lib/formal')
+  const original = global.wx
+  delete require.cache[file]
+  t.after(() => { global.wx = original; delete require.cache[file] })
+  global.wx = {
+    getAccountInfoSync: () => ({ miniProgram: { envVersion: 'release' } }),
+    cloud: { init: () => assert.fail('release must not initialize a preview environment') }
+  }
+  return assert.rejects(require(file).call('session'), /当前版本尚未连接社区服务/)
+})
+
+test('首页在加载失败后显示重试，恢复后显示云端工作与通知', async t => {
+  let failed = true
+  fixture(t, action => {
+    assert.equal(action, 'home')
+    if (failed) throw new Error('网络连接失败')
+    return { role: 'resident', latest: { title: '检修通知' }, current: { id: 1, place: '门禁', state: 'waiting', steps: [] } }
+  })
+  const home = page('pages/home/index')
+  await home.onShow()
+  assert.equal(home.data.error, '网络连接失败')
+  assert.equal(home.data.loading, false)
+  failed = false
+  await home.retry()
+  assert.equal(home.data.latest.title, '检修通知')
+  assert.equal(home.data.current.label, '待受理')
+  assert.equal(home.data.error, '')
+  home.onHide()
+})
+
+test('邻里动态上传中断后复用同一请求和已上传图片', async t => {
+  let failed = true
+  const { callHistory, actions } = fixture(t, (action, data) => {
+    if (action === 'session') return { role: 'resident' }
+    if (action === 'postPhotoUpload') {
+      if (data.slot === 1 && failed) throw new Error('网络连接失败')
+      return 'photo-' + data.slot
+    }
+    assert.equal(action, 'postCreate')
+    return 1
+  })
+  const post = page('pages/post/index')
+  await post.onLoad()
+  post.setData({ body: '体验动态', photos: ['first.jpg', 'second.jpg'] })
+  await post.publish()
+  assert.equal(post.data.submitting, false)
+  assert.deepEqual(actions.at(-1), ['toast', '网络连接失败'])
+  failed = false
+  await post.publish()
+  const uploads = callHistory.filter(entry => entry.action === 'postPhotoUpload')
+  assert.deepEqual(uploads.map(entry => entry.data.slot), [0, 1, 1])
+  assert.equal(new Set(uploads.map(entry => entry.data.requestId)).size, 1)
+  assert.deepEqual(callHistory.at(-1).data.photoKeys, ['photo-0', 'photo-1'])
+  assert.deepEqual(actions.at(-1), ['back'])
+})
+
+test('物业发码可搜索房屋、重试并复制，普通居民不能发码', async t => {
+  let role = 'resident'
+  let failure = true
+  const { callHistory, actions } = fixture(t, (action, data) => {
+    if (action === 'session') return { role }
+    if (action === 'inviteHomes') return [{ id: 8, address: '体验房屋 101' }]
+    assert.equal(action, 'inviteIssue')
+    assert.equal(data.homeId, 8)
+    if (failure) throw new Error('网络连接失败')
+    return { address: '体验房屋 101', code: 'FE1234567890ABCD', usesLeft: 2, expiresAt: '2026-12-06T10:00:00Z' }
+  })
+  const invites = page('pages/resident-invites/index')
+  await invites.onShow()
+  assert.equal(invites.data.allowed, false)
+  await invites.issue()
+  assert.equal(callHistory.length, 1)
+  role = 'office'
+  await invites.onShow()
+  invites.inputQuery(event({}, '101'))
+  await invites.search()
+  invites.selectRoom(event({ id: 8 }))
+  await invites.issue()
+  assert.equal(invites.data.issueError, '网络连接失败')
+  failure = false
+  await invites.issue()
+  const attempts = callHistory.filter(entry => entry.action === 'inviteIssue')
+  assert.deepEqual(attempts[0].data, attempts[1].data)
+  assert.equal(invites.data.invite.expiry, '2026-12-06 18:00')
+  invites.copy()
+  assert.deepEqual(actions.at(-1), ['copy', 'FE1234567890ABCD'])
+  invites.onHide()
+  assert.equal(invites.data.invite, null)
+})

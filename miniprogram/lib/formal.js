@@ -11,9 +11,11 @@ const photoSizes = [
 ]
 
 async function call(action, data = {}) {
-  if (!config.env) throw new Error('当前版本尚未连接社区服务')
   if (!initialized) {
-    wx.cloud.init({ env: config.env })
+    const version = typeof wx.getAccountInfoSync === 'function' ? wx.getAccountInfoSync().miniProgram?.envVersion : ''
+    const env = version === 'release' ? config.releaseEnv : config.previewEnv
+    if (!env || (version === 'release' && env === config.previewEnv)) throw new Error('当前版本尚未连接社区服务')
+    wx.cloud.init({ env })
     initialized = true
   }
   let response
@@ -23,7 +25,7 @@ async function call(action, data = {}) {
     if (data.photo && /data exceed(?:s|ed)? max(?:imum)? size/i.test(error.errMsg || error.message || '')) {
       throw new Error('照片超过微信上传限制，请换一张较小的照片，或移除照片后提交')
     }
-    throw error
+    throw new Error(error.message || '社区服务连接失败，请检查网络后重试')
   }
   const { result } = response
   if (!result || !result.ok) throw new Error(result?.message || '社区服务暂不可用，请重试')

@@ -4,11 +4,15 @@
     <view><text class="h2 block">钱塘滨和花园</text><text class="small muted block">杭州 · 滨江</text></view>
   </view>
 
+  <view wx:if="{{error}}" class="card between">
+    <text class="small grow">{{error}}</text>
+    <button class="btn btn-outline btn-small" bindtap="retry">重新加载</button>
+  </view>
   <button class="notice-hero notice-compact" data-page="notices" bindtap="navigate" hover-class="community-pressed">
     <image class="notice-art" src="/assets/plants-notices.jpg" mode="aspectFill" aria-hidden="true"/>
     <view class="notice-copy">
       <text class="notice-kicker block">社区通知</text>
-      <text class="h2 block">{{latest ? latest.title : '查看小区公告'}}</text>
+      <text class="h2 block">{{latest ? latest.title : loading ? '正在加载通知…' : '查看小区公告'}}</text>
       <text wx:if="{{latest}}" class="small summary notice-excerpt">{{latest.body}}</text>
       <text wx:if="{{latest.time_window}}" class="notice-time">{{latest.time_window}}</text>
       <text wx:if="{{latest.impact}}" class="small summary block">影响范围 · {{latest.impact}}</text>

@@ -8,9 +8,9 @@
         <image src="/assets/river-clear.jpg" mode="aspectFill" />
         <view><text class="h1 block">钱塘滨和花园</text><text wx:if="{{kind === 'profile'}}" class="h2 block">{{address}}</text></view>
       </view>
-      <view wx:if="{{kind === 'join'}}" class="invite-note">一户一码，同住家人可共用</view>
+      <view wx:if="{{kind === 'join'}}" class="invite-note">同住家人可按邀请码次数分别加入</view>
       <view class="card form-card">
-        <view wx:if="{{kind === 'join'}}" class="field"><text class="field-label">家庭邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入物业发放的邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+        <view wx:if="{{kind === 'join'}}" class="field"><text class="field-label">邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入收到的 16 位邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
         <view class="field"><text class="field-label">昵称</text><input class="field-control strong-border" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
         <view class="field"><text class="field-label">联系电话</text><input class="field-control strong-border" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="选填" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       </view>

@@ -6,11 +6,13 @@
   "cloudfunctionRoot": "cloudfunctions/",
   "setting": { "es6": true, "minified": true, "urlCheck": true },
   "packOptions": {
+    "ignore": [{ "type": "file", "value": "lib/store.js" }],
     "include": [
       { "type": "folder", "value": "assets" },
       { "type": "folder", "value": "pages/post" },
       { "type": "folder", "value": "pages/aid" },
-      { "type": "folder", "value": "pages/moderation" }
+      { "type": "folder", "value": "pages/moderation" },
+      { "type": "folder", "value": "pages/resident-invites" }
     ]
   }
 }
