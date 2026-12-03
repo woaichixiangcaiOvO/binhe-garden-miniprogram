@@ -1,4 +1,3 @@
-const ui = require('./ui')
 const cloud = require('./formal')
 
 const reviewLabels = { pending: '待审核', published: '已发布', rejected: '未通过', hidden: '已下架' }
@@ -17,8 +16,31 @@ function aidSummary(task) {
   }
 }
 
-function previewPost(id) {
-  return cloud.call('postPhotos', { id }).then(urls => ui.preview(urls))
+function photoFailed(event) {
+  const { list, id, index, url } = event.currentTarget.dataset
+  const rows = this.data[list]
+  const row = rows?.find(item => item.id === id)
+  if (!row || row.photos?.[index] !== url) return
+  const setPhotos = (photos, expected) => {
+    const current = this.data[list]
+    const rowIndex = current.findIndex(item => item.id === id && item.photos === expected)
+    if (rowIndex >= 0) this.setData({ [`${list}[${rowIndex}].photos`]: photos })
+  }
+  const expected = row.photos
+  const key = list + ':' + id
+  this.photoRetries ??= new Set()
+  const blank = expected.map((item, slot) => slot === index ? '' : item)
+  if (this.photoRetries.has(key)) {
+    if (!this.photoRefreshing?.has(key)) setPhotos(blank, expected)
+    return
+  }
+  this.photoRetries.add(key)
+  this.photoRefreshing ??= new Set()
+  this.photoRefreshing.add(key)
+  return cloud.call('postPhotos', { id: row.contentId || id })
+    .then(photos => setPhotos(photos, expected))
+    .catch(() => setPhotos(expected.map(() => ''), expected))
+    .finally(() => this.photoRefreshing.delete(key))
 }
 
 function enterReason(title, placeholder, callback) {
@@ -33,4 +55,4 @@ function enterReason(title, placeholder, callback) {
   })
 }
 
-module.exports = { reviewLabels, kinds, localTime, aidSummary, previewPost, enterReason }
+module.exports = { reviewLabels, kinds, localTime, aidSummary, photoFailed, enterReason }

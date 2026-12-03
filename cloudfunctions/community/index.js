@@ -96,7 +96,9 @@ async function signedPhoto(key, expiresIn = 180) {
   const response = await storageRequest(`${storageUrl('/sign')}/${key}`, JSON.stringify({ expiresIn }), 'application/json')
   const payload = await response.json()
   const data = payload.data || payload
-  const path = data.signedURL || data.signedUrl
+  return photoUrl(data.signedURL || data.signedUrl)
+}
+function photoUrl(path) {
   if (!path) throw new Error('Missing signed URL')
   const base = new URL(storageUrl(''))
   const route = path.startsWith('/object/') ? '/v1/storages' + path : path
@@ -143,6 +145,7 @@ async function change(openid, action, data) {
 
 async function runResidentInvites(openid, action, data) {
   const method = 'binhe_resident_invites'
+  if (action === 'inviteHousePicker') return rpc(action, openid, {}, 'binhe_house_picker')
   if (action === 'inviteHomes') {
     return rpc(action, openid, { query: text(data.query, 60, '楼栋或房号') }, method)
   }
@@ -161,8 +164,8 @@ async function runResidentInvites(openid, action, data) {
 
 async function run(identity, action, data) {
   const openid = identity.OPENID
-  if (action === 'inviteHomes' || action === 'inviteIssue') return runResidentInvites(openid, action, data)
-  if (['feed','postPhotos','postPhotoUpload','postCreate','commentCreate','postLike','report','moderationQueue','moderate','resolveReport'].includes(action)) {
+  if (['inviteHomes','inviteHousePicker','inviteIssue'].includes(action)) return runResidentInvites(openid, action, data)
+  if (['feed','postPhotos','postPhotoUpload','postCreate','postPublish','commentCreate','postLike','report','moderationQueue','moderate','resolveReport','publishedPosts','hidePost'].includes(action)) {
     return runNeighborhood(openid, action, data)
   }
   if (['aidBoard','aidDetail','aidCreate','aidChange','aidContact'].includes(action)) return runAid(openid, action, data)
@@ -240,9 +243,19 @@ function neighborhoodRequest(value) {
 
 async function runNeighborhood(openid, action, data) {
   const call = (operation, input) => rpc(operation, openid, input, 'binhe_neighborhood')
-  if (action === 'feed' || action === 'moderationQueue') return call(action, {})
+  const posts = (operation, input) => rpc(operation, openid, input, 'binhe_post_options')
+  if (action === 'feed') return attachPostPhotos(await call(action, {}), posts)
+  if (action === 'publishedPosts') return attachPostPhotos(await posts(action, { beforeId: positiveId(data.beforeId) }), posts)
+  if (action === 'moderationQueue') {
+    const { pending, reports } = await call(action, {})
+    const queue = await attachPostPhotos([...pending, ...reports], posts)
+    return { pending: queue.slice(0, pending.length), reports: queue.slice(pending.length) }
+  }
   if (action === 'postPhotos') {
-    const keys = await call(action, { id: neighborhoodId(data.id) })
+    const id = neighborhoodId(data.id)
+    const assets = await posts('postAssets', { ids: [id] })
+    const keys = assets[id]
+    check(keys, '这条动态的照片不可查看')
     return Promise.all(keys.map(key => signedPhoto(key)))
   }
   if (action === 'postPhotoUpload') {
@@ -256,8 +269,8 @@ async function runNeighborhood(openid, action, data) {
     await call('photoRegister', { requestId, photoKey: photo.key })
     return photo.key
   }
-  if (action === 'postCreate' || action === 'commentCreate') {
-    const post = action === 'postCreate'
+  if (['postCreate','postPublish','commentCreate'].includes(action)) {
+    const post = action !== 'commentCreate'
     const input = { body: text(data.body, post ? 300 : 160, post ? '动态正文' : '评论'), requestId: neighborhoodRequest(data.requestId) }
     if (post) {
       const keys = data.photoKeys ?? []
@@ -265,9 +278,11 @@ async function runNeighborhood(openid, action, data) {
       if (keys.length) attachmentsAvailable()
       input.photoKeys = keys
     } else input.id = neighborhoodId(data.id)
-    return call(action, { ...input, fingerprint: hash(JSON.stringify(input)) })
+    const payload = { ...input, fingerprint: hash(JSON.stringify(input)) }
+    return action === 'postPublish' ? posts(action, payload) : call(action, payload)
   }
   const id = neighborhoodId(data.id)
+  if (action === 'hidePost') return posts(action, { id, reason: text(data.reason, 160, '下架原因') })
   if (action === 'postLike') {
     check(typeof data.liked === 'boolean', '点赞请求无效')
     return call(action, { id, liked: data.liked })
@@ -280,6 +295,32 @@ async function runNeighborhood(openid, action, data) {
   }
   check(['kept','hidden'].includes(data.decision), '请选择处理结果')
   return call(action, { id, decision: data.decision })
+}
+
+async function attachPostPhotos(rows, rpcPost) {
+  const ids = [...new Set(rows.filter(row => row.photoCount && row.status !== 'hidden').map(row => row.contentId || row.id))]
+  if (!ids.length) return rows
+  const assets = await rpcPost('postAssets', { ids })
+  const keys = [...new Set(Object.values(assets).flat())]
+  if (!keys.length) return rows
+  const links = {}
+  const requested = new Set(keys)
+  try {
+    const response = await storageRequest(storageUrl('/sign'), JSON.stringify({ paths: keys, expiresIn: 180 }), 'application/json')
+    const payload = await response.json()
+    const results = Array.isArray(payload) ? payload : payload.data
+    if (Array.isArray(results)) {
+      for (const { path, signedURL, fullSignedURL, error } of results) {
+        if (requested.has(path) && !error && (signedURL || fullSignedURL)) links[path] = photoUrl(signedURL || fullSignedURL)
+      }
+    }
+  } catch {
+    console.warn('inline post photo signing unavailable')
+  }
+  return rows.map(row => ({
+    ...row,
+    photos: row.photoCount && row.status !== 'hidden' ? (assets[row.contentId || row.id] || []).map(key => links[key] || '') : []
+  }))
 }
 
 async function runAid(openid, action, data) {

@@ -38,6 +38,7 @@ Page({
           ...post, time: neighbor.localTime(post.created_at), label: neighbor.reviewLabels[post.status],
           comments: post.comments.map(reply => ({ ...reply, label: neighbor.reviewLabels[reply.status] }))
         }))
+        this.photoRetries = new Set()
         this.setData({ posts })
       } else this.setData({ tasks: rows.map(neighbor.aidSummary) })
     } catch (error) {
@@ -79,9 +80,7 @@ Page({
     const post = this.data.posts.find(item => item.id === id)
     if (post) return this.run('postLike', { id, liked: !post.liked })
   },
-  photo(event) {
-    return neighbor.previewPost(event.currentTarget.dataset.id).catch(error => ui.notice(error.message || '暂时无法打开图片'))
-  },
+  photoFailed: neighbor.photoFailed,
   startComment(event) {
     this.setData({ commentId: Number(event.currentTarget.dataset.id), comment: '', keyboard: 0 })
     this.commentRequest = null

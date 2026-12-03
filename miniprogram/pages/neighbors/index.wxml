@@ -1,3 +1,4 @@
+<import src="../../templates/post-photos.wxml" />
 <view class="page neighbors {{large ? 'large' : ''}} {{commentId ? 'comment-open' : ''}}">
   <view class="segmented">
     <button class="segment {{tab === 'feed' ? 'active' : ''}}" data-tab="feed" bindtap="select">邻里动态</button>
@@ -31,7 +32,7 @@
         </view>
         <text class="summary post-body block">{{post.body}}</text>
         <text wx:if="{{post.reason}}" class="small muted block">{{post.reason}}</text>
-        <button wx:if="{{post.photoCount}}" class="btn btn-small btn-outline" data-id="{{post.id}}" bindtap="photo">查看照片（{{post.photoCount}}）</button>
+        <template is="inlinePostPhotos" data="{{photos: post.photos, id: post.id, list: 'posts'}}" />
         <view wx:if="{{post.status === 'published'}}" class="row post-actions">
           <button class="post-action {{post.liked ? 'liked' : ''}}" data-id="{{post.id}}" bindtap="like" aria-pressed="{{post.liked}}"><text class="post-heart" aria-hidden="true">{{post.liked ? '♥' : '♡'}}</text><text>点赞 {{post.likesCount}}</text></button>
           <button class="post-action" data-id="{{post.id}}" bindtap="startComment"><view class="post-comment-icon" aria-hidden="true"/><text>评论</text></button>

@@ -7,15 +7,13 @@
   <block wx:else>
     <view class="card">
       <text class="h2 block">选择房屋</text>
-      <view class="row gap space-top">
-        <input class="field-control grow" aria-label="楼栋或房号" value="{{query}}" placeholder="输入楼栋或房号" maxlength="60" confirm-type="search" disabled="{{issuing}}" bindinput="inputQuery" bindconfirm="search"/>
-        <button class="btn btn-outline btn-small" bindtap="search" loading="{{searching}}" disabled="{{searching || issuing}}">搜索</button>
-      </view>
-      <text wx:if="{{searchError}}" class="small block space-top">{{searchError}}</text>
-      <text wx:elif="{{searched && !rooms.length}}" class="small muted block space-top">未找到房屋，请核对楼栋或房号</text>
-      <button wx:for="{{rooms}}" wx:key="id" class="btn {{room.id === item.id ? 'btn-main' : 'btn-outline'}} space-top" data-id="{{item.id}}" bindtap="selectRoom" disabled="{{issuing}}">
-        {{item.address}}
-      </button>
+      <picker wx:if="{{range[0].length}}" mode="multiSelector" range="{{range}}" value="{{selection}}"
+        disabled="{{issuing}}" bindcolumnchange="scrollHouse" bindchange="selectRoom" bindcancel="cancelSelection">
+        <view class="field-control between space-top">
+          <text class="{{room ? 'strong' : 'placeholder'}}">{{room ? room.address : '请选择幢、单元和室号'}}</text><text class="arrow">›</text>
+        </view>
+      </picker>
+      <text wx:else class="small muted block space-top">暂无已登记的门牌，请联系运营管理员录入。</text>
     </view>
     <view wx:if="{{room && !invite}}" class="card space-top">
       <text class="h2 block">给 {{room.address}} 发码</text>

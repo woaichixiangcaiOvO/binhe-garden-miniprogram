@@ -113,7 +113,7 @@ test('邻里动态上传中断后复用同一请求和已上传图片', async t 
       if (data.slot === 1 && failed) throw new Error('网络连接失败')
       return 'photo-' + data.slot
     }
-    assert.equal(action, 'postCreate')
+    assert.equal(action, 'postPublish')
     return 1
   })
   const post = page('pages/post/index')
@@ -131,12 +131,17 @@ test('邻里动态上传中断后复用同一请求和已上传图片', async t 
   assert.deepEqual(actions.at(-1), ['back'])
 })
 
-test('物业发码可搜索房屋、重试并复制，普通居民不能发码', async t => {
+test('物业发码滚轮按幢、单元、室联动，取消保留上次选择，重试复用请求', async t => {
   let role = 'resident'
   let failure = true
   const { callHistory, actions } = fixture(t, (action, data) => {
     if (action === 'session') return { role }
-    if (action === 'inviteHomes') return [{ id: 8, address: '体验房屋 101' }]
+    if (action === 'inviteHousePicker') return [
+      { id: 7, building: 1, unit: 1, room: '201' },
+      { id: 8, building: 3, unit: 2, room: '301' },
+      { id: 9, building: 3, unit: 2, room: '302' },
+      { id: 10, building: 3, unit: 3, room: '101' }
+    ]
     assert.equal(action, 'inviteIssue')
     assert.equal(data.homeId, 8)
     if (failure) throw new Error('网络连接失败')
@@ -149,9 +154,15 @@ test('物业发码可搜索房屋、重试并复制，普通居民不能发码',
   assert.equal(callHistory.length, 1)
   role = 'office'
   await invites.onShow()
-  invites.inputQuery(event({}, '101'))
-  await invites.search()
-  invites.selectRoom(event({ id: 8 }))
+  assert.deepEqual(invites.data.range, [['1幢', '3幢'], ['1单元'], ['201室']])
+  invites.scrollHouse({ detail: { column: 0, value: 1 } })
+  assert.deepEqual(invites.data.range, [['1幢', '3幢'], ['2单元', '3单元'], ['301室', '302室']])
+  invites.selectRoom(event({}, [1, 0, 0]))
+  invites.scrollHouse({ detail: { column: 1, value: 1 } })
+  assert.deepEqual(invites.data.range[2], ['101室'])
+  invites.cancelSelection()
+  assert.deepEqual(invites.data.range[2], ['301室', '302室'])
+  assert.deepEqual(invites.data.room, { address: '3幢2单元301室', id: 8 })
   await invites.issue()
   assert.equal(invites.data.issueError, '网络连接失败')
   failure = false
@@ -159,6 +170,7 @@ test('物业发码可搜索房屋、重试并复制，普通居民不能发码',
   const attempts = callHistory.filter(entry => entry.action === 'inviteIssue')
   assert.deepEqual(attempts[0].data, attempts[1].data)
   assert.equal(invites.data.invite.expiry, '2026-12-06 18:00')
+  assert.equal(invites.data.invite.address, '3幢2单元301室')
   invites.copy()
   assert.deepEqual(actions.at(-1), ['copy', 'FE1234567890ABCD'])
   invites.onHide()

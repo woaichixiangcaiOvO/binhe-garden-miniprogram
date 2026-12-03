@@ -22,13 +22,13 @@ async function fixture(t) {
   for (const name of migrations) await db.exec(readFileSync(path.join(directory, name), 'utf8'))
   await db.exec(readFileSync(path.join(directory, migrations.at(-1)), 'utf8'))
   await db.exec(`
-    INSERT INTO binhe.homes(address) VALUES ('体验房屋 101');
+    INSERT INTO binhe.homes(address) VALUES ('体验房屋 101'),('1幢1单元201室'),('3栋 2单元 301'),('3幢2单元302室');
     INSERT INTO binhe.accounts(openid,role,name,home_id) VALUES
       ('office','office','物业甲',NULL),('worker','worker','师傅甲',NULL),('worker2','worker','师傅乙',NULL),
       ('A','resident','居民甲',1),('B','resident','居民乙',1),('C','resident','居民丙',1);
   `)
   const allowlist = new Set(['binhe_community', 'binhe_notice_content', 'binhe_publish_notice', 'binhe_activity',
-    'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign'])
+    'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign', 'binhe_house_picker', 'binhe_post_options'])
   const mockSdk = { init() {}, getWXContext: () => identities.getStore() }
   const cloudModule = { exports: {} }
   async function gateway(address, options) {
@@ -48,6 +48,13 @@ async function fixture(t) {
       }
     }
     const key = pathname.split('/').at(-1)
+    if (pathname === '/v1/storages/object/sign/test-photos') {
+      const { paths, expiresIn } = JSON.parse(options.body)
+      assert.equal(expiresIn, 180)
+      return Response.json(paths.map(path => uploads.has(path)
+        ? { path, signedURL: '/object/sign/test-photos/' + path + '?token=test' }
+        : { path, error: 'missing' }))
+    }
     if (pathname.startsWith('/v1/storages/object/sign/')) {
       assert.ok(uploads.has(key), 'attempted to sign an object absent from storage')
       const { expiresIn } = JSON.parse(options.body)
@@ -83,6 +90,12 @@ test('物业发放邀请码，同户不同账号各自绑定，管理员可撤�
   const { db, ok, denied } = await fixture(t)
   await denied('visitor', 'session', {}, 'wrong-app')
   await denied('A', 'inviteHomes', { query: '101' })
+  await denied('A', 'inviteHousePicker')
+  assert.deepEqual(await ok('office', 'inviteHousePicker'), [
+    { id: 2, building: 1, unit: 1, room: '201' },
+    { id: 3, building: 3, unit: 2, room: '301' },
+    { id: 4, building: 3, unit: 2, room: '302' }
+  ])
   const [room] = await ok('office', 'inviteHomes', { query: '101' })
   assert.equal(room.address, '体验房屋 101')
   const input = { homeId: room.id, uses: 2, days: 3, requestId: 'home-101-test' }
@@ -205,21 +218,23 @@ test('物业通知滚轮、附件和下架保留既有通知读取', async t => 
   await denied('A', 'noticeAttachment', { id })
 })
 
-test('动态图文与评论审核、点赞、举报、下架状态和权限', async t => {
+test('动态即时发布和行内签名、物业主动下架、独立评论审核', async t => {
   const { ok, denied } = await fixture(t)
   const requestId = 'post-one'
   const key = await ok('A', 'postPhotoUpload', { requestId, slot: 0, photo })
   const payload = { body: '体验动态', requestId, photoKeys: [key] }
-  await denied('B', 'postCreate', payload)
-  const id = await ok('A', 'postCreate', payload)
-  assert.equal(await ok('A', 'postCreate', payload), id)
-  assert.equal((await ok('A', 'feed'))[0].status, 'pending')
-  assert.deepEqual(await ok('B', 'feed'), [])
-  await denied('B', 'postPhotos', { id })
-  assert.match((await ok('office', 'postPhotos', { id }))[0], /token=test/)
+  await denied('B', 'postPublish', payload)
+  await denied('office', 'postPublish', { ...payload, photoKeys: [] })
+  const id = await ok('A', 'postPublish', payload)
+  assert.equal(await ok('A', 'postPublish', payload), id)
+  assert.equal((await ok('A', 'feed'))[0].status, 'published')
+  assert.equal((await ok('B', 'feed'))[0].id, id)
+  assert.match((await ok('B', 'feed'))[0].photos[0], /token=test/)
+  assert.match((await ok('office', 'publishedPosts'))[0].photos[0], /token=test/)
+  assert.deepEqual((await ok('office', 'moderationQueue')).pending, [])
   await denied('B', 'moderate', { id, decision: 'published' })
-  await ok('office', 'moderate', { id, decision: 'published' })
-  assert.match((await ok('B', 'postPhotos', { id }))[0], /token=test/)
+  await denied('B', 'hidePost', { id, reason: '测试' })
+  await denied('B', 'publishedPosts')
   await ok('B', 'postLike', { id, liked: true })
   await ok('B', 'postLike', { id, liked: true })
   assert.equal((await ok('A', 'feed'))[0].likesCount, 1)
@@ -228,11 +243,25 @@ test('动态图文与评论审核、点赞、举报、下架状态和权限', as
   await ok('office', 'moderate', { id: reply, decision: 'published' })
   assert.equal((await ok('A', 'feed'))[0].comments[0].body, '体验评论')
   await ok('B', 'report', { id, reason: '体验举报' })
-  const report = (await ok('office', 'moderationQueue')).reports[0]
-  await ok('office', 'resolveReport', { id: report.id, decision: 'hidden' })
+  const moderation = await ok('office', 'moderationQueue')
+  assert.match(moderation.reports[0].photos[0], /token=test/)
+  await ok('office', 'hidePost', { id, reason: '测试下架' })
+  await ok('office', 'hidePost', { id, reason: '测试重试' })
   assert.deepEqual(await ok('B', 'feed'), [])
   await denied('B', 'postPhotos', { id })
+  await denied('A', 'postPhotos', { id })
   assert.equal((await ok('A', 'feed'))[0].status, 'hidden')
+  assert.equal((await ok('A', 'feed'))[0].reason, '测试下架')
+  assert.deepEqual((await ok('office', 'moderationQueue')).reports, [])
+  assert.deepEqual(await ok('office', 'publishedPosts'), [])
+  assert.equal(await ok('A', 'postPublish', payload), id)
+  assert.equal((await ok('A', 'feed'))[0].status, 'hidden')
+  const unreported = await ok('A', 'postPublish', { body: '无举报测试动态', requestId: 'post-two' })
+  await ok('office', 'hidePost', { id: unreported, reason: '物业可直接下架' })
+  assert.deepEqual(await ok('B', 'feed'), [])
+  const legacy = await ok('A', 'postCreate', { body: '旧版待审核动态', requestId: 'old-post' })
+  assert.equal((await ok('office', 'moderationQueue')).pending[0].id, legacy)
+  assert.deepEqual(await ok('B', 'feed'), [])
 })
 
 test('互助仅有一位接单人，号码按同意和当前接单状态授权', async t => {

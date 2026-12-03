@@ -1,17 +1,29 @@
+<import src="../../templates/post-photos.wxml" />
 <view class="page {{large ? 'large' : ''}}">
   <view class="segmented">
+    <button class="segment {{tab === 'published' ? 'active' : ''}}" data-tab="published" bindtap="select">已发布动态</button>
     <button class="segment {{tab === 'pending' ? 'active' : ''}}" data-tab="pending" bindtap="select">待审核</button>
     <button class="segment {{tab === 'reports' ? 'active' : ''}}" data-tab="reports" bindtap="select">待处理举报</button>
   </view>
   <view wx:if="{{loading}}" class="empty">正在加载…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <block wx:elif="{{tab === 'published'}}">
+    <view wx:if="{{!published.length}}" class="empty">暂无已发布动态</view>
+    <view wx:for="{{published}}" wx:key="id" class="card space-top">
+      <view class="between"><text class="strong grow">{{item.author}}</text><text class="small muted">{{item.time}}</text></view>
+      <text class="summary block space-top">{{item.body}}</text>
+      <template is="inlinePostPhotos" data="{{photos: item.photos, id: item.id, list: 'published'}}" />
+      <button class="btn btn-outline btn-small space-top" data-id="{{item.id}}" bindtap="hidePost" disabled="{{busy}}">下架动态</button>
+    </view>
+    <button wx:if="{{more}}" class="btn btn-outline space-top" bindtap="morePosts" loading="{{busy}}" disabled="{{busy}}">加载更多</button>
+  </block>
   <block wx:elif="{{tab === 'pending'}}">
     <view wx:if="{{!pending.length}}" class="empty">暂无待审核内容</view>
     <view wx:for="{{pending}}" wx:key="id" class="card space-top">
       <view class="between"><text class="h2 grow">{{item.title || item.label}}</text><text class="badge waiting">待审核</text></view>
       <text class="small muted block">{{item.author}}</text>
       <text class="summary block space-top">{{item.body}}</text>
-      <button wx:if="{{item.photoCount}}" class="btn btn-outline btn-small space-top" data-id="{{item.id}}" bindtap="photo">查看照片（{{item.photoCount}}）</button>
+      <template is="inlinePostPhotos" data="{{photos: item.photos, id: item.id, list: 'pending'}}" />
       <view class="between space-top">
         <button class="btn btn-main btn-small grow" data-id="{{item.id}}" bindtap="approve" disabled="{{busy}}">通过</button>
         <button class="btn btn-outline btn-small grow" data-id="{{item.id}}" bindtap="reject" disabled="{{busy}}">驳回</button>
@@ -24,7 +36,7 @@
       <text class="h2 block">{{item.title || item.label}}</text>
       <text class="summary block">{{item.body}}</text>
       <text class="small muted block space-top">举报原因 · {{item.reason}}</text>
-      <button wx:if="{{item.photoCount}}" class="btn btn-outline btn-small space-top" data-id="{{item.contentId}}" bindtap="photo">查看照片（{{item.photoCount}}）</button>
+      <template is="inlinePostPhotos" data="{{photos: item.photos, id: item.id, list: 'reports'}}" />
       <view class="between space-top">
         <button class="btn btn-outline btn-small grow" data-id="{{item.id}}" data-decision="kept" bindtap="resolve" disabled="{{busy}}">保留</button>
         <button class="btn btn-main btn-small grow" data-id="{{item.id}}" data-decision="hidden" bindtap="resolve" disabled="{{busy}}">下架</button>

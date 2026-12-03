@@ -11,10 +11,10 @@
         <template is="photoCells" data="{{photos: photos}}" />
         <template is="photoAdd" data="{{photos: photos, limit: 3, label: '添加照片', grid: true, choosing: choosing, submitting: submitting}}" />
       </view>
-      <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
+      <text class="small muted block space-top">发布后，小区居民就能看到。</text>
     </view>
     <view class="fixed publish-footer {{keyboard ? 'keyboard-open' : ''}}" style="bottom: {{keyboard}}px">
-      <button class="btn btn-main btn-pill publish-submit" bindtap="publish" hover-start-time="0" disabled="{{submitting || choosing}}" loading="{{submitting}}">提交审核</button>
+      <button class="btn btn-main btn-pill publish-submit" bindtap="publish" hover-start-time="0" disabled="{{submitting || choosing}}" loading="{{submitting}}">发布动态</button>
     </view>
   </block>
 </view>

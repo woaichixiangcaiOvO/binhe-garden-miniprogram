@@ -31,8 +31,8 @@ Page({
         const photo = await cloud.photoData([photos[slot]])
         keys.push(await cloud.call('postPhotoUpload', { requestId, slot, photo }))
       }
-      await cloud.call('postCreate', { body, requestId, photoKeys: keys })
-      ui.notice('动态已提交审核', 'success')
+      await cloud.call('postPublish', { body, requestId, photoKeys: keys })
+      ui.notice('动态已发布', 'success')
       wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/neighbors/index' }) } })
     } catch (error) {
       if (error.message === '图片尚未上传完成，请重试') keys.length = 0
