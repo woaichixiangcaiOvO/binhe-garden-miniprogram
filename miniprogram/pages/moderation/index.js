@@ -4,6 +4,7 @@ const neighbor = require('../../lib/neighborhood')
 
 Page({
   data: { large: false, tab: 'published', published: [], pending: [], reports: [], loading: true, error: '', busy: false, more: false },
+  onLoad(query) { if (query.tab === 'reports') this.setData({ tab: 'reports' }) },
   onShow() { return this.refresh() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   select(event) {

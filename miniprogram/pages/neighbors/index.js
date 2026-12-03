@@ -6,7 +6,7 @@ const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.j
 Page({
   data: {
     tab: 'feed', large: false, mine: false, role: '', loading: true, error: '',
-    banner: banners.feed, posts: [], tasks: [], pending: false, commentId: 0, comment: '', keyboard: 0
+    banner: banners.feed, posts: [], tasks: [], pending: false, morePostsAvailable: false, loadingMore: false, commentId: 0, comment: '', keyboard: 0
   },
   onShow() {
     const app = getApp()
@@ -30,16 +30,13 @@ Page({
       const { role } = await cloud.call('session')
       if (this.boardRequest !== request) return
       this.setData({ role })
-      if (role !== 'resident') return
-      const rows = await cloud.call(tab === 'feed' ? 'feed' : 'aidBoard', { mine })
+      const officeFeed = role === 'office' && tab === 'feed'
+      if (role !== 'resident' && !officeFeed) return
+      const rows = await cloud.call(officeFeed ? 'publishedPosts' : tab === 'feed' ? 'neighborhoodFeed' : 'aidBoard', { mine })
       if (this.boardRequest !== request) return
       if (tab === 'feed') {
-        const posts = rows.map(post => ({
-          ...post, time: neighbor.localTime(post.created_at), label: neighbor.reviewLabels[post.status],
-          comments: post.comments.map(reply => ({ ...reply, label: neighbor.reviewLabels[reply.status] }))
-        }))
         this.photoRetries = new Set()
-        this.setData({ posts })
+        this.setData({ posts: rows.map(neighbor.feedPost), morePostsAvailable: officeFeed && rows.length === 20 })
       } else this.setData({ tasks: rows.map(neighbor.aidSummary) })
     } catch (error) {
       if (this.boardRequest === request) this.setData({ error: error.message || '暂时无法加载，请重试' })
@@ -62,6 +59,26 @@ Page({
   },
   activities() { ui.open('activities', { view: 'groups' }) },
   join() { ui.form('join') },
+  openReports() { if (this.data.role === 'office') ui.open('moderation', { tab: 'reports' }) },
+  hidePost(event) {
+    if (this.data.role !== 'office' || this.data.pending) return
+    const { id } = event.currentTarget.dataset
+    neighbor.enterReason('下架动态', '填写给作者看的下架原因', reason =>
+      this.run('hidePost', { id, reason }, () => ui.notice('动态已下架', 'success')))
+  },
+  async morePosts() {
+    const { posts, role, loadingMore, morePostsAvailable } = this.data
+    if (role !== 'office' || loadingMore || !morePostsAvailable || !posts.length) return
+    const request = this.boardRequest
+    this.setData({ loadingMore: true })
+    try {
+      const rows = await cloud.call('publishedPosts', { beforeId: posts[posts.length - 1].id })
+      if (this.boardRequest === request) this.setData({
+        posts: [...this.data.posts, ...rows.map(neighbor.feedPost)], morePostsAvailable: rows.length === 20
+      })
+    } catch (error) { ui.notice(error.message || '暂时无法加载更多') }
+    finally { this.setData({ loadingMore: false }) }
+  },
   publish() { ui.open('post') },
   publishAid() { ui.form('task') },
   openAid(event) { ui.open('aid', { id: event.currentTarget.dataset.id }) },

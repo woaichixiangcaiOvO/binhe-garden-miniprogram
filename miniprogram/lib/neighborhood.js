@@ -16,6 +16,13 @@ function aidSummary(task) {
   }
 }
 
+function feedPost(post) {
+  return {
+    ...post, time: localTime(post.created_at), label: reviewLabels[post.status],
+    comments: (post.comments || []).map(reply => ({ ...reply, label: reviewLabels[reply.status] }))
+  }
+}
+
 function photoFailed(event) {
   const { list, id, index, url } = event.currentTarget.dataset
   const rows = this.data[list]
@@ -55,4 +62,4 @@ function enterReason(title, placeholder, callback) {
   })
 }
 
-module.exports = { reviewLabels, kinds, localTime, aidSummary, photoFailed, enterReason }
+module.exports = { reviewLabels, kinds, localTime, aidSummary, feedPost, photoFailed, enterReason }

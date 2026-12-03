@@ -28,7 +28,8 @@ async function fixture(t) {
       ('A','resident','居民甲',1),('B','resident','居民乙',1),('C','resident','居民丙',1);
   `)
   const allowlist = new Set(['binhe_community', 'binhe_notice_content', 'binhe_publish_notice', 'binhe_activity',
-    'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign', 'binhe_house_picker', 'binhe_post_options'])
+    'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign', 'binhe_house_picker', 'binhe_post_options',
+    'binhe_post_views'])
   const mockSdk = { init() {}, getWXContext: () => identities.getStore() }
   const cloudModule = { exports: {} }
   async function gateway(address, options) {
@@ -230,6 +231,7 @@ test('动态即时发布和行内签名、物业主动下架、独立评论审�
   assert.equal((await ok('A', 'feed'))[0].status, 'published')
   assert.equal((await ok('B', 'feed'))[0].id, id)
   assert.match((await ok('B', 'feed'))[0].photos[0], /token=test/)
+  assert.match((await ok('B', 'neighborhoodFeed'))[0].photos[0], /token=test/)
   assert.match((await ok('office', 'publishedPosts'))[0].photos[0], /token=test/)
   assert.deepEqual((await ok('office', 'moderationQueue')).pending, [])
   await denied('B', 'moderate', { id, decision: 'published' })
@@ -252,6 +254,15 @@ test('动态即时发布和行内签名、物业主动下架、独立评论审�
   await denied('A', 'postPhotos', { id })
   assert.equal((await ok('A', 'feed'))[0].status, 'hidden')
   assert.equal((await ok('A', 'feed'))[0].reason, '测试下架')
+  assert.deepEqual(await ok('A', 'neighborhoodFeed'), [])
+  assert.deepEqual(await ok('B', 'neighborhoodFeed'), [])
+  const { postMessages } = await ok('A', 'home')
+  assert.deepEqual(postMessages.map(({ id, reason, excerpt }) => ({ id, reason, excerpt })),
+    [{ id, reason: '测试下架', excerpt: '体验动态' }])
+  assert.ok(postMessages[0].time)
+  assert.equal(Object.hasOwn(postMessages[0], 'photos'), false)
+  assert.deepEqual((await ok('B', 'home')).postMessages, [])
+  assert.deepEqual((await ok('office', 'home')).postMessages, [])
   assert.deepEqual((await ok('office', 'moderationQueue')).reports, [])
   assert.deepEqual(await ok('office', 'publishedPosts'), [])
   assert.equal(await ok('A', 'postPublish', payload), id)
@@ -259,9 +270,16 @@ test('动态即时发布和行内签名、物业主动下架、独立评论审�
   const unreported = await ok('A', 'postPublish', { body: '无举报测试动态', requestId: 'post-two' })
   await ok('office', 'hidePost', { id: unreported, reason: '物业可直接下架' })
   assert.deepEqual(await ok('B', 'feed'), [])
+  const reported = await ok('A', 'postPublish', { body: '居民举报后下架', requestId: 'reported-post' })
+  await ok('B', 'report', { id: reported, reason: '体验举报' })
+  const [ticket] = (await ok('office', 'moderationQueue')).reports
+  await ok('office', 'resolveReport', { id: ticket.id, decision: 'hidden' })
+  assert.equal((await ok('A', 'home')).postMessages[0].id, reported)
+  assert.deepEqual(await ok('A', 'neighborhoodFeed'), [])
   const legacy = await ok('A', 'postCreate', { body: '旧版待审核动态', requestId: 'old-post' })
   assert.equal((await ok('office', 'moderationQueue')).pending[0].id, legacy)
   assert.deepEqual(await ok('B', 'feed'), [])
+  assert.equal((await ok('A', 'neighborhoodFeed'))[0].status, 'pending')
 })
 
 test('互助仅有一位接单人，号码按同意和当前接单状态授权', async t => {

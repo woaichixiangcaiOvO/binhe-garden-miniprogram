@@ -45,6 +45,8 @@ function fixture(t, handle) {
     hideKeyboard() {},
     showToast({ title }) { actions.push(['toast', title]) },
     navigateBack() { actions.push(['back']) },
+    navigateTo({ url }) { actions.push(['push', url]) },
+    showModal(options) { actions.push(['modal', options]) },
     setClipboardData({ data }) { actions.push(['copy', data]) }
   }
   return { callHistory, actions }
@@ -91,7 +93,8 @@ test('首页在加载失败后显示重试，恢复后显示云端工作与通�
   fixture(t, action => {
     assert.equal(action, 'home')
     if (failed) throw new Error('网络连接失败')
-    return { role: 'resident', latest: { title: '检修通知' }, current: { id: 1, place: '门禁', state: 'waiting', steps: [] } }
+    return { role: 'resident', latest: { title: '检修通知' }, current: { id: 1, place: '门禁', state: 'waiting', steps: [] },
+      postMessages: [{ id: 5, reason: '体验下架', excerpt: '动态测试', time: '2026-12-03T10:12:00Z' }] }
   })
   const home = page('pages/home/index')
   await home.onShow()
@@ -101,8 +104,35 @@ test('首页在加载失败后显示重试，恢复后显示云端工作与通�
   await home.retry()
   assert.equal(home.data.latest.title, '检修通知')
   assert.equal(home.data.current.label, '待受理')
+  assert.deepEqual(home.data.postMessages, [{ id: 5, reason: '体验下架', excerpt: '动态测试', time: '12-03 18:12' }])
   assert.equal(home.data.error, '')
   home.onHide()
+})
+
+test('物业在邻里动态直接下架并可打开待处理举报', async t => {
+  let visible = true
+  const { callHistory, actions } = fixture(t, (action, data) => {
+    if (action === 'session') return { role: 'office' }
+    if (action === 'publishedPosts') return visible ? [{ id: 5, created_at: '2026-12-03T10:12:00Z' }] : []
+    assert.equal(action, 'hidePost')
+    assert.deepEqual(data, { id: 5, reason: '测试下架' })
+    visible = false
+    return 5
+  })
+  const neighbors = page('pages/neighbors/index')
+  await neighbors.refresh()
+  assert.equal(neighbors.data.posts[0].id, 5)
+  neighbors.openReports()
+  assert.deepEqual(actions.at(-1), ['push', '/pages/moderation/index?tab=reports'])
+  const moderation = page('pages/moderation/index')
+  moderation.onLoad({ tab: 'reports' })
+  assert.equal(moderation.data.tab, 'reports')
+  neighbors.hidePost(event({ id: 5 }))
+  const [, modal] = actions.at(-1)
+  modal.success({ confirm: true, content: '测试下架' })
+  assert.equal(callHistory.at(-1).action, 'hidePost')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(neighbors.data.posts.length, 0)
 })
 
 test('邻里动态上传中断后复用同一请求和已上传图片', async t => {

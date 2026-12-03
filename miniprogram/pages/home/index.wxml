@@ -19,6 +19,15 @@
     </view>
   </button>
 
+  <block wx:if="{{postMessages.length}}">
+    <view class="h2 space-top space-bottom">我的消息</view>
+    <view wx:for="{{postMessages}}" wx:key="id" class="card space-bottom">
+      <view class="between gap"><text class="strong grow">你的邻里动态已下架</text><text wx:if="{{item.time}}" class="small muted">{{item.time}}</text></view>
+      <text wx:if="{{item.excerpt}}" class="small muted summary block space-top">{{item.excerpt}}</text>
+      <text class="small summary block space-top">原因 · {{item.reason || '物业已下架该动态'}}</text>
+    </view>
+  </block>
+
   <block wx:if="{{current}}">
     <view class="h2 space-top space-bottom">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
     <button class="card between current-order" bindtap="showCurrent" hover-class="community-pressed">

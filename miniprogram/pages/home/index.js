@@ -2,6 +2,7 @@ const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
 const activities = require('../../lib/activities')
 const noticeExpiry = require('../../lib/notice-expiry')
+const { localTime } = require('../../lib/neighborhood')
 const services = [
   { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png', art: '/assets/plants-aid.jpg' },
   { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png', art: '/assets/plants-notices.jpg' },
@@ -9,7 +10,7 @@ const services = [
   { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png', art: '/assets/river-footer.jpg' }
 ]
 Page({
-  data: { large: false, latest: null, current: null, activity: null, role: '', services, repairLabel: services[0].name, error: '', loading: false },
+  data: { large: false, latest: null, current: null, activity: null, postMessages: [], role: '', services, repairLabel: services[0].name, error: '', loading: false },
   onShow() {
     this.visible = true
     this.watchNoticeExpiry()
@@ -39,17 +40,18 @@ Page({
     this.homeRequest = request
     if (!preserveOnError) this.setData({ loading: true, error: '' })
     try {
-      const { latest, current, role, activity } = await cloud.call('home')
+      const { latest, current, role, activity, postMessages = [] } = await cloud.call('home')
       if (this.homeRequest !== request) return
       this.setData({
         latest: noticeExpiry.expired(latest) ? null : latest, current: current && ui.toRepair(current), role,
         activity: activity ? activities.present(activity) : null,
+        postMessages: postMessages.map(message => ({ ...message, time: message.time ? localTime(message.time) : '' })),
         repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
       })
       this.watchNoticeExpiry()
     } catch (error) {
       if (this.homeRequest === request && !preserveOnError) {
-        this.setData({ latest: null, current: null, activity: null, role: '', repairLabel: services[0].name,
+        this.setData({ latest: null, current: null, activity: null, postMessages: [], role: '', repairLabel: services[0].name,
           error: error.message || '暂时无法加载社区信息' })
         this.watchNoticeExpiry()
       }

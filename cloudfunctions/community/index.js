@@ -165,7 +165,7 @@ async function runResidentInvites(openid, action, data) {
 async function run(identity, action, data) {
   const openid = identity.OPENID
   if (['inviteHomes','inviteHousePicker','inviteIssue'].includes(action)) return runResidentInvites(openid, action, data)
-  if (['feed','postPhotos','postPhotoUpload','postCreate','postPublish','commentCreate','postLike','report','moderationQueue','moderate','resolveReport','publishedPosts','hidePost'].includes(action)) {
+  if (['feed','neighborhoodFeed','postPhotos','postPhotoUpload','postCreate','postPublish','commentCreate','postLike','report','moderationQueue','moderate','resolveReport','publishedPosts','hidePost'].includes(action)) {
     return runNeighborhood(openid, action, data)
   }
   if (['aidBoard','aidDetail','aidCreate','aidChange','aidContact'].includes(action)) return runAid(openid, action, data)
@@ -221,7 +221,13 @@ async function run(identity, action, data) {
   check(['join','profile','repair','repairs','session','home','activities','workers'].includes(action), '未知操作')
   const value = await rpc(action, openid, input, action === 'home' ? 'binhe_notice_content' : 'binhe_community')
   switch (action) {
-    case 'home': return { ...value, current: await formatOrder(value.current), activity: formatActivity(value.activity) }
+    case 'home': {
+      const [current, postMessages] = await Promise.all([
+        formatOrder(value.current),
+        value.role === 'resident' ? rpc('postInbox', openid, {}, 'binhe_post_views') : []
+      ])
+      return { ...value, current, activity: formatActivity(value.activity), postMessages }
+    }
     case 'activities': return value.map(formatActivity)
     case 'repairs': return { ...value, orders: await Promise.all(value.orders.map(order => formatOrder(order))) }
     case 'repair': return { ...value, order: await formatOrder(value.order, true) }
@@ -245,6 +251,7 @@ async function runNeighborhood(openid, action, data) {
   const call = (operation, input) => rpc(operation, openid, input, 'binhe_neighborhood')
   const posts = (operation, input) => rpc(operation, openid, input, 'binhe_post_options')
   if (action === 'feed') return attachPostPhotos(await call(action, {}), posts)
+  if (action === 'neighborhoodFeed') return attachPostPhotos(await rpc('residentFeed', openid, {}, 'binhe_post_views'), posts)
   if (action === 'publishedPosts') return attachPostPhotos(await posts(action, { beforeId: positiveId(data.beforeId) }), posts)
   if (action === 'moderationQueue') {
     const { pending, reports } = await call(action, {})
