@@ -63,8 +63,18 @@
       </view>
       <block wx:if="{{fields.noticeKind === 'maintenance'}}">
         <view class="field">
-          <text class="field-label">检修时间</text>
-          <input class="field-control" data-key="timeWindow" value="{{fields.timeWindow}}" maxlength="60" placeholder="如 12 月 5 日 10:00–11:00" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+          <text class="field-label">检修开始</text>
+          <view class="between date-pickers">
+            <picker mode="date" value="{{fields.startDate || today}}" bindchange="pickNoticeStartDate"><view class="field-control {{fields.startDate ? '' : 'placeholder'}}">{{fields.startDate || '选择日期'}}<text class="arrow">›</text></view></picker>
+            <picker mode="time" value="{{fields.startTime || '09:00'}}" data-key="startTime" bindchange="input"><view class="field-control {{fields.startTime ? '' : 'placeholder'}}">{{fields.startTime || '选择时间'}}<text class="arrow">›</text></view></picker>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">检修结束</text>
+          <view class="between date-pickers">
+            <picker mode="date" value="{{fields.endDate || today}}" start="{{fields.startDate}}" data-key="endDate" bindchange="input"><view class="field-control {{fields.endDate ? '' : 'placeholder'}}">{{fields.endDate || '选择日期'}}<text class="arrow">›</text></view></picker>
+            <picker mode="time" value="{{fields.endTime || '10:00'}}" data-key="endTime" bindchange="input"><view class="field-control {{fields.endTime ? '' : 'placeholder'}}">{{fields.endTime || '选择时间'}}<text class="arrow">›</text></view></picker>
+          </view>
         </view>
         <view class="field">
           <text class="field-label">影响范围</text>
@@ -75,6 +85,8 @@
         <text class="field-label">通知正文</text>
         <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="500" placeholder="请输入通知正文" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       </view>
+      <text class="field-label">图片附件 <text class="small muted">（选填）</text></text>
+      <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加附件', choosing: choosing, submitting: submitting}}" />
     </block>
 
     <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : '确认提交'}}</button></view>

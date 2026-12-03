@@ -35,7 +35,8 @@ Page({
       }
       const fields = {
         body: '', phone: '', name: '', code: '', place: '', customPlace: '', issue: '', customIssue: '', outcome: 'fixed',
-        title: '', capacity: '', date: '', clock: '', noticeKind: 'maintenance', timeWindow: '', impact: ''
+        title: '', capacity: '', date: '', clock: '', noticeKind: 'maintenance', impact: '',
+        startDate: '', startTime: '', endDate: '', endTime: ''
       }
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
       const groupIndex = categories.findIndex(item => item.id === this.query.category)
@@ -64,6 +65,11 @@ Page({
   },
   pickOutcome(event) { this.setData({ 'fields.outcome': event.currentTarget.dataset.value, 'fields.body': '' }) },
   pickNoticeKind(event) { this.setData({ 'fields.noticeKind': event.currentTarget.dataset.value }) },
+  pickNoticeStartDate(event) {
+    const startDate = event.detail.value
+    const { startDate: previousStart, endDate } = this.data.fields
+    this.setData({ 'fields.startDate': startDate, 'fields.endDate': endDate === previousStart || endDate < startDate ? startDate : endDate })
+  },
   keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
   ...media.photoHandlers(1),
   async save() {
@@ -81,9 +87,16 @@ Page({
     if (kind === 'result') values.id = order.id
     if (kind === 'notice') {
       if (!fields.title.trim() || !fields.body.trim()) { ui.notice('请填写通知标题和正文'); return }
-      if (fields.noticeKind === 'maintenance' && (!fields.timeWindow.trim() || !fields.impact.trim())) {
-        ui.notice('请填写检修时间和影响范围')
-        return
+      if (fields.noticeKind === 'maintenance') {
+        const { startDate, startTime, endDate, endTime } = fields
+        if (!startDate || !startTime || !endDate || !endTime || !fields.impact.trim()) {
+          ui.notice('请选择检修起止时间并填写影响范围')
+          return
+        }
+        if (endDate + endTime <= startDate + startTime) {
+          ui.notice('结束时间须晚于开始时间')
+          return
+        }
       }
       values.kind = fields.noticeKind
     }

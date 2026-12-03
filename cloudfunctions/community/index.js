@@ -50,8 +50,7 @@ async function storageRequest(url, body, type, extra = {}) {
   if (!response.ok) throw new Error('Storage operation failed: ' + response.status)
   return response
 }
-async function uploadPhoto(value, openid, request, fingerprint) {
-  if (!value) return null
+function photoObject(value, keyPrefix) {
   check(typeof value === 'string' && value.length <= 465000 && /^[A-Za-z0-9+/]+={0,2}$/.test(value), '请重新选择照片')
   const bytes = Buffer.from(value, 'base64')
   check(bytes.length <= 340 * 1024, '照片超过大小限制')
@@ -59,9 +58,28 @@ async function uploadPhoto(value, openid, request, fingerprint) {
   const png = bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))
   check(jpg || png, '请选择 JPG 或 PNG 照片')
   const extension = jpg ? 'jpg' : 'png'
-  const key = hash(`${openid}:${request}:${fingerprint}`) + '.' + extension
-  await storageRequest(`${storageUrl('')}/${key}`, bytes, jpg ? 'image/jpeg' : 'image/png', { 'x-upsert': 'true' })
-  return key
+  return { key: keyPrefix + '.' + extension, bytes, type: jpg ? 'image/jpeg' : 'image/png' }
+}
+async function uploadPhoto({ key, bytes, type }) {
+  await storageRequest(`${storageUrl('')}/${key}`, bytes, type, { 'x-upsert': 'true' })
+}
+function localDateTime(date, clock, label) {
+  const local = date + 'T' + clock
+  check(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local), `请选择${label}的日期和时间`)
+  const time = Date.parse(local + ':00+08:00')
+  check(Number.isFinite(time) && new Date(time + 8 * 3600000).toISOString().slice(0,16) === local, `请选择有效的${label}日期和时间`)
+  return time
+}
+function noticeTimeWindow(data) {
+  const { startDate, endDate, startTime, endTime } = data
+  if ([startDate, endDate, startTime, endTime].every(value => value === undefined)) {
+    return text(data.timeWindow, 60, '检修时间')
+  }
+  const start = localDateTime(startDate, startTime, '检修开始')
+  const end = localDateTime(endDate, endTime, '检修结束')
+  check(end > start, '结束时间须晚于开始时间')
+  const startLabel = `${startDate} ${startTime}`
+  return startDate === endDate ? `${startLabel}–${endTime}` : `${startLabel} – ${endDate} ${endTime}`
 }
 async function signedPhoto(key) {
   const response = await storageRequest(`${storageUrl('/sign')}/${key}`, JSON.stringify({ expiresIn: 180 }), 'application/json')
@@ -105,7 +123,9 @@ async function change(openid, action, data) {
   if (data.photo && ['create','result'].includes(action)) {
     const existing = await rpc(action, openid, { ...input, phase: 'prepare' })
     if (existing !== null) return existing
-    input.photoKey = await uploadPhoto(data.photo, openid, requestId, fingerprint)
+    const photo = photoObject(data.photo, hash(`${openid}:${requestId}:${fingerprint}`))
+    await uploadPhoto(photo)
+    input.photoKey = photo.key
   }
   return rpc(action, openid, input)
 }
@@ -123,10 +143,25 @@ async function run(identity, action, data) {
     check(/^[a-z0-9-]+$/i.test(requestId), '操作编号无效')
     const input = { kind, requestId, title: text(data.title, 50, '通知标题'), body: text(data.body, 500, '通知正文') }
     if (kind === 'maintenance') {
-      input.timeWindow = text(data.timeWindow, 60, '检修时间')
+      input.timeWindow = noticeTimeWindow(data)
       input.impact = text(data.impact, 120, '影响范围')
     }
+    if (data.photo) {
+      check(typeof data.photo === 'string' && data.photo.length <= 465000, '请重新选择附件')
+      const photo = photoObject(data.photo, 'notice-' + hash(`${openid}:${requestId}:${hash(data.photo)}`))
+      input.photoKey = photo.key
+      const existing = await rpc(action, openid, { ...input, phase: 'prepare' }, 'binhe_publish_notice')
+      if (existing !== null) return existing
+      await uploadPhoto(photo)
+    }
     return rpc(action, openid, input, 'binhe_publish_notice')
+  }
+  if (action === 'notices') return rpc(action, openid, {}, 'binhe_notice_content')
+  if (action === 'noticeAttachment') {
+    const id = positiveId(data.id)
+    check(id, '这条通知的附件已不可用')
+    const key = await rpc(action, openid, { id }, 'binhe_notice_content')
+    return signedPhoto(key)
   }
   const input = {}
   if (action === 'join') {
@@ -140,7 +175,7 @@ async function run(identity, action, data) {
   } else if (action === 'repair') {
     input.id = positiveId(data.id)
   }
-  check(['join','profile','repair','repairs','session','home','notices','activities','workers'].includes(action), '未知操作')
+  check(['join','profile','repair','repairs','session','home','activities','workers'].includes(action), '未知操作')
   const value = await rpc(action, openid, input, action === 'home' ? 'binhe_activity' : 'binhe_community')
   switch (action) {
     case 'home': return { ...value, current: await formatOrder(value.current), activity: formatActivity(value.activity) }
@@ -172,11 +207,7 @@ async function runActivity(openid, action, data) {
     check(Number.isInteger(input.capacity) && input.capacity >= 1 && input.capacity <= 100, '总名额应为 1 至 100 的整数')
     input.requestId = text(data.requestId, 80, '操作编号')
     check(/^[a-z0-9-]+$/i.test(input.requestId), '操作编号无效')
-    const local = data.date + 'T' + data.clock
-    check(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local), '请选择活动日期和时间')
-    const startsAt = Date.parse(local + ':00+08:00')
-    check(Number.isFinite(startsAt) && new Date(startsAt + 8 * 3600000).toISOString().slice(0,16) === local, '请选择有效的活动日期和时间')
-    input.startsAt = new Date(startsAt).toISOString()
+    input.startsAt = new Date(localDateTime(data.date, data.clock, '活动')).toISOString()
   }
   const result = await rpc(action, openid, input, 'binhe_activity')
   return action === 'activityBoard' ? { ...result, rows: result.rows.map(formatActivity) } : result

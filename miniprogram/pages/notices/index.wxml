@@ -9,5 +9,6 @@
     <text wx:if="{{item.time_window}}" class="small strong block">时间 · {{item.time_window}}</text>
     <text wx:if="{{item.impact}}" class="small muted block">影响范围 · {{item.impact}}</text>
     <text class="summary notice-body">{{item.body}}</text>
+    <button wx:if="{{item.has_attachment}}" class="btn btn-small btn-outline space-top" data-id="{{item.id}}" bindtap="previewAttachment" loading="{{openingAttachment === item.id}}" disabled="{{!!openingAttachment}}">查看图片附件</button>
   </view>
 </view>
