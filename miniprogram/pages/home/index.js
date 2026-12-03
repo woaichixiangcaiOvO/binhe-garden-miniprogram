@@ -24,7 +24,7 @@ const services = [
 ]
 Page({
   data: {
-    large: false, latest: null, current: null, activity: null, messages: [], messageIndex: 0, hasUnread: false,
+    large: false, latest: null, current: null, activity: null, messages: [], hasUnread: false,
     autoplayMessages: false, role: '', services, repairLabel: services[0].name, error: '', loading: false
   },
   onShow() {
@@ -38,6 +38,9 @@ Page({
     this.visible = false
     clearTimeout(this.noticeTimer)
     clearTimeout(this.messageTimer)
+    clearTimeout(this.messageSwipeTimer)
+    this.messageSwipeActive = false
+    this.pendingMessages = null
     this.setData({ autoplayMessages: false })
   },
   onUnload() { this.onHide() },
@@ -85,25 +88,42 @@ Page({
       this.watchNoticeExpiry()
     } catch (error) {
       if (this.homeRequest === request && !preserveOnError) {
-        this.setData({ latest: null, current: null, activity: null, messages: [], messageIndex: 0, hasUnread: false, role: '', repairLabel: services[0].name,
+        this.pendingMessages = null
+        this.setData({ latest: null, current: null, activity: null, messages: [], hasUnread: false, role: '', repairLabel: services[0].name,
           error: error.message || '暂时无法加载社区信息' })
         this.watchNoticeExpiry()
       }
     } finally { if (this.homeRequest === request) this.setData({ loading: false }) }
   },
   showMessages(rows) {
+    if (this.messageSwipeActive) {
+      this.pendingMessages = rows
+      return
+    }
     const messages = rows.map(message => ({
       ...message, title: messageTitles[message.kind] || '社区消息',
       time: message.time ? localTime(message.time) : '',
       unread: message.unread && !this.readMessageKeys?.has(message.key)
     }))
-    const previous = this.data.messages
-    const messageIndex = previous[0]?.key === messages[0]?.key
-      ? Math.max(0, messages.findIndex(message => message.key === previous[this.data.messageIndex]?.key))
-      : 0
-    this.setData({ messages, messageIndex, hasUnread: messages.some(message => message.unread) })
+    if (JSON.stringify(messages) === JSON.stringify(this.data.messages)) return
+    this.setData({ messages, hasUnread: messages.some(message => message.unread) })
   },
-  changeMessage(event) { this.setData({ messageIndex: event.detail.current }) },
+  pauseMessageSwipe() {
+    clearTimeout(this.messageSwipeTimer)
+    this.messageSwipeActive = true
+    if (this.data.autoplayMessages) this.setData({ autoplayMessages: false })
+  },
+  settleMessageSwipe() {
+    clearTimeout(this.messageSwipeTimer)
+    // Let the native 300 ms swipe animation finish before updating its children.
+    this.messageSwipeTimer = setTimeout(() => {
+      this.messageSwipeActive = false
+      const rows = this.pendingMessages
+      this.pendingMessages = null
+      if (rows) this.showMessages(rows)
+      if (this.visible && !this.openingMessage && !this.messageModalOpen) this.setData({ autoplayMessages: true })
+    }, 450)
+  },
   async openMessage(event) {
     const message = this.data.messages.find(item => item.key === event.currentTarget.dataset.key)
     if (!message || this.openingMessage) return
@@ -118,10 +138,17 @@ Page({
         this.setData({ messages, hasUnread: messages.some(item => item.unread) })
       }
       if (message.aidId) ui.open('aid', { id: message.aidId })
-      else wx.showModal({
-        title: message.title, content: [message.excerpt, '原因 · ' + (message.reason || '物业已下架该动态')].filter(Boolean).join('\n\n'),
-        showCancel: false, confirmText: '知道了', complete: () => this.setData({ autoplayMessages: this.visible })
-      })
+      else {
+        this.messageModalOpen = true
+        wx.showModal({
+          title: message.title, content: [message.excerpt, '原因 · ' + (message.reason || '物业已下架该动态')].filter(Boolean).join('\n\n'),
+          showCancel: false, confirmText: '知道了',
+          complete: () => {
+            this.messageModalOpen = false
+            this.setData({ autoplayMessages: this.visible && !this.messageSwipeActive })
+          }
+        })
+      }
     } catch (error) {
       ui.notice(error.message || '暂时无法打开消息，请重试')
       this.setData({ autoplayMessages: this.visible })

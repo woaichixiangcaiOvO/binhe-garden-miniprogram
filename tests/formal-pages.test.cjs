@@ -125,19 +125,45 @@ test('首页切换消息不清除红点，点开后只把当前消息标为已�
   const home = page('pages/home/index')
   await home.onShow()
   assert.equal(home.data.hasUnread, true)
-  home.changeMessage({ detail: { current: 1 } })
-  assert.equal(home.data.messageIndex, 1)
+  home.pauseMessageSwipe()
+  assert.equal(home.data.autoplayMessages, false)
+  home.settleMessageSwipe()
   assert.equal(callHistory.length, 1)
   await home.openMessage(event({ key: 'post-1' }))
   assert.equal(home.data.hasUnread, true)
   assert.equal(home.data.messages[1].unread, false)
   assert.match(actions.at(-1)[1].content, /体验下架/)
+  actions.at(-1)[1].complete()
   await home.openMessage(event({ key: 'aid-event-2' }))
   assert.equal(home.data.hasUnread, false)
   assert.deepEqual(actions.at(-1), ['push', '/pages/aid/index?id=3'])
   await home.onShow()
   assert.equal(home.data.hasUnread, false)
   home.onHide()
+})
+
+test('手动滑动时暂停自动轮播，松手后再更新消息卡片', async t => {
+  fixture(t, () => ({ role: 'resident', messages: [
+    { key: 'post-1', kind: 'postHidden', unread: true },
+    { key: 'aid-event-2', kind: 'aidAccepted', unread: true }
+  ] }))
+  const markup = fs.readFileSync(path.join(root, 'pages/home/index.wxml'), 'utf8')
+  const swiper = markup.match(/<swiper\b[^>]+>/)[0]
+  assert.doesNotMatch(swiper, /\b(?:current|bindchange)=/)
+
+  const home = page('pages/home/index')
+  t.after(() => home.onHide())
+  await home.onShow()
+  home.pauseMessageSwipe()
+  home.showMessages([{ key: 'aid-event-3', kind: 'aidCompleted', unread: true }])
+  assert.equal(home.data.messages[0].key, 'post-1')
+  assert.equal(home.data.autoplayMessages, false)
+  home.settleMessageSwipe()
+  assert.equal(home.data.messages[0].key, 'post-1')
+  await new Promise(resolve => setTimeout(resolve, 480))
+  assert.equal(home.data.messages[0].key, 'aid-event-3')
+  assert.equal(home.data.autoplayMessages, true)
+  assert.equal(home.data.hasUnread, true)
 })
 
 test('物业在邻里动态直接下架并可打开待处理举报', async t => {
