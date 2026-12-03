@@ -321,6 +321,13 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await denied('office', 'aidContact', { id })
   assert.equal((await ok('office', 'aidBoard'))[0].id, id)
   await ok('office', 'aidChange', { id, verb: 'take', requestId: 'office-take' })
+  const inbox = async who => (await ok(who, 'home', { includeMessages: true })).messages
+  const [acceptance] = await inbox('office')
+  assert.equal(acceptance.kind, 'aidAccepted')
+  assert.equal(acceptance.aidId, id)
+  assert.equal(acceptance.unread, true)
+  assert.equal((await inbox('A'))[0].kind, 'aidTaken')
+  assert.deepEqual(await inbox('B'), [])
   assert.equal((await ok('office', 'aidBoard', { mine: true }))[0].helper, true)
   assert.equal(await ok('office', 'aidContact', { id }), testPhone)
   await ok('office', 'aidChange', { id, verb: 'giveup', requestId: 'office-giveup' })
@@ -334,7 +341,6 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await denied('office', 'aidChange', { id, verb: 'confirm', requestId: 'office-confirm' })
   await ok('A', 'aidChange', { id, verb: 'confirm', requestId: 'resident-confirm' })
   await denied('office', 'aidContact', { id })
-  const inbox = async who => (await ok(who, 'home', { includeMessages: true })).messages
   const residentMessages = await inbox('A')
   assert.deepEqual(residentMessages.map(item => item.kind), [
     'aidConfirmed', 'aidNeedsConfirmation', 'aidTaken', 'aidReopened', 'aidTaken', 'aidPublished'
@@ -369,4 +375,6 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await denied('office', 'aidChange', { id: officePost, verb: 'take', requestId: 'self-take' })
   await ok('B', 'aidChange', { id: officePost, verb: 'take', requestId: 'resident-take' })
   assert.equal((await ok('B', 'aidDetail', { id: officePost })).helper, true)
+  assert.equal((await inbox('B'))[0].kind, 'aidAccepted')
+  assert.equal((await inbox('office'))[0].kind, 'aidTaken')
 })

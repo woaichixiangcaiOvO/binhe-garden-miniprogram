@@ -18,7 +18,8 @@ CREATE OR REPLACE VIEW binhe.home_message_events AS
   WHERE c.status IN ('published','rejected','hidden') AND c.reviewed_at IS NOT NULL
   UNION ALL
   SELECT 'aid-event-' || e.id, recipient.account_id,
-    CASE e.action WHEN 'take' THEN 'aidTaken' WHEN 'giveup' THEN 'aidReopened'
+    CASE e.action WHEN 'take' THEN CASE WHEN recipient.account_id=e.actor_id THEN 'aidAccepted' ELSE 'aidTaken' END
+      WHEN 'giveup' THEN 'aidReopened'
       WHEN 'helped' THEN 'aidNeedsConfirmation'
       WHEN 'confirm' THEN CASE WHEN recipient.account_id=c.owner_id THEN 'aidConfirmed' ELSE 'aidCompleted' END
       ELSE 'aidThanked' END,
@@ -28,7 +29,7 @@ CREATE OR REPLACE VIEW binhe.home_message_events AS
   JOIN binhe.neighbor_content c ON c.id=a.content_id
   CROSS JOIN LATERAL (VALUES
     (CASE WHEN e.action IN ('confirm','thank') THEN a.helper_id ELSE c.owner_id END),
-    (CASE WHEN e.action='confirm' THEN c.owner_id END)
+    (CASE e.action WHEN 'confirm' THEN c.owner_id WHEN 'take' THEN e.actor_id END)
   ) recipient(account_id)
   WHERE c.status='published' AND recipient.account_id IS NOT NULL;
 

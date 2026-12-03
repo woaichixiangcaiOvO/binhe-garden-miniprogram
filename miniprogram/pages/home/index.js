@@ -9,6 +9,7 @@ const messageTitles = {
   aidRejected: '你的求助未通过审核',
   aidHidden: '你的求助已下架',
   aidTaken: '有人接了你的求助',
+  aidAccepted: '你已接下这条求助',
   aidReopened: '你的求助已重新开放',
   aidNeedsConfirmation: '互助已帮完，等你确认',
   aidConfirmed: '你的求助已确认完成',
