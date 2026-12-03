@@ -31,7 +31,7 @@ Page({
       if (this.boardRequest !== request) return
       this.setData({ role })
       const officeFeed = role === 'office' && tab === 'feed'
-      if (role !== 'resident' && !officeFeed) return
+      if (role !== 'resident' && role !== 'office') return
       const rows = await cloud.call(officeFeed ? 'publishedPosts' : tab === 'feed' ? 'neighborhoodFeed' : 'aidBoard', { mine })
       if (this.boardRequest !== request) return
       if (tab === 'feed') {

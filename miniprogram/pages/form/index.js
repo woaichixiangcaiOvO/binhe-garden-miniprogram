@@ -26,7 +26,7 @@ Page({
       if (!titles[kind]) throw new Error('当前功能暂未开放')
       const account = await cloud.call('session')
       const requiredRole = { join: 'guest', result: 'worker', notice: 'office' }[kind] || 'resident'
-      const permitted = account.role === requiredRole
+      const permitted = account.role === requiredRole || (kind === 'task' && account.role === 'office')
       if (!permitted) throw new Error('当前账号无法执行此操作')
       let order = null
       if (kind === 'result') {

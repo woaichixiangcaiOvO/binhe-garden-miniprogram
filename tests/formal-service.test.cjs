@@ -293,6 +293,7 @@ test('互助仅有一位接单人，号码按同意和当前接单状态授权',
   const attempt = who => call(who, 'aidChange', { id, verb: 'take', requestId: 'take-' + who })
   const outcomes = await Promise.all([attempt('B'), attempt('C')])
   assert.equal(outcomes.filter(outcome => outcome.ok).length, 1)
+  assert.match(outcomes.find(outcome => !outcome.ok).message, /已被其他人接单/)
   const [winner, other] = outcomes[0].ok ? ['B', 'C'] : ['C', 'B']
   assert.equal(await ok(winner, 'aidContact', { id }), testPhone)
   await denied(other, 'aidContact', { id })
@@ -307,4 +308,42 @@ test('互助仅有一位接单人，号码按同意和当前接单状态授权',
   await denied(other, 'aidContact', { id })
   await change('A', 'thank')
   assert.equal((await ok(other, 'aidDetail', { id })).thanked, true)
+})
+
+test('物业可以参与互助，个人操作仍按发布者和接单人授权', async t => {
+  const { db, ok, denied } = await fixture(t)
+  const id = await ok('A', 'aidCreate', {
+    title: '居民求助', body: '物业协助测试', phone: testPhone, consent: true, requestId: 'resident-aid'
+  })
+  await ok('office', 'moderate', { id, decision: 'published' })
+  await denied('worker', 'aidBoard')
+  await denied('visitor', 'aidBoard')
+  await denied('office', 'aidContact', { id })
+  assert.equal((await ok('office', 'aidBoard'))[0].id, id)
+  await ok('office', 'aidChange', { id, verb: 'take', requestId: 'office-take' })
+  assert.equal((await ok('office', 'aidBoard', { mine: true }))[0].helper, true)
+  assert.equal(await ok('office', 'aidContact', { id }), testPhone)
+  await ok('office', 'aidChange', { id, verb: 'giveup', requestId: 'office-giveup' })
+  const previous = (await ok('office', 'aidBoard', { mine: true }))[0]
+  assert.equal(previous.state, 'open')
+  assert.equal(previous.helper, false)
+  assert.equal(previous.participated, true)
+  await denied('office', 'aidContact', { id })
+  await ok('office', 'aidChange', { id, verb: 'take', requestId: 'office-take-again' })
+  await ok('office', 'aidChange', { id, verb: 'helped', requestId: 'office-helped' })
+  await denied('office', 'aidChange', { id, verb: 'confirm', requestId: 'office-confirm' })
+  await ok('A', 'aidChange', { id, verb: 'confirm', requestId: 'resident-confirm' })
+  await denied('office', 'aidContact', { id })
+
+  const officePost = await ok('office', 'aidCreate', {
+    title: '物业求助', body: '物业发布测试', requestId: 'office-aid'
+  })
+  assert.equal((await ok('office', 'aidDetail', { id: officePost })).status, 'pending')
+  assert.equal(await ok('A', 'aidDetail', { id: officePost }), null)
+  assert.match(await denied('office', 'moderate', { id: officePost, decision: 'published' }), /其他物业审核/)
+  await db.query("INSERT INTO binhe.accounts(openid,role,name) VALUES ('office2','office','物业乙')")
+  await ok('office2', 'moderate', { id: officePost, decision: 'published' })
+  await denied('office', 'aidChange', { id: officePost, verb: 'take', requestId: 'self-take' })
+  await ok('B', 'aidChange', { id: officePost, verb: 'take', requestId: 'resident-take' })
+  assert.equal((await ok('B', 'aidDetail', { id: officePost })).helper, true)
 })

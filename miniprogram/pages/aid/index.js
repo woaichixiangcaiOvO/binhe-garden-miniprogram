@@ -9,6 +9,7 @@ const actions = {
   confirm: ['确认完成', '你已收到这次帮助？', '确认完成'],
   thank: ['感谢邻居', '向接单人发送一句谢谢。', '发送']
 }
+const successMessages = { take: '已接单', giveup: '已放弃，求助重新开放', helped: '已提交，等待发布者确认', confirm: '已确认完成', thank: '已发送感谢' }
 
 Page({
   data: { large: false, task: null, loading: true, error: '', pending: false },
@@ -36,7 +37,7 @@ Page({
     try {
       await cloud.call('aidChange', this.actionRequest)
       this.actionRequest = null
-      if (verb === 'thank') ui.notice('已向邻居发送感谢', 'success')
+      ui.notice(successMessages[verb], 'success')
     } catch (error) { ui.notice(error.message || '操作失败，请重试') }
     finally {
       await this.refresh()

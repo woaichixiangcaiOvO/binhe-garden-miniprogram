@@ -16,8 +16,8 @@
     <image class="hero neighbor-hero space-top" src="{{banner}}" mode="aspectFill" aria-hidden="true" />
     <view wx:if="{{loading}}" class="empty">正在加载…</view>
     <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
-    <view wx:elif="{{role !== 'resident' && !(role === 'office' && tab === 'feed')}}" class="empty">
-      <text class="block">邻里动态和互助向小区居民开放</text>
+    <view wx:elif="{{role !== 'resident' && role !== 'office'}}" class="empty">
+      <text class="block">登记成为居民后可参与邻里动态和互助</text>
       <button wx:if="{{role === 'guest'}}" class="btn btn-outline space-top" bindtap="join">登记成为居民</button>
     </view>
     <view wx:elif="{{tab === 'feed'}}" class="feed">
@@ -56,6 +56,7 @@
       <view wx:for="{{tasks}}" wx:key="id" class="card aid-card">
         <view class="between"><view class="grow"><text class="strong block">{{item.author}}</text><text class="small muted block">{{item.time}}</text></view><text class="badge {{item.status === 'published' ? item.state : 'waiting'}}">{{item.label}}</text></view>
         <text class="h2 block aid-title">{{item.title}}</text>
+        <text wx:if="{{item.participation}}" class="small muted block">{{item.participation}}</text>
         <text class="small summary muted block">{{item.body}}</text>
         <button class="btn btn-outline btn-small btn-pill space-top" data-id="{{item.id}}" bindtap="openAid">{{item.own && item.state === 'review' ? '查看并确认' : '查看详情'}}</button>
       </view>

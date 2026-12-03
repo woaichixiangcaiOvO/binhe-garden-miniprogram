@@ -7,10 +7,11 @@
     <view class="section aid-details">
       <view class="row gap line detail-row">
         <image class="parcel" src="/assets/parcel.jpg" mode="aspectFill" aria-hidden="true" />
-        <view class="grow"><text class="h2 block">{{task.title}}</text><text class="small muted block">{{task.author}} · {{task.time}}</text></view>
+        <view class="grow"><text class="h2 block">{{task.title}}</text><text class="small muted block">{{task.author}} · {{task.time}}</text><text wx:if="{{task.participation}}" class="small muted block">{{task.participation}}</text></view>
         <text class="badge {{task.status === 'published' ? task.state : 'waiting'}}">{{task.label}}</text>
       </view>
       <view class="line detail-row"><text class="summary block">{{task.body}}</text><text wx:if="{{task.reason}}" class="small muted block space-top">{{task.reason}}</text></view>
+      <text wx:if="{{task.nextStep}}" class="small muted block space-top">{{task.nextStep}}</text>
       <block wx:if="{{task.status === 'published'}}">
         <view wx:if="{{task.state === 'done'}}" class="finished">
           <image class="completion" src="/assets/aid-complete.gif" mode="aspectFit" aria-label="完成对勾" />
@@ -27,7 +28,7 @@
           </view>
           <button wx:if="{{task.state === 'review' && task.own}}" class="btn btn-main space-top" data-verb="confirm" bindtap="action" disabled="{{pending}}">确认完成</button>
         </block>
-        <button wx:if="{{!task.own}}" class="btn btn-small btn-outline space-top" bindtap="report">举报</button>
+        <button wx:if="{{task.canReport}}" class="btn btn-small btn-outline space-top" bindtap="report">举报</button>
       </block>
     </view>
   </block>
