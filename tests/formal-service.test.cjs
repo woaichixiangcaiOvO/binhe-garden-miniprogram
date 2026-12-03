@@ -29,7 +29,7 @@ async function fixture(t) {
   `)
   const allowlist = new Set(['binhe_community', 'binhe_notice_content', 'binhe_publish_notice', 'binhe_activity',
     'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign', 'binhe_house_picker', 'binhe_post_options',
-    'binhe_post_views'])
+    'binhe_post_views', 'binhe_home_messages'])
   const mockSdk = { init() {}, getWXContext: () => identities.getStore() }
   const cloudModule = { exports: {} }
   async function gateway(address, options) {
@@ -334,6 +334,29 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await denied('office', 'aidChange', { id, verb: 'confirm', requestId: 'office-confirm' })
   await ok('A', 'aidChange', { id, verb: 'confirm', requestId: 'resident-confirm' })
   await denied('office', 'aidContact', { id })
+  const inbox = async who => (await ok(who, 'home', { includeMessages: true })).messages
+  const residentMessages = await inbox('A')
+  assert.deepEqual(residentMessages.map(item => item.kind), [
+    'aidConfirmed', 'aidNeedsConfirmation', 'aidTaken', 'aidReopened', 'aidTaken', 'aidPublished'
+  ])
+  const [completion] = await inbox('office')
+  assert.equal(completion.kind, 'aidCompleted')
+  assert.equal(completion.aidId, id)
+  assert.equal(completion.unread, true)
+  assert.equal(JSON.stringify(residentMessages).includes(testPhone), false)
+  assert.deepEqual(await inbox('B'), [])
+  await denied('B', 'readHomeMessage', { key: completion.key })
+  await ok('office', 'readHomeMessage', { key: completion.key })
+  await ok('office', 'readHomeMessage', { key: completion.key })
+  assert.equal((await inbox('office'))[0].unread, false)
+  assert.equal((await inbox('A'))[0].unread, true)
+  const postId = await ok('A', 'postPublish', { body: '首页下架提醒', requestId: 'inbox-post' })
+  await ok('office', 'hidePost', { id: postId, reason: '测试下架原因' })
+  const [removed] = await inbox('A')
+  assert.equal(removed.kind, 'postHidden')
+  assert.equal(removed.reason, '测试下架原因')
+  assert.equal(removed.unread, true)
+  assert.equal((await inbox('office')).some(item => item.kind === 'postHidden'), false)
 
   const officePost = await ok('office', 'aidCreate', {
     title: '物业求助', body: '物业发布测试', requestId: 'office-aid'

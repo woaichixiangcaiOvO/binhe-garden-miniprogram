@@ -32,3 +32,13 @@
 .recent-activity { display:flex; width:100%; align-items:center; text-align:left; gap:16rpx; background:#fffdf7; border-radius:22rpx; overflow:hidden; font-size:inherit; padding-right:18rpx; }
 .recent-activity image { flex:none; width:170rpx; height:116rpx; }
 .activity-entry-copy { flex:1; min-width:0; padding:12rpx 0; }
+.message-swiper { height: 166rpx; }
+.message-swiper.multiple { height: 205rpx; }
+.large .message-swiper { height: 202rpx; }
+.large .message-swiper.multiple { height: 241rpx; }
+.message-card { display: block; width: 100%; height: 166rpx; font-size: inherit; text-align: left; }
+.large .message-card { height: 202rpx; }
+.message-heading { min-width: 0; }
+.message-dot { width: 14rpx; height: 14rpx; flex: none; background: #b63732; border-radius: 50%; }
+.message-time { flex: none; }
+.message-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 5rpx; }

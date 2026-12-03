@@ -164,6 +164,11 @@ async function runResidentInvites(openid, action, data) {
 
 async function run(identity, action, data) {
   const openid = identity.OPENID
+  if (action === 'homeMessages') return rpc('list', openid, {}, 'binhe_home_messages')
+  if (action === 'readHomeMessage') {
+    const key = text(data.key, 80, '消息编号')
+    return rpc('read', openid, { key }, 'binhe_home_messages')
+  }
   if (['inviteHomes','inviteHousePicker','inviteIssue'].includes(action)) return runResidentInvites(openid, action, data)
   if (['feed','neighborhoodFeed','postPhotos','postPhotoUpload','postCreate','postPublish','commentCreate','postLike','report','moderationQueue','moderate','resolveReport','publishedPosts','hidePost'].includes(action)) {
     return runNeighborhood(openid, action, data)
@@ -222,11 +227,13 @@ async function run(identity, action, data) {
   const value = await rpc(action, openid, input, action === 'home' ? 'binhe_notice_content' : 'binhe_community')
   switch (action) {
     case 'home': {
-      const [current, postMessages] = await Promise.all([
+      const includeMessages = data.includeMessages === true
+      const [current, messages] = await Promise.all([
         formatOrder(value.current),
-        value.role === 'resident' ? rpc('postInbox', openid, {}, 'binhe_post_views') : []
+        includeMessages ? rpc('list', openid, {}, 'binhe_home_messages')
+          : value.role === 'resident' ? rpc('postInbox', openid, {}, 'binhe_post_views') : []
       ])
-      return { ...value, current, activity: formatActivity(value.activity), postMessages }
+      return { ...value, current, activity: formatActivity(value.activity), [includeMessages ? 'messages' : 'postMessages']: messages }
     }
     case 'activities': return value.map(formatActivity)
     case 'repairs': return { ...value, orders: await Promise.all(value.orders.map(order => formatOrder(order))) }

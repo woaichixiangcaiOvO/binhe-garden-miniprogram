@@ -3,6 +3,18 @@ const cloud = require('../../lib/formal')
 const activities = require('../../lib/activities')
 const noticeExpiry = require('../../lib/notice-expiry')
 const { localTime } = require('../../lib/neighborhood')
+const messageTitles = {
+  postHidden: '你的邻里动态已下架',
+  aidPublished: '你的求助已发布',
+  aidRejected: '你的求助未通过审核',
+  aidHidden: '你的求助已下架',
+  aidTaken: '有人接了你的求助',
+  aidReopened: '你的求助已重新开放',
+  aidNeedsConfirmation: '互助已帮完，等你确认',
+  aidConfirmed: '你的求助已确认完成',
+  aidCompleted: '发布者已确认，互助完成',
+  aidThanked: '发布者向你说了谢谢'
+}
 const services = [
   { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png', art: '/assets/plants-aid.jpg' },
   { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png', art: '/assets/plants-notices.jpg' },
@@ -10,18 +22,39 @@ const services = [
   { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png', art: '/assets/river-footer.jpg' }
 ]
 Page({
-  data: { large: false, latest: null, current: null, activity: null, postMessages: [], role: '', services, repairLabel: services[0].name, error: '', loading: false },
+  data: {
+    large: false, latest: null, current: null, activity: null, messages: [], messageIndex: 0, hasUnread: false,
+    autoplayMessages: false, role: '', services, repairLabel: services[0].name, error: '', loading: false
+  },
   onShow() {
     this.visible = true
     this.watchNoticeExpiry()
-    this.setData({ large: cloud.large() })
+    this.watchMessages()
+    this.setData({ large: cloud.large(), autoplayMessages: true })
     return this.refresh()
   },
   onHide() {
     this.visible = false
     clearTimeout(this.noticeTimer)
+    clearTimeout(this.messageTimer)
+    this.setData({ autoplayMessages: false })
   },
   onUnload() { this.onHide() },
+  watchMessages() {
+    clearTimeout(this.messageTimer)
+    if (!this.visible) return
+    this.messageTimer = setTimeout(async () => {
+      const request = this.homeRequest
+      try {
+        if (['resident', 'office'].includes(this.data.role) && !this.data.loading) {
+          const messages = await cloud.call('homeMessages')
+          if (this.visible && request === this.homeRequest) this.showMessages(messages)
+        }
+      } catch (_) {
+        // Keep the current messages until the next successful refresh.
+      } finally { this.watchMessages() }
+    }, 30000)
+  },
   watchNoticeExpiry() {
     clearTimeout(this.noticeTimer)
     const { latest } = this.data
@@ -40,22 +73,58 @@ Page({
     this.homeRequest = request
     if (!preserveOnError) this.setData({ loading: true, error: '' })
     try {
-      const { latest, current, role, activity, postMessages = [] } = await cloud.call('home')
+      const { latest, current, role, activity, messages = [] } = await cloud.call('home', { includeMessages: true })
       if (this.homeRequest !== request) return
       this.setData({
         latest: noticeExpiry.expired(latest) ? null : latest, current: current && ui.toRepair(current), role,
         activity: activity ? activities.present(activity) : null,
-        postMessages: postMessages.map(message => ({ ...message, time: message.time ? localTime(message.time) : '' })),
         repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
       })
+      this.showMessages(messages)
       this.watchNoticeExpiry()
     } catch (error) {
       if (this.homeRequest === request && !preserveOnError) {
-        this.setData({ latest: null, current: null, activity: null, postMessages: [], role: '', repairLabel: services[0].name,
+        this.setData({ latest: null, current: null, activity: null, messages: [], messageIndex: 0, hasUnread: false, role: '', repairLabel: services[0].name,
           error: error.message || '暂时无法加载社区信息' })
         this.watchNoticeExpiry()
       }
     } finally { if (this.homeRequest === request) this.setData({ loading: false }) }
+  },
+  showMessages(rows) {
+    const messages = rows.map(message => ({
+      ...message, title: messageTitles[message.kind] || '社区消息',
+      time: message.time ? localTime(message.time) : '',
+      unread: message.unread && !this.readMessageKeys?.has(message.key)
+    }))
+    const previous = this.data.messages
+    const messageIndex = previous[0]?.key === messages[0]?.key
+      ? Math.max(0, messages.findIndex(message => message.key === previous[this.data.messageIndex]?.key))
+      : 0
+    this.setData({ messages, messageIndex, hasUnread: messages.some(message => message.unread) })
+  },
+  changeMessage(event) { this.setData({ messageIndex: event.detail.current }) },
+  async openMessage(event) {
+    const message = this.data.messages.find(item => item.key === event.currentTarget.dataset.key)
+    if (!message || this.openingMessage) return
+    this.openingMessage = true
+    this.setData({ autoplayMessages: false })
+    try {
+      if (message.unread) {
+        await cloud.call('readHomeMessage', { key: message.key })
+        if (!this.readMessageKeys) this.readMessageKeys = new Set()
+        this.readMessageKeys.add(message.key)
+        const messages = this.data.messages.map(item => item.key === message.key ? { ...item, unread: false } : item)
+        this.setData({ messages, hasUnread: messages.some(item => item.unread) })
+      }
+      if (message.aidId) ui.open('aid', { id: message.aidId })
+      else wx.showModal({
+        title: message.title, content: [message.excerpt, '原因 · ' + (message.reason || '物业已下架该动态')].filter(Boolean).join('\n\n'),
+        showCancel: false, confirmText: '知道了', complete: () => this.setData({ autoplayMessages: this.visible })
+      })
+    } catch (error) {
+      ui.notice(error.message || '暂时无法打开消息，请重试')
+      this.setData({ autoplayMessages: this.visible })
+    } finally { this.openingMessage = false }
   },
   navigate(event) {
     const page = event.currentTarget.dataset.page
