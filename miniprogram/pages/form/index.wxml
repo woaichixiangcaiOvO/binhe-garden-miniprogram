@@ -2,6 +2,11 @@
 <view class="page pad-bottom {{large ? 'large' : ''}} ui-form">
   <view wx:if="{{loading}}" class="empty">正在加载…</view>
   <view wx:elif="{{!valid}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="load">重新加载</button></view>
+  <view wx:elif="{{retrySubmission}}" class="card space-top">
+    <text class="h2 block">暂时无法确认提交结果</text>
+    <text class="summary block space-top">已保留本次填写的内容和照片。网络恢复后，重试上一次提交。</text>
+    <button class="btn btn-main space-top" bindtap="retryPending" loading="{{submitting}}" disabled="{{submitting}}">重试上一次提交</button>
+  </view>
   <block wx:else>
     <block wx:if="{{kind === 'join' || kind === 'profile'}}">
       <view class="member-banner">

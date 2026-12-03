@@ -1,7 +1,7 @@
 const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
 Page({
-  data: { large: false, order: null, role: '', author: '', canAssign: false, canStart: false, canResult: false, canConfirm: false, saving: false, loading: true, error: '' },
+  data: { large: false, order: null, role: '', author: '', canAssign: false, canStart: false, canResult: false, canConfirm: false, saving: false, loading: true, error: '', retryAction: false },
   onLoad(query) { this.id = Number(query.id) },
   onShow() { this.refresh() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
@@ -23,17 +23,27 @@ Page({
   },
   async update(action, workerId) {
     if (this.data.saving) return
-    this.setData({ saving: true })
     const key = action + ':' + (workerId || '')
-    if (this.pending?.key !== key) this.pending = { key, id: cloud.requestId() }
+    if (this.data.retryAction && this.pending?.key !== key) return
+    this.setData({ saving: true })
+    if (this.pending?.key !== key) this.pending = { key, id: cloud.requestId(), action, workerId }
     try {
       await cloud.call(action, { id: this.id, workerId, requestId: this.pending.id })
       this.pending = null
+      this.setData({ retryAction: false })
       await this.refresh()
       if (action === 'confirm') ui.notice('已确认完成', 'success')
       if (action === 'reopen') ui.notice('已退回物业')
-    } catch (error) { ui.notice(error.message) }
+    } catch (error) {
+      const retryAction = error.code === 'RESPONSE_UNCONFIRMED'
+      this.setData({ retryAction })
+      if (!retryAction) ui.notice(error.message)
+    }
     finally { this.setData({ saving: false }) }
+  },
+  retryPending() {
+    if (!this.data.retryAction || !this.pending) return
+    return this.update(this.pending.action, this.pending.workerId)
   },
   async assign() {
     if (this.data.saving || this.selecting) return

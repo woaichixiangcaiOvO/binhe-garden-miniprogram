@@ -1,5 +1,10 @@
 <import src="../../templates/repair.wxml" />
 <view class="page {{large ? 'large' : ''}} {{canConfirm ? 'pad-double' : (canStart || canResult) ? 'pad-bottom' : ''}}">
+  <view wx:if="{{retryAction}}" class="card space-bottom">
+    <text class="h2 block">暂时无法确认操作结果</text>
+    <text class="summary block space-top">网络恢复后，可重试刚才的操作。工单只记录一次有效操作。</text>
+    <button class="btn btn-main space-top" bindtap="retryPending" loading="{{saving}}" disabled="{{saving}}">重试上一次操作</button>
+  </view>
   <view wx:if="{{!order && loading}}" class="empty">正在加载工单…</view>
   <view wx:elif="{{!order}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <block wx:else>
@@ -15,11 +20,11 @@
       <view wx:if="{{order.photos.length}}" class="photo-grid">
         <view wx:for="{{order.photos}}" wx:key="*this" class="photo-cell"><image src="{{item}}" mode="aspectFill" data-photos="{{order.photos}}" data-src="{{item}}" bindtap="previewPhotos" aria-label="查看报修照片" /></view>
       </view>
-      <button wx:if="{{canAssign}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
+      <button wx:if="{{canAssign && !retryAction}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
       <block wx:if="{{role === 'resident'}}"><view class="line space-top"></view><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></block>
     </view>
     <view wx:if="{{role === 'worker' || (role === 'office' && order.steps.length > 1)}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: role === 'office'}}" /></view>
-    <view wx:if="{{canStart || canResult || canConfirm}}" class="fixed">
+    <view wx:if="{{!retryAction && (canStart || canResult || canConfirm)}}" class="fixed">
       <button wx:if="{{canStart}}" class="btn btn-main" bindtap="start" disabled="{{saving}}">开始维修</button>
       <button wx:elif="{{canResult}}" class="btn btn-main" bindtap="result">填写维修结果</button>
       <block wx:else><button class="btn btn-main" bindtap="confirmRepair" disabled="{{saving}}">确认完成</button><button class="btn btn-outline" bindtap="reopen" disabled="{{saving}}">仍有问题</button></block>

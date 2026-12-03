@@ -46,6 +46,7 @@ function fixture(t, handle) {
     showToast({ title }) { actions.push(['toast', title]) },
     navigateBack() { actions.push(['back']) },
     navigateTo({ url }) { actions.push(['push', url]) },
+    redirectTo({ url }) { actions.push(['redirect', url]) },
     showModal(options) { actions.push(['modal', options]) },
     setClipboardData({ data }) { actions.push(['copy', data]) }
   }
@@ -53,6 +54,55 @@ function fixture(t, handle) {
 }
 
 const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
+
+test('报修或带图回填在收不到响应后用原请求恢复', async t => {
+  const attempts = { create: 0, result: 0 }
+  const { callHistory, actions } = fixture(t, action => {
+    if (++attempts[action] === 1) throw new Error('network connection lost')
+    return 23
+  })
+  for (const [kind, action, fields, destination] of [
+    ['repair', 'create', { place: '公共楼道', customPlace: '一楼入口', issue: '公共照明不亮' }, ['redirect', '/pages/repair-detail/index?id=23']],
+    ['result', 'result', { outcome: 'fixed', body: '已更换灯泡' }, ['back']]
+  ]) {
+    const form = page('pages/form/index')
+    form.setData({ kind, fields, order: { id: 23 }, photos: ['photo.jpg'], valid: true, loading: false })
+    await form.save()
+    assert.equal(form.data.retrySubmission, true)
+    assert.equal(form.data.submitting, false)
+    await form.save()
+    assert.equal(attempts[action], 1)
+    await Promise.all([form.retryPending(), form.retryPending()])
+    const submissions = callHistory.filter(request => request.action === action)
+    assert.equal(submissions.length, 2)
+    assert.equal(submissions[0].data.photo, '/9j/AA==')
+    assert.deepEqual(submissions[0].data, submissions[1].data)
+    assert.equal(form.data.retrySubmission, false)
+    assert.deepEqual(actions.at(-1), destination)
+  }
+})
+
+test('派单响应丢失后重复原操作，避免换人和重复派单', async t => {
+  let attempts = 0
+  const { callHistory } = fixture(t, action => {
+    if (action === 'repair') return { role: 'office', order: { id: 23, state: 'assigned', place: '公共楼道', steps: [] } }
+    assert.equal(action, 'assign')
+    if (++attempts === 1) throw new Error('request timeout')
+    return 23
+  })
+  const detail = page('pages/repair-detail/index')
+  detail.onLoad({ id: 23 })
+  await detail.update('assign', 7)
+  assert.equal(detail.data.retryAction, true)
+  await detail.update('assign', 8)
+  await Promise.all([detail.retryPending(), detail.retryPending()])
+  const requests = callHistory.filter(entry => entry.action === 'assign')
+  assert.equal(requests.length, 2)
+  assert.deepEqual(requests[0].data, requests[1].data)
+  assert.equal(requests[1].data.workerId, 7)
+  assert.equal(detail.data.retryAction, false)
+  assert.equal(detail.data.order.state, 'assigned')
+})
 
 test('所有正式版路由、模板事件和本地素材存在', () => {
   for (const item of manifest.tabBar.list) {

@@ -162,14 +162,17 @@ test('跨角色工单、照片与两条退回路由保留同一条工单', async
   const change = (who, action, key, data = {}) => ok(who, action, { id, requestId: key, ...data })
   for (const round of [1, 2, 3]) {
     await change('office', 'assign', 'assign-' + round, { workerId })
+    await change('office', 'assign', 'assign-' + round, { workerId })
     assert.match((await ok('worker', 'repair', { id })).order.photos[0], /token=test/)
     await change('worker', 'start', 'start-' + round)
-    await change('worker', 'result', 'result-' + round, {
-      outcome: round === 1 ? 'unfixed' : 'fixed', body: '维修记录 ' + round, photo
-    })
+    await change('worker', 'start', 'start-' + round)
+    const result = { outcome: round === 1 ? 'unfixed' : 'fixed', body: '维修记录 ' + round, photo }
+    await change('worker', 'result', 'result-' + round, result)
+    await change('worker', 'result', 'result-' + round, result)
     if (round === 2) await change('A', 'reopen', 'reopen')
     if (round < 3) assert.equal((await ok('office', 'repair', { id })).order.state, 'waiting')
   }
+  await change('A', 'confirm', 'confirm')
   await change('A', 'confirm', 'confirm')
   const { order } = await ok('A', 'repair', { id })
   assert.equal(order.state, 'closed')

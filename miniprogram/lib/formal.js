@@ -25,11 +25,18 @@ async function call(action, data = {}) {
     if (data.photo && /data exceed(?:s|ed)? max(?:imum)? size/i.test(error.errMsg || error.message || '')) {
       throw new Error('照片超过微信上传限制，请换一张较小的照片，或移除照片后提交')
     }
-    throw new Error(error.message || '社区服务连接失败，请检查网络后重试')
+    throw unconfirmedResponse(error.message)
   }
-  const { result } = response
-  if (!result || !result.ok) throw new Error(result?.message || '社区服务暂不可用，请重试')
+  const result = response?.result
+  if (!result) throw unconfirmedResponse()
+  if (!result.ok) throw new Error(result.message || '社区服务暂不可用，请重试')
   return result.value
+}
+
+function unconfirmedResponse(message) {
+  const error = new Error(message || '暂未收到社区服务的响应，请检查网络后重试')
+  error.code = 'RESPONSE_UNCONFIRMED'
+  return error
 }
 
 function large() { return wx.getStorageSync(largeKey) === true }

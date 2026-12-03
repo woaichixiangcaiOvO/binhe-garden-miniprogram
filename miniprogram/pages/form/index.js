@@ -11,7 +11,7 @@ const groupNames = categories.map(item => item.name)
 Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
-    order: null, group: null, groupIndex: 0, today: '', address: '', valid: false, loading: true, error: '',
+    order: null, group: null, groupIndex: 0, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false,
     publicPlaces, issues, eventPlaces, groupNames, placeIndex: 0, issueIndex: 0
   },
   onLoad(query) {
@@ -85,7 +85,7 @@ Page({
   shareTaskPhone(event) { this.setData({ 'fields.phoneConsent': event.detail.value }) },
   ...media.photoHandlers(1),
   async save() {
-    if (this.data.submitting || this.data.choosing || !this.data.valid) return
+    if (this.data.submitting || this.data.choosing || !this.data.valid || this.data.retrySubmission) return
     const { kind, order, fields, photos } = this.data
     const values = { ...fields }
     if (kind === 'repair') {
@@ -145,26 +145,40 @@ Page({
     try {
       const content = JSON.stringify([values, photos])
       if (this.pending?.content !== content) {
-        this.pending = { content, id: cloud.requestId(), photo: await cloud.photoData(photos) }
+        const photo = await cloud.photoData(photos)
+        this.pending = { content, payload: { ...values, photo, requestId: cloud.requestId() } }
       }
-      const action = { repair: 'create', event: 'activityCreate', notice: 'noticePublish', task: 'aidCreate' }[kind] || kind
-      const id = await cloud.call(action,
-        { ...values, photo: this.pending.photo, requestId: this.pending.id })
-      wx.hideKeyboard()
-      const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布', task: '求助已提交审核' }[kind] || '已提交'
-      ui.notice(success, 'success')
-      const fail = () => wx.switchTab({ url: '/pages/home/index' })
-      if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })
-      else if (kind === 'notice') wx.redirectTo({ url: '/pages/notices/index', fail })
-      else if (kind === 'task') wx.redirectTo({ url: '/pages/aid/index?id=' + id, fail })
-      else if (kind === 'result' && fields.outcome === 'unfixed') {
-        const pages = getCurrentPages()
-        if (pages[pages.length - 3]?.route === 'pages/repairs/index') wx.navigateBack({ delta: 2, fail })
-        else wx.switchTab({ url: '/pages/home/index' })
-      } else wx.navigateBack({ fail })
-    } catch (error) {
-      this.setData({ submitting: false })
-      ui.notice(error.message || '提交失败，请重试')
-    }
+      await this.submitPending(kind)
+    } catch (error) { this.failedSubmission(kind, error) }
+  },
+  async retryPending() {
+    if (this.data.submitting || !this.data.retrySubmission || !this.pending) return
+    const { kind } = this.data
+    this.setData({ submitting: true })
+    try { await this.submitPending(kind) }
+    catch (error) { this.failedSubmission(kind, error) }
+  },
+  async submitPending(kind) {
+    const action = { repair: 'create', event: 'activityCreate', notice: 'noticePublish', task: 'aidCreate' }[kind] || kind
+    const payload = this.pending.payload
+    const id = await cloud.call(action, payload)
+    this.setData({ retrySubmission: false })
+    wx.hideKeyboard()
+    const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布', task: '求助已提交审核' }[kind] || '已提交'
+    ui.notice(success, 'success')
+    const fail = () => wx.switchTab({ url: '/pages/home/index' })
+    if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })
+    else if (kind === 'notice') wx.redirectTo({ url: '/pages/notices/index', fail })
+    else if (kind === 'task') wx.redirectTo({ url: '/pages/aid/index?id=' + id, fail })
+    else if (kind === 'result' && payload.outcome === 'unfixed') {
+      const pages = getCurrentPages()
+      if (pages[pages.length - 3]?.route === 'pages/repairs/index') wx.navigateBack({ delta: 2, fail })
+      else wx.switchTab({ url: '/pages/home/index' })
+    } else wx.navigateBack({ fail })
+  },
+  failedSubmission(kind, error) {
+    const retrySubmission = Boolean(this.pending) && ['repair', 'result'].includes(kind) && error.code === 'RESPONSE_UNCONFIRMED'
+    this.setData({ submitting: false, retrySubmission })
+    if (!retrySubmission) ui.notice(error.message || '提交失败，请重试')
   }
 })
