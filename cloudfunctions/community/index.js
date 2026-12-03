@@ -132,6 +132,10 @@ async function change(openid, action, data) {
 
 async function run(identity, action, data) {
   const openid = identity.OPENID
+  if (['feed','postPhotos','postPhotoUpload','postCreate','commentCreate','postLike','report','moderationQueue','moderate','resolveReport'].includes(action)) {
+    return runNeighborhood(openid, action, data)
+  }
+  if (['aidBoard','aidDetail','aidCreate','aidChange','aidContact'].includes(action)) return runAid(openid, action, data)
   if (['create','assign','start','result','confirm','reopen'].includes(action)) return change(openid, action, data)
   if (['activityBoard','groupMembership','activityRsvp','activityCreate'].includes(action)) {
     return runActivity(openid, action, data)
@@ -190,6 +194,77 @@ async function run(identity, action, data) {
     case 'repair': return { ...value, order: await formatOrder(value.order, true) }
     default: return value
   }
+}
+
+function neighborhoodId(value) {
+  const id = positiveId(value)
+  check(id, '此内容已不可用')
+  return id
+}
+
+function neighborhoodRequest(value) {
+  const requestId = text(value, 80, '操作编号')
+  check(/^[a-z0-9-]+$/i.test(requestId), '操作编号无效')
+  return requestId
+}
+
+async function runNeighborhood(openid, action, data) {
+  const call = (operation, input) => rpc(operation, openid, input, 'binhe_neighborhood')
+  if (action === 'feed' || action === 'moderationQueue') return call(action, {})
+  if (action === 'postPhotos') {
+    const keys = await call(action, { id: neighborhoodId(data.id) })
+    return Promise.all(keys.map(key => signedPhoto(key)))
+  }
+  if (action === 'postPhotoUpload') {
+    const requestId = neighborhoodRequest(data.requestId)
+    check(typeof data.photo === 'string' && data.photo.length <= 465000, '请重新选择照片')
+    const slot = data.slot
+    check(Number.isInteger(slot) && slot >= 0 && slot < 3, '最多选择三张图片')
+    const photo = photoObject(data.photo, 'post-' + hash(JSON.stringify([openid,requestId,slot,hash(data.photo)])))
+    await call('photoPermit', { requestId })
+    await uploadPhoto(photo)
+    await call('photoRegister', { requestId, photoKey: photo.key })
+    return photo.key
+  }
+  if (action === 'postCreate' || action === 'commentCreate') {
+    const post = action === 'postCreate'
+    const input = { body: text(data.body, post ? 300 : 160, post ? '动态正文' : '评论'), requestId: neighborhoodRequest(data.requestId) }
+    if (post) {
+      const keys = data.photoKeys ?? []
+      check(Array.isArray(keys) && keys.length <= 3 && keys.every(key => typeof key === 'string' && /^post-[a-f0-9]{64}\.(jpg|png)$/.test(key)), '请重新选择照片')
+      input.photoKeys = keys
+    } else input.id = neighborhoodId(data.id)
+    return call(action, { ...input, fingerprint: hash(JSON.stringify(input)) })
+  }
+  const id = neighborhoodId(data.id)
+  if (action === 'postLike') {
+    check(typeof data.liked === 'boolean', '点赞请求无效')
+    return call(action, { id, liked: data.liked })
+  }
+  if (action === 'report') return call(action, { id, reason: text(data.reason, 160, '举报原因') })
+  if (action === 'moderate') {
+    const { decision } = data
+    check(['published','rejected'].includes(decision), '请选择审核结果')
+    return call(action, { id, decision, reason: decision === 'rejected' ? text(data.reason,160,'驳回原因') : '' })
+  }
+  check(['kept','hidden'].includes(data.decision), '请选择处理结果')
+  return call(action, { id, decision: data.decision })
+}
+
+async function runAid(openid, action, data) {
+  const call = input => rpc(action, openid, input, 'binhe_mutual_aid')
+  if (action === 'aidBoard') return call({ mine: data.mine === true })
+  if (action === 'aidDetail' || action === 'aidContact') return call({ id: neighborhoodId(data.id) })
+  const requestId = neighborhoodRequest(data.requestId)
+  if (action === 'aidCreate') {
+    const number = phone(data.phone)
+    check(!number || (/^1\d{10}$/.test(number) && data.consent === true), '请填写有效手机号并同意向接单人共享')
+    const input = { title: text(data.title,50,'求助标题'), body: text(data.body,300,'求助说明'), phone: number, consent: !!number }
+    return call({ ...input, requestId, fingerprint: hash(JSON.stringify(input)) })
+  }
+  check(['take','giveup','helped','confirm','thank'].includes(data.verb), '请选择互助操作')
+  const input = { id: neighborhoodId(data.id), verb: data.verb }
+  return call({ ...input, requestId, fingerprint: hash(JSON.stringify(input)) })
 }
 
 async function runActivity(openid, action, data) {
