@@ -1,12 +1,13 @@
 const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
 const neighbor = require('../../lib/neighborhood')
-const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg' }
+const activities = require('../../lib/activities')
+const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/river-clubs.jpg' }
 
 Page({
   data: {
     tab: 'feed', large: false, mine: false, role: '', loading: true, error: '',
-    banner: banners.feed, posts: [], tasks: [], pending: false, morePostsAvailable: false, loadingMore: false, commentId: 0, comment: '', keyboard: 0
+    banner: banners.feed, posts: [], aidSections: [], upcoming: null, pending: false, morePostsAvailable: false, loadingMore: false, commentId: 0, comment: '', keyboard: 0
   },
   onShow() {
     const app = getApp()
@@ -24,9 +25,13 @@ Page({
     const request = (this.boardRequest || 0) + 1
     this.boardRequest = request
     const { tab, mine } = this.data
-    this.setData({ large: cloud.large(), loading: tab !== 'clubs', error: '' })
-    if (tab === 'clubs') return
+    this.setData({ large: cloud.large(), loading: true, error: '' })
     try {
+      if (tab === 'clubs') {
+        const { rows } = await activities.browse()
+        if (this.boardRequest === request) this.setData({ upcoming: rows[0] || null })
+        return
+      }
       const { role } = await cloud.call('session')
       if (this.boardRequest !== request) return
       this.setData({ role })
@@ -37,7 +42,21 @@ Page({
       if (tab === 'feed') {
         this.photoRetries = new Set()
         this.setData({ posts: rows.map(neighbor.feedPost), morePostsAvailable: officeFeed && rows.length === 20 })
-      } else this.setData({ tasks: rows.map(neighbor.aidSummary) })
+      } else {
+        const tasks = rows.map(neighbor.aidSummary)
+        if (mine) {
+          this.setData({ aidSections: tasks.length ? [{ title: '', tasks }] : [] })
+        } else {
+          const available = []
+          const other = []
+          for (const task of tasks) {
+            const section = task.status === 'published' && task.state === 'open' && !task.own ? available : other
+            section.push(task)
+          }
+          this.setData({ aidSections: [{ title: '可以帮忙', tasks: available }, { title: '其他求助', tasks: other }]
+            .filter(section => section.tasks.length) })
+        }
+      }
     } catch (error) {
       if (this.boardRequest === request) this.setData({ error: error.message || '暂时无法加载，请重试' })
     } finally {
@@ -48,7 +67,7 @@ Page({
     const tab = event.currentTarget.dataset.tab
     if (tab === this.data.tab || this.data.pending) return
     if (this.data.commentId) this.closeComment()
-    this.setData({ tab, mine: false, banner: banners[tab] || '' })
+    this.setData({ tab, mine: false, banner: banners[tab] })
     return this.refresh()
   },
   filter(event) {
@@ -58,6 +77,7 @@ Page({
     return this.refresh()
   },
   activities() { ui.open('activities', { view: 'groups' }) },
+  openUpcoming() { ui.open('activities') },
   join() { ui.form('join') },
   openReports() { if (this.data.role === 'office') ui.open('moderation', { tab: 'reports' }) },
   hidePost(event) {

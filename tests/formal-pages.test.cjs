@@ -231,6 +231,30 @@ test('手动滑动时暂停自动轮播，松手后再更新消息卡片', async
   assert.equal(home.data.hasUnread, true)
 })
 
+test('邻里优先显示可接的求助，并读取最近一场活动', async t => {
+  const created_at = '2026-12-03T10:00:00Z'
+  const tasks = [
+    { id: 1, status: 'published', state: 'done', created_at },
+    { id: 2, status: 'published', state: 'open', own: true, created_at },
+    { id: 3, status: 'published', state: 'open', created_at }
+  ]
+  const upcoming = { id: 8, category: 'badminton', title: '周末羽毛球', remaining: 6 }
+  fixture(t, (action, data) => {
+    if (action === 'session') return { role: 'resident' }
+    if (action === 'aidBoard') return data.mine ? [tasks[1]] : tasks
+    assert.equal(action, 'activityBoard')
+    return { rows: [upcoming, { ...upcoming, id: 9 }] }
+  })
+  const neighbors = page('pages/neighbors/index')
+  await neighbors.select(event({ tab: 'aid' }))
+  assert.deepEqual(neighbors.data.aidSections.map(({ tasks }) => tasks.map(({ id }) => id)), [[3], [1, 2]])
+  await neighbors.filter(event({ mine: 'yes' }))
+  assert.equal(neighbors.data.aidSections[0].tasks[0].id, 2)
+  await neighbors.select(event({ tab: 'clubs' }))
+  assert.equal(neighbors.data.upcoming.id, 8)
+  assert.equal(neighbors.data.upcoming.remaining, 6)
+})
+
 test('物业在邻里动态直接下架并可打开待处理举报', async t => {
   let visible = true
   const { callHistory, actions } = fixture(t, (action, data) => {
