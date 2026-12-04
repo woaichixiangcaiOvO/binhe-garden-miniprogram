@@ -29,15 +29,15 @@
     </swiper>
   </view>
 
-  <button class="notice-hero" data-page="notices" bindtap="navigate" hover-class="community-pressed">
+  <button class="notice-hero {{latest.important ? 'notice-important' : ''}}" data-page="notices" bindtap="navigate" hover-class="community-pressed">
     <image class="notice-art" src="/assets/plants-notices.jpg" mode="aspectFill" aria-hidden="true" />
     <view class="notice-shade" aria-hidden="true" />
     <view class="notice-copy">
-      <text class="small notice-kicker block">社区通知</text>
+      <text class="small notice-kicker block">{{latest.important ? '重要通知' : '社区通知'}}</text>
       <text class="h2 block">{{latest ? latest.title : loading ? '正在加载通知…' : '查看小区公告'}}</text>
       <text wx:if="{{latest}}" class="small summary notice-excerpt">{{latest.body}}</text>
-      <text wx:if="{{latest.time_window}}" class="small notice-time">{{latest.time_window}}</text>
-      <text wx:if="{{latest.impact}}" class="small summary block">影响范围 · {{latest.impact}}</text>
+      <text wx:if="{{latest.time_window}}" class="small notice-time">{{latest.important ? '时间 · ' : ''}}{{latest.time_window}}</text>
+      <text wx:if="{{latest.impact}}" class="small summary block notice-impact">影响范围 · {{latest.impact}}</text>
     </view>
     <text class="arrow notice-arrow" aria-hidden="true">›</text>
   </button>

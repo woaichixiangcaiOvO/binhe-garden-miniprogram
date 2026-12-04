@@ -80,7 +80,11 @@ Page({
       const { latest, current, role, activity, messages = [] } = await cloud.call('home', { includeMessages: true })
       if (this.homeRequest !== request) return
       this.setData({
-        latest: noticeExpiry.expired(latest) ? null : latest, current: current && ui.toRepair(current), role,
+        latest: latest && !noticeExpiry.expired(latest) ? {
+          ...latest,
+          important: /停水|停电|断水|断电|暂停(?:供水|供电)|(?:供水|供电)(?:暂停|中断)/.test(latest.title || '')
+        } : null,
+        current: current && ui.toRepair(current), role,
         activity: activity ? activities.present(activity) : null,
         repairLabel: { office: '受理与派单', worker: '我的维修任务' }[role] || services[0].name
       })

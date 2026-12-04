@@ -160,6 +160,21 @@ test('首页在加载失败后显示重试，恢复后显示云端工作与通�
   home.onHide()
 })
 
+test('首页根据标题识别停水停电，并保留公告的时间和影响范围', async t => {
+  let latest
+  fixture(t, () => ({ role: 'resident', latest }))
+  const home = page('pages/home/index')
+  t.after(() => home.onHide())
+  for (const [title, important] of [['3–5 号楼临时停水', true], ['供电暂停通知', true], ['健身区检修通知', false]]) {
+    latest = { title, body: '详情请查看公告', time_window: '09:00–12:00', impact: '3–5 号楼' }
+    await home.refresh()
+    assert.deepEqual(home.data.latest, { ...latest, important })
+  }
+  latest = null
+  await home.refresh()
+  assert.equal(home.data.latest, null)
+})
+
 test('首页切换消息不清除红点，点开后只把当前消息标为已读', async t => {
   const { callHistory, actions } = fixture(t, (action, data) => {
     if (action === 'home') {

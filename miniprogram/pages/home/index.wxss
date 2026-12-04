@@ -15,6 +15,9 @@
 .notice-excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 7rpx; color: #385244; }
 .notice-time { display: block; color: #385244; margin-top: 9rpx; }
 .notice-arrow { position: absolute; top: 50%; right: 22rpx; transform: translateY(-50%); }
+.notice-important .notice-kicker { display: inline-block; padding: 3rpx 12rpx; border-radius: 8rpx; color: #783b17; background: #f5e4cf; }
+.notice-important .notice-time, .notice-important .notice-impact { color: #274b37; font-size: .91em; line-height: 1.45; font-weight: 700; overflow-wrap: break-word; }
+.notice-important .notice-impact { margin-top: 4rpx; }
 
 .home-section { margin: 28rpx 0 12rpx; }
 .service-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8rpx; }
