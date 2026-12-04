@@ -23,7 +23,6 @@
       bindtouchstart="pauseMessageSwipe" bindtouchend="settleMessageSwipe" bindtouchcancel="settleMessageSwipe">
       <swiper-item wx:for="{{messages}}" wx:key="key">
         <button class="message-card" data-key="{{item.key}}" bindtap="openMessage" hover-class="community-pressed">
-          <view wx:if="{{item.unread}}" class="message-dot" aria-label="未读" />
           <text class="grow message-line">{{item.title}}</text>
           <text class="arrow" aria-hidden="true">›</text>
         </button>
