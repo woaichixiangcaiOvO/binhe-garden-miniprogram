@@ -329,11 +329,16 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   assert.equal(acceptance.kind, 'aidAccepted')
   assert.equal(acceptance.aidId, id)
   assert.equal(acceptance.unread, true)
-  assert.equal((await inbox('A'))[0].kind, 'aidTaken')
+  const [taken] = await inbox('A')
+  assert.equal(taken.kind, 'aidTaken')
   assert.deepEqual(await inbox('B'), [])
   assert.equal((await ok('office', 'aidBoard', { mine: true }))[0].helper, true)
   assert.equal(await ok('office', 'aidContact', { id }), testPhone)
   await ok('office', 'aidChange', { id, verb: 'giveup', requestId: 'office-giveup' })
+  await ok('A', 'readHomeMessage', { key: taken.key })
+  const [reopened] = await inbox('A')
+  assert.equal(reopened.kind, 'aidReopened')
+  assert.equal(reopened.unread, true)
   const previous = (await ok('office', 'aidBoard', { mine: true }))[0]
   assert.equal(previous.state, 'open')
   assert.equal(previous.helper, false)
@@ -345,9 +350,8 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await ok('A', 'aidChange', { id, verb: 'confirm', requestId: 'resident-confirm' })
   await denied('office', 'aidContact', { id })
   const residentMessages = await inbox('A')
-  assert.deepEqual(residentMessages.map(item => item.kind), [
-    'aidConfirmed', 'aidNeedsConfirmation', 'aidTaken', 'aidReopened', 'aidTaken', 'aidPublished'
-  ])
+  assert.deepEqual(residentMessages.map(item => item.kind), ['aidConfirmed'])
+  assert.deepEqual((await ok('A', 'homeMessages')).map(item => item.key), [residentMessages[0].key])
   const [completion] = await inbox('office')
   assert.equal(completion.kind, 'aidCompleted')
   assert.equal(completion.aidId, id)
@@ -359,6 +363,8 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   await ok('office', 'readHomeMessage', { key: completion.key })
   assert.equal((await inbox('office'))[0].unread, false)
   assert.equal((await inbox('A'))[0].unread, true)
+  await ok('A', 'readHomeMessage', { key: residentMessages[0].key })
+  assert.equal((await inbox('A'))[0].unread, false)
   const postId = await ok('A', 'postPublish', { body: '首页下架提醒', requestId: 'inbox-post' })
   await ok('office', 'hidePost', { id: postId, reason: '测试下架原因' })
   const [removed] = await inbox('A')
@@ -366,6 +372,14 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   assert.equal(removed.reason, '测试下架原因')
   assert.equal(removed.unread, true)
   assert.equal((await inbox('office')).some(item => item.kind === 'postHidden'), false)
+  assert.deepEqual((await inbox('A')).map(item => item.kind), ['postHidden', 'aidConfirmed'])
+
+  const otherId = await ok('A', 'aidCreate', {
+    title: '居民求助', body: '另一条同名求助', requestId: 'resident-aid-other'
+  })
+  await ok('office', 'moderate', { id: otherId, decision: 'published' })
+  assert.deepEqual((await inbox('A')).filter(item => item.aidId).map(item => item.aidId), [otherId, id])
+
 
   const officePost = await ok('office', 'aidCreate', {
     title: '物业求助', body: '物业发布测试', requestId: 'office-aid'
