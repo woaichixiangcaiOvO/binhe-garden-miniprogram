@@ -17,10 +17,10 @@ const messageTitles = {
   aidThanked: '发布者向你说了谢谢'
 }
 const services = [
-  { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png', art: '/assets/plants-aid.jpg' },
-  { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png', art: '/assets/plants-notices.jpg' },
-  { key: 'notices', name: '社区通知', icon: '/assets/service-notices.png', art: '/assets/plants-aid.jpg' },
-  { key: 'map', name: '社区设施地图', icon: '/assets/service-map.png', art: '/assets/river-footer.jpg' }
+  { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png' },
+  { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png' },
+  { key: 'notices', name: '社区通知', icon: '/assets/service-notices.png' },
+  { key: 'map', name: '设施地图', icon: '/assets/service-map.png' }
 ]
 Page({
   data: {

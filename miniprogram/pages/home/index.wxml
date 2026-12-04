@@ -1,67 +1,83 @@
 <view class="page {{large ? 'large' : ''}} home">
-  <view class="row gap identity">
-    <image class="avatar home-avatar" src="/assets/binbin-avatar.jpg" mode="aspectFill" aria-label="滨滨"/>
-    <view><text class="h2 block">钱塘滨和花园</text><text class="small muted block">杭州 · 滨江</text></view>
+  <view class="home-welcome">
+    <image class="welcome-art" src="/assets/binbin-river.jpg" mode="aspectFill" aria-label="滨滨" />
+    <view class="welcome-shade" aria-hidden="true" />
+    <view class="welcome-copy">
+      <text class="welcome-title">你好，邻居</text>
+      <text class="small welcome-place">杭州 · 滨江</text>
+    </view>
   </view>
 
-  <view wx:if="{{error}}" class="card between">
+  <view wx:if="{{error}}" class="card between home-error">
     <text class="small grow">{{error}}</text>
     <button class="btn btn-outline btn-small" bindtap="retry">重新加载</button>
   </view>
-  <button class="notice-hero notice-compact" data-page="notices" bindtap="navigate" hover-class="community-pressed">
-    <image class="notice-art" src="/assets/plants-notices.jpg" mode="aspectFill" aria-hidden="true"/>
-    <view class="notice-copy">
-      <text class="notice-kicker block">社区通知</text>
-      <text class="h2 block">{{latest ? latest.title : loading ? '正在加载通知…' : '查看小区公告'}}</text>
-      <text wx:if="{{latest}}" class="small summary notice-excerpt">{{latest.body}}</text>
-      <text wx:if="{{latest.time_window}}" class="notice-time">{{latest.time_window}}</text>
-      <text wx:if="{{latest.impact}}" class="small summary block">影响范围 · {{latest.impact}}</text>
-    </view>
-  </button>
 
-  <block wx:if="{{messages.length}}">
-    <view class="row gap space-top space-bottom"><text class="h2">我的消息</text><view wx:if="{{hasUnread}}" class="message-dot" aria-label="有未读消息" /></view>
+  <view wx:if="{{messages.length}}" class="sheet home-messages">
+    <view class="message-label">
+      <text>我的消息</text><view wx:if="{{hasUnread}}" class="message-dot" aria-label="有未读消息" />
+    </view>
     <swiper class="message-swiper {{messages.length > 1 ? 'multiple' : ''}}"
       autoplay="{{autoplayMessages && messages.length > 1}}" interval="6000" duration="300" circular="{{messages.length > 1}}"
       indicator-dots="{{messages.length > 1}}" indicator-color="#d6ddcf" indicator-active-color="#086447"
       bindtouchstart="pauseMessageSwipe" bindtouchend="settleMessageSwipe" bindtouchcancel="settleMessageSwipe">
       <swiper-item wx:for="{{messages}}" wx:key="key">
-        <button class="card message-card" data-key="{{item.key}}" bindtap="openMessage" hover-class="community-pressed">
-          <view class="between gap">
-            <view class="row gap grow message-heading"><view wx:if="{{item.unread}}" class="message-dot" aria-label="未读" /><text class="strong">{{item.title}}</text></view>
-            <text class="small muted message-time">{{item.time}}</text>
+        <button class="message-card" data-key="{{item.key}}" bindtap="openMessage" hover-class="community-pressed">
+          <view wx:if="{{item.unread}}" class="message-dot" aria-label="未读" />
+          <view class="grow">
+            <text class="block strong message-line">{{item.title}}</text>
+            <text wx:if="{{item.excerpt}}" class="small muted block message-line message-detail">{{item.excerpt}}</text>
+            <text wx:if="{{item.reason || item.kind === 'postHidden'}}" class="small block message-line message-detail">原因 · {{item.reason || '物业已下架该动态'}}</text>
+            <text wx:if="{{item.time}}" class="small muted block message-line">{{item.time}}</text>
           </view>
-          <text wx:if="{{item.excerpt}}" class="small muted summary block message-line">{{item.excerpt}}</text>
-          <text wx:if="{{item.reason || item.kind === 'postHidden'}}" class="small summary block message-line">原因 · {{item.reason || '物业已下架该动态'}}</text>
+          <text class="arrow" aria-hidden="true">›</text>
         </button>
       </swiper-item>
     </swiper>
-  </block>
+  </view>
 
-  <block wx:if="{{current}}">
-    <view class="h2 space-top space-bottom">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
-    <button class="card between current-order" bindtap="showCurrent" hover-class="community-pressed">
-      <image class="current-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true"/>
-      <text class="grow">{{current.place}}</text><text class="badge {{current.state}}">{{current.label}}</text>
-    </button>
-  </block>
+  <button class="notice-hero" data-page="notices" bindtap="navigate" hover-class="community-pressed">
+    <image class="notice-art" src="/assets/plants-notices.jpg" mode="aspectFill" aria-hidden="true" />
+    <view class="notice-shade" aria-hidden="true" />
+    <view class="notice-copy">
+      <text class="small notice-kicker block">社区通知</text>
+      <text class="h2 block">{{latest ? latest.title : loading ? '正在加载通知…' : '查看小区公告'}}</text>
+      <text wx:if="{{latest}}" class="small summary notice-excerpt">{{latest.body}}</text>
+      <text wx:if="{{latest.time_window}}" class="small notice-time">{{latest.time_window}}</text>
+      <text wx:if="{{latest.impact}}" class="small summary block">影响范围 · {{latest.impact}}</text>
+    </view>
+    <text class="arrow notice-arrow" aria-hidden="true">›</text>
+  </button>
 
-  <view class="h2 space-top space-bottom">常用服务</view>
+  <view class="h2 home-section">常用服务</view>
   <view class="service-grid">
     <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate" hover-class="community-pressed">
-      <image class="service-landscape" src="{{item.art}}" mode="aspectFill" aria-hidden="true"/>
-      <image class="service-icon" src="{{item.icon}}" mode="aspectFit" aria-hidden="true"/><text class="service-label">{{item.key === 'repairs' ? repairLabel : item.name}}</text>
+      <view class="service-icon-wrap"><image class="service-icon" src="{{item.icon}}" mode="aspectFit" aria-hidden="true" /></view>
+      <text class="service-label">{{item.key === 'repairs' ? repairLabel : item.name}}</text>
     </button>
   </view>
 
-  <view class="h2 space-top space-bottom">近期活动</view>
+  <block wx:if="{{current}}">
+    <view class="h2 home-section">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
+    <button class="between current-order" bindtap="showCurrent" hover-class="community-pressed">
+      <image class="current-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" />
+      <text class="grow">{{current.place}}</text>
+      <text class="order-status">{{current.label}}</text>
+      <text class="arrow" aria-hidden="true">›</text>
+    </button>
+  </block>
+
+  <view class="between home-section">
+    <text class="h2">近期活动</text>
+    <button wx:if="{{activity}}" class="activity-link" data-page="activities" bindtap="navigate" hover-class="community-pressed">全部活动 ›</button>
+  </view>
   <button class="recent-activity" data-page="activities" bindtap="navigate" hover-class="community-pressed">
-    <image src="{{activity ? activity.image : '/assets/river-clubs.jpg'}}" mode="aspectFill" aria-hidden="true"/>
+    <image src="{{activity ? activity.image : '/assets/river-clubs.jpg'}}" mode="aspectFill" aria-hidden="true" />
     <view class="activity-entry-copy">
       <text class="strong block">{{activity ? activity.title : '查看全部活动'}}</text>
       <text wx:if="{{activity}}" class="small block">{{activity.time}}　{{activity.place}}</text>
       <text wx:if="{{activity && activity.remaining !== null}}" class="small block">剩余 {{activity.remaining}} 个名额{{activity.status ? ' · ' + activity.status : ''}}</text>
     </view>
-    <text class="arrow">›</text>
+    <text class="arrow" aria-hidden="true">›</text>
   </button>
 </view>
