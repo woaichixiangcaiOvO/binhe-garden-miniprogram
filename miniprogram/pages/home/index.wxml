@@ -24,12 +24,7 @@
       <swiper-item wx:for="{{messages}}" wx:key="key">
         <button class="message-card" data-key="{{item.key}}" bindtap="openMessage" hover-class="community-pressed">
           <view wx:if="{{item.unread}}" class="message-dot" aria-label="未读" />
-          <view class="grow">
-            <text class="block strong message-line">{{item.title}}</text>
-            <text wx:if="{{item.excerpt}}" class="small muted block message-line message-detail">{{item.excerpt}}</text>
-            <text wx:if="{{item.reason || item.kind === 'postHidden'}}" class="small block message-line message-detail">原因 · {{item.reason || '物业已下架该动态'}}</text>
-            <text wx:if="{{item.time}}" class="small muted block message-line">{{item.time}}</text>
-          </view>
+          <text class="grow message-line">{{item.title}}</text>
           <text class="arrow" aria-hidden="true">›</text>
         </button>
       </swiper-item>

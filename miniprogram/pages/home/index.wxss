@@ -38,14 +38,9 @@
 
 .home-messages { display: flex; align-items: center; gap: 12rpx; margin-bottom: 28rpx; padding: 0 18rpx; }
 .message-label { flex: none; display: flex; align-items: center; gap: 6rpx; border-right: 1rpx solid #e3ded4; padding-right: 12rpx; font-weight: 700; font-size: .87em; }
-.message-swiper { flex: 1; width: 0; min-width: 0; height: 138rpx; }
-.message-swiper.multiple { height: 170rpx; }
-.message-card { display: flex; align-items: center; gap: 8rpx; width: 100%; height: 138rpx; font-size: .88em; text-align: left; }
+.message-swiper { flex: 1; width: 0; min-width: 0; height: 88rpx; }
+.message-swiper.multiple { height: 96rpx; }
+.message-card { display: flex; align-items: center; gap: 8rpx; width: 100%; height: 100%; font-size: .88em; text-align: left; }
+.multiple .message-card { padding-bottom: 16rpx; }
 .message-dot { width: 12rpx; height: 12rpx; flex: none; background: #b63732; border-radius: 50%; }
 .message-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.message-detail { margin-top: 4rpx; }
-.large .home-messages { display: block; padding-top: 12rpx; }
-.large .message-label { border-right: 0; padding-right: 0; }
-.large .message-swiper { width: 100%; height: 162rpx; }
-.large .message-swiper.multiple { height: 194rpx; }
-.large .message-card { height: 162rpx; }
