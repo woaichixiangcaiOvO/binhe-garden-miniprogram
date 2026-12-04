@@ -104,6 +104,69 @@ test('派单响应丢失后重复原操作，避免换人和重复派单', async
   assert.equal(detail.data.order.state, 'assigned')
 })
 
+test('住户待确认工单置顶，物业和维修人员沿用原筛选', async t => {
+  let role = 'resident'
+  const orders = ['working', 'repaired', 'waiting', 'closed', 'repaired'].map((state, index) => ({
+    id: index + 1, state, place: '公共楼道', steps: []
+  }))
+  const { actions } = fixture(t, action => action === 'session' ? { role } : { role, orders })
+  const list = page('pages/repairs/index')
+  await list.refresh()
+  assert.deepEqual(list.data.residentSections.map(section => [section.title, section.orders.map(order => order.id)]), [
+    ['待你处理', [2, 5]],
+    ['其他工单', [1, 3, 4]]
+  ])
+  list.viewOrder(event({ id: 2 }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/repair-detail/index?id=2'])
+
+  role = 'office'
+  await list.refresh()
+  assert.deepEqual(list.data.orders.map(order => order.id), [3])
+  list.filter(event({ key: 'assigned' }))
+  assert.deepEqual(list.data.orders.map(order => order.id), [1, 2, 4, 5])
+
+  role = 'worker'
+  await list.refresh()
+  list.filter(event({ key: 'working' }))
+  assert.deepEqual(list.data.orders.map(order => order.id), [1])
+})
+
+test('住户详情显示最新维修结果，逆序展示仍能刷新旧照片', async t => {
+  let reads = 0
+  let state = 'repaired'
+  fixture(t, action => {
+    assert.equal(action, 'repair')
+    reads++
+    const steps = [
+      { text: '居民已提交报修', photos: ['report-' + reads] },
+      { text: '未修好，已退回物业', photos: ['old-result-' + reads] },
+      { text: '维修结果：已更换灯泡', photos: ['new-result-' + reads] }
+    ]
+    if (state === 'closed') steps.push({ text: '居民已确认完成', photos: [] })
+    return { role: 'resident', order: { id: 23, state, place: '公共楼道', steps, photos: steps[0].photos } }
+  })
+  const previews = []
+  wx.previewImage = ({ urls, current }) => previews.push([urls, current])
+  const detail = page('pages/repair-detail/index')
+  detail.onLoad({ id: 23 })
+  await detail.refresh()
+  assert.equal(detail.data.canConfirm, true)
+  assert.equal(detail.data.residentResult.text, '已更换灯泡')
+  assert.deepEqual(detail.data.residentSteps.map(step => step.key), ['23-2', '23-1', '23-0'])
+  assert.deepEqual(detail.data.order.steps.map(step => step.key), ['23-0', '23-1', '23-2'])
+
+  const { photos } = detail.data.residentSteps[1]
+  detail.photosRequestedAt -= 120001
+  await detail.previewPhotos(event({ photos, src: photos[0] }))
+  assert.deepEqual(previews, [[['old-result-2'], 'old-result-2']])
+
+  state = 'closed'
+  await detail.refresh()
+  assert.equal(detail.data.canConfirm, false)
+  assert.equal(detail.data.residentResult, null)
+  assert.equal(detail.data.residentSteps[0].text, '居民已确认完成')
+})
+
 test('所有正式版路由、模板事件和本地素材存在', () => {
   for (const item of manifest.tabBar.list) {
     assert.ok(manifest.pages.includes(item.pagePath))

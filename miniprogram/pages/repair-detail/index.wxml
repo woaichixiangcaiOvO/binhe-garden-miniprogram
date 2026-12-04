@@ -1,5 +1,5 @@
 <import src="../../templates/repair.wxml" />
-<view class="page {{large ? 'large' : ''}} {{canConfirm ? 'pad-double' : (canStart || canResult) ? 'pad-bottom' : ''}}">
+<view class="page {{large ? 'large' : ''}} {{canConfirm || canStart || canResult ? 'pad-bottom' : ''}}">
   <view wx:if="{{retryAction}}" class="card space-bottom">
     <text class="h2 block">暂时无法确认操作结果</text>
     <text class="summary block space-top">网络恢复后，可重试刚才的操作。工单只记录一次有效操作。</text>
@@ -7,6 +7,36 @@
   </view>
   <view wx:if="{{!order && loading}}" class="empty">正在加载工单…</view>
   <view wx:elif="{{!order}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <block wx:elif="{{role === 'resident'}}">
+    <view class="resident-status {{canConfirm ? 'resident-status-focus' : ''}}">
+      <text class="badge {{order.state}}">{{canConfirm ? '待你确认' : order.label}}</text>
+      <text class="h1 block">{{residentTitle}}</text>
+      <text wx:if="{{canConfirm}}" class="summary resident-result">{{residentResult.text || '请检查公共设施是否已恢复正常使用。'}}</text>
+    </view>
+
+    <view class="resident-detail-section">
+      <text class="h2 block">报修信息</text>
+      <text class="strong summary resident-fault">{{order.body}}</text>
+      <view class="resident-detail-line"><text class="muted">故障位置</text><text class="summary">{{order.place}}</text></view>
+      <view class="resident-detail-line"><text class="muted">工单编号</text><text>{{order.id}}</text></view>
+      <button wx:if="{{order.photos.length}}" class="resident-photo-link" data-photos="{{order.photos}}" data-src="{{order.photos[0]}}" bindtap="previewPhotos">查看报修照片（{{order.photos.length}} 张）<text class="arrow" aria-hidden="true">›</text></button>
+      <button wx:if="{{residentResult.photos.length}}" class="resident-photo-link" data-photos="{{residentResult.photos}}" data-src="{{residentResult.photos[0]}}" bindtap="previewPhotos">查看维修照片（{{residentResult.photos.length}} 张）<text class="arrow" aria-hidden="true">›</text></button>
+    </view>
+
+    <view wx:if="{{residentSteps.length}}" class="resident-detail-section resident-progress">
+      <text class="h2 block">维修进度</text>
+      <view wx:for="{{residentSteps}}" wx:key="key" wx:for-item="step" class="resident-step {{index === 0 ? 'resident-step-latest' : ''}} {{index === residentSteps.length - 1 ? 'resident-step-last' : ''}}">
+        <text class="summary {{index === 0 ? 'strong' : ''}}">{{step.text}}</text>
+        <text class="small muted block">{{step.time}}</text>
+        <button wx:if="{{step.photos.length && step.key !== residentResult.key && (step.key !== order.steps[0].key || !order.photos.length)}}" class="resident-photo-link" data-photos="{{step.photos}}" data-src="{{step.photos[0]}}" bindtap="previewPhotos">查看照片（{{step.photos.length}} 张）<text class="arrow" aria-hidden="true">›</text></button>
+      </view>
+    </view>
+
+    <view wx:if="{{canConfirm && !retryAction}}" class="fixed resident-confirm-actions">
+      <button class="btn btn-outline" bindtap="reopen" disabled="{{saving}}">仍有问题</button>
+      <button class="btn btn-main" bindtap="confirmRepair" disabled="{{saving}}">确认完成</button>
+    </view>
+  </block>
   <block wx:else>
     <view class="card detail-summary {{role === 'office' ? 'dispatch-card' : ''}}">
       <text class="small muted block">工单编号 {{order.id}}</text>
@@ -21,13 +51,11 @@
         <view wx:for="{{order.photos}}" wx:key="*this" class="photo-cell"><image src="{{item}}" mode="aspectFill" data-photos="{{order.photos}}" data-src="{{item}}" bindtap="previewPhotos" aria-label="查看报修照片" /></view>
       </view>
       <button wx:if="{{canAssign && !retryAction}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
-      <block wx:if="{{role === 'resident'}}"><view class="line space-top"></view><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></block>
     </view>
     <view wx:if="{{role === 'worker' || (role === 'office' && order.steps.length > 1)}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: role === 'office'}}" /></view>
-    <view wx:if="{{!retryAction && (canStart || canResult || canConfirm)}}" class="fixed">
+    <view wx:if="{{!retryAction && (canStart || canResult)}}" class="fixed">
       <button wx:if="{{canStart}}" class="btn btn-main" bindtap="start" disabled="{{saving}}">开始维修</button>
       <button wx:elif="{{canResult}}" class="btn btn-main" bindtap="result">填写维修结果</button>
-      <block wx:else><button class="btn btn-main" bindtap="confirmRepair" disabled="{{saving}}">确认完成</button><button class="btn btn-outline" bindtap="reopen" disabled="{{saving}}">仍有问题</button></block>
     </view>
   </block>
   <view wx:if="{{selectingWorker}}" class="mask">

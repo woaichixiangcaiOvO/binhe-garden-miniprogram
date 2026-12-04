@@ -5,7 +5,7 @@ const filters = {
   worker: [{ key: 'assigned', title: '已派单' }, { key: 'working', title: '维修中' }, { key: 'repaired', title: '待确认' }]
 }
 Page({
-  data: { large: false, role: '', filter: '', filters: [], orders: [], loading: true, error: '' },
+  data: { large: false, role: '', filter: '', filters: [], orders: [], residentSections: [], loading: true, error: '' },
   onShow() { this.refresh() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async refresh() {
@@ -28,6 +28,16 @@ Page({
   },
   applyFilter() {
     const { role, filter } = this.data
+    if (role === 'resident') {
+      const pending = { title: '待你处理', orders: [] }
+      const other = { title: '其他工单', orders: [] }
+      for (const order of this.orders) {
+        const section = order.state === 'repaired' ? pending : other
+        section.orders.push(order)
+      }
+      this.setData({ orders: this.orders, residentSections: [pending, other].filter(section => section.orders.length) })
+      return
+    }
     const orders = this.orders.filter(order => {
       if (role === 'office') return filter === 'waiting' ? order.state === 'waiting' : order.state !== 'waiting'
       return role !== 'worker' || order.state === filter

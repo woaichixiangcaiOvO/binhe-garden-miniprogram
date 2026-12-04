@@ -8,8 +8,10 @@
 .event-banner > view { width: 75%; }
 .invite-note { width: max-content; padding: 7rpx 21rpx; border-radius: 100rpx; margin: 0 auto 18rpx; background: #e5ecd4; font-weight: 700; }
 .required { color: #c65117; }
+.repair-fields { margin-top: 30rpx; }
+.repair-fields .field-control { background: #fdfaf4; border-color: #d1cbbd; }
 .repair-picker { min-height: 44px; }
-.picker-icon { width: 52rpx; height: 52rpx; flex: none; border-radius: 13rpx; }
+.repair-field-help { margin-top: 9rpx; }
 .order-note { border-left: 5rpx solid #318461; padding: 0 15rpx; margin-bottom: 23rpx; font-size: .94em; font-weight: 700; }
 .result-option { position: relative; padding-right: 45rpx; padding-left: 45rpx; min-height: 44px; background: #faf7f0; }
 .result-choice .chosen { background: #e0eddb; }

@@ -1,7 +1,14 @@
 const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
+const residentTitles = {
+  waiting: '等待物业处理',
+  assigned: '物业已安排维修人员',
+  working: '维修人员正在处理',
+  repaired: '维修已完成，请确认结果',
+  closed: '工单已完成'
+}
 Page({
-  data: { large: false, order: null, role: '', author: '', canAssign: false, canStart: false, canResult: false, canConfirm: false, saving: false, loading: true, error: '', retryAction: false },
+  data: { large: false, order: null, role: '', author: '', residentTitle: '', residentSteps: [], residentResult: null, canAssign: false, canStart: false, canResult: false, canConfirm: false, saving: false, loading: true, error: '', retryAction: false },
   onLoad(query) { this.id = Number(query.id) },
   onShow() { this.refresh() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
@@ -9,14 +16,22 @@ Page({
     this.setData({ large: cloud.large(), loading: true, error: '' })
     try {
       const requestedAt = Date.now()
-      const { role, order } = await cloud.call('repair', { id: this.id })
+      const result = await cloud.call('repair', { id: this.id })
+      const { role } = result
+      const order = ui.toRepair(result.order)
+      const canConfirm = role === 'resident' && order.state === 'repaired'
+      const residentSteps = role === 'resident' ? [...order.steps].reverse() : []
+      const latest = residentSteps[0]
       this.photosRequestedAt = requestedAt
       this.setData({
-        role, order: ui.toRepair(order), author: order.author,
+        role, order, author: order.author,
+        residentTitle: role === 'resident' ? residentTitles[order.state] || order.label : '',
+        residentSteps,
+        residentResult: canConfirm && latest ? { ...latest, text: latest.text.replace(/^维修结果[：:]\s*/, '') } : null,
         canAssign: role === 'office' && order.state === 'waiting',
         canStart: role === 'worker' && order.state === 'assigned',
         canResult: role === 'worker' && order.state === 'working',
-        canConfirm: role === 'resident' && order.state === 'repaired'
+        canConfirm
       })
     } catch (error) { this.setData({ order: null, error: error.message, canAssign: false, canStart: false, canResult: false, canConfirm: false }) }
     finally { this.setData({ loading: false }) }

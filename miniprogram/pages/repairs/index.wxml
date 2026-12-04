@@ -4,15 +4,18 @@
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <view wx:elif="{{role === 'guest'}}" class="empty"><text class="block">加入小区后可以提交和查看报修</text><button class="btn btn-main space-top" bindtap="start">邀请码加入小区</button></view>
   <block wx:elif="{{role === 'resident'}}">
-    <view class="tip warm">▱　仅受理小区公共设施问题</view>
-    <view class="h2 space-top space-bottom">报修进度</view>
+    <view class="tip warm"><text aria-hidden="true">ⓘ　</text>仅受理小区公共设施问题</view>
     <view wx:if="{{!orders.length}}" class="empty">暂无报修记录</view>
-    <view wx:for="{{orders}}" wx:key="id" wx:for-item="order" class="card bottom-space order-card">
-      <template is="repairHead" data="{{order: order}}" />
-      <view class="line space-top"></view>
-      <template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" />
-      <button wx:if="{{order.state === 'repaired'}}" class="btn btn-outline" data-id="{{order.id}}" bindtap="viewOrder">查看并确认维修结果</button>
-      <button wx:else class="view-link between" data-id="{{order.id}}" bindtap="viewOrder"><text>查看工单</text><text class="arrow">›</text></button>
+    <view wx:for="{{residentSections}}" wx:key="title" wx:for-item="section" class="resident-orders">
+      <text class="h2 block">{{section.title}}</text>
+      <button wx:for="{{section.orders}}" wx:key="id" wx:for-item="order" class="resident-order {{order.state === 'repaired' ? 'resident-order-focus' : ''}}" data-id="{{order.id}}" bindtap="viewOrder">
+        <view class="resident-order-copy">
+          <text class="strong block summary">{{order.body || '公共设施故障'}}</text>
+          <text class="small muted block summary">{{order.place}}</text>
+        </view>
+        <text class="badge {{order.state}}">{{order.state === 'repaired' ? '待你确认' : order.label}}</text>
+        <text class="arrow" aria-hidden="true">›</text>
+      </button>
     </view>
     <view class="fixed"><button class="btn btn-main" bindtap="start">我要报修</button></view>
   </block>

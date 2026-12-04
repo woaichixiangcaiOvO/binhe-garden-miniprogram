@@ -22,11 +22,32 @@
     </block>
 
     <block wx:elif="{{kind === 'repair'}}">
-      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.jpg" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
-      <input wx:if="{{fields.place}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
-      <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />
+      <view class="tip warm"><text aria-hidden="true">ⓘ　</text>仅受理小区公共设施问题</view>
+      <view class="repair-fields">
+        <view class="field">
+          <text class="field-label">所属区域 <text class="required" aria-hidden="true">*</text></text>
+          <picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace" aria-label="所属区域，必填">
+            <view class="field-control between repair-picker"><text class="{{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择所属区域'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+        <view wx:if="{{fields.place}}" class="field">
+          <text class="field-label">具体位置 <text class="required" aria-hidden="true">*</text></text>
+          <input class="field-control" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="例如 2 幢 1 单元三楼" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="具体位置，必填" />
+          <text class="small muted block repair-field-help">写清楼栋、楼层或附近标志，方便维修人员找到。</text>
+        </view>
+        <view class="field">
+          <text class="field-label">故障类型 <text class="required" aria-hidden="true">*</text></text>
+          <picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue" aria-label="故障类型，必填">
+            <view class="field-control between repair-picker"><text class="{{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障类型'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+        <view wx:if="{{fields.issue === '其他问题'}}" class="field">
+          <text class="field-label">故障说明 <text class="required" aria-hidden="true">*</text></text>
+          <textarea class="field-control" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="故障说明，必填" />
+        </view>
+        <text class="field-label">现场照片 <text class="small muted">（选填）</text></text>
+        <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片', tile: true, choosing: choosing, submitting: submitting}}" />
+      </view>
     </block>
 
     <block wx:elif="{{kind === 'result'}}">
@@ -115,6 +136,6 @@
       <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
     </block>
 
-    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? '提交审核' : '确认提交'}}</button></view>
+    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? '提交审核' : '确认提交'}}</button></view>
   </block>
 </view>

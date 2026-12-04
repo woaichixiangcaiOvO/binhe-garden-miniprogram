@@ -3,3 +3,11 @@
 .repair-time { display: block; margin: 8rpx 0 11rpx 121rpx; }
 .view-link { width: 100%; min-height: 67rpx; color: #096044; font-size: .94em; font-weight: 700; border-top: 1rpx solid #e6e0d6; text-align: left; }
 .repair-filters .segment { flex: 1; border-radius: 14rpx; min-height: 64rpx; }
+.resident-orders { margin-top: 34rpx; }
+.resident-orders .h2 { margin-bottom: 10rpx; }
+.resident-order { display: flex; align-items: center; gap: 15rpx; width: 100%; min-height: 116rpx; padding: 14rpx 2rpx; border-bottom: 1rpx solid #e1dcd0; font-size: inherit; text-align: left; }
+.resident-order-copy { flex: 1; min-width: 0; }
+.resident-order-copy .strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.resident-order-copy .muted { margin-top: 4rpx; }
+.resident-order-focus { padding-right: 17rpx; padding-left: 19rpx; margin-top: 10rpx; border: 1rpx solid #d2ddc8; border-radius: 16rpx; background: #edf1e5; }
+.resident-order-focus .badge { background: #dce9d6; color: #155237; }
