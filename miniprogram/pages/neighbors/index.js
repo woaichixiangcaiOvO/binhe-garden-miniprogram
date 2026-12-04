@@ -2,7 +2,7 @@ const ui = require('../../lib/ui')
 const cloud = require('../../lib/formal')
 const neighbor = require('../../lib/neighborhood')
 const activities = require('../../lib/activities')
-const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/river-clubs.jpg' }
+const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/club-river-pavilion.jpg' }
 
 Page({
   data: {

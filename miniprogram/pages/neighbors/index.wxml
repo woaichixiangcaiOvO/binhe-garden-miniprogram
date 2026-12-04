@@ -5,7 +5,7 @@
     <button class="neighbor-tab {{tab === 'aid' ? 'active' : ''}}" data-tab="aid" bindtap="select" aria-pressed="{{tab === 'aid'}}">邻里互助</button>
     <button class="neighbor-tab {{tab === 'clubs' ? 'active' : ''}}" data-tab="clubs" bindtap="select" aria-pressed="{{tab === 'clubs'}}">兴趣小组</button>
   </view>
-  <view class="neighbor-banner {{tab === 'aid' ? 'aid-banner' : ''}}" aria-hidden="true">
+  <view class="neighbor-banner {{tab}}-banner" aria-hidden="true">
     <image src="{{banner}}" mode="aspectFill" />
     <view class="banner-fade" />
   </view>
