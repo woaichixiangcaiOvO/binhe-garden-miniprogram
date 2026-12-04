@@ -82,7 +82,7 @@ Page({
       this.setData({
         latest: latest && !noticeExpiry.expired(latest) ? {
           ...latest,
-          important: /停水|停电|断水|断电|暂停(?:供水|供电)|(?:供水|供电)(?:暂停|中断)/.test(latest.title || '')
+          important: noticeExpiry.isImportant(latest)
         } : null,
         current: current && ui.toRepair(current), role,
         activity: activity ? activities.present(activity) : null,
@@ -160,7 +160,8 @@ Page({
   },
   navigate(event) {
     const page = event.currentTarget.dataset.page
-    if (['repairs', 'activities', 'notices', 'map'].includes(page)) ui.open(page)
+    if (page === 'notices' && this.data.role !== 'resident') ui.open(page, { view: 'community' })
+    else if (['repairs', 'activities', 'notices', 'map'].includes(page)) ui.open(page)
     else if (page === 'aid') ui.neighbor('aid')
     else cloud.inDevelopment()
   },

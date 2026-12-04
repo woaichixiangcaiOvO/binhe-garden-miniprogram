@@ -7,3 +7,15 @@
 .notice-title { margin: 3rpx 0 8rpx; }
 .notice-body { margin-bottom: 12rpx; }
 .notice-photo { width: 100%; height: 315rpx; margin: 10rpx 0; border-radius: 17rpx; background: #e5ecda; }
+.important-notices { padding: 22rpx 24rpx; border: 1rpx solid #dabe8f; border-radius: 19rpx; background: #fbf1de; }
+.important-notice + .important-notice { margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid #dcc69f; }
+.notice-important-label { margin-bottom: 10rpx; color: #8a4e10; font-size: .89em; font-weight: 700; }
+.resident-notice-meta { display: flex; gap: 15rpx; margin-top: 8rpx; align-items: baseline; }
+.resident-notice-meta .strong { min-width: 4em; flex: none; }
+.resident-notice-meta .summary { min-width: 0; }
+.resident-notice-body { margin-top: 10rpx; color: #364338; }
+.resident-notice-attachment { display: flex; align-items: center; gap: 6rpx; min-height: 76rpx; color: #086447; font-size: .9em; font-weight: 700; text-align: left; }
+.important-notices + .regular-notices { margin-top: 30rpx; }
+.other-notices-heading { margin-bottom: 6rpx; }
+.regular-notice { padding: 20rpx 0; border-bottom: 1rpx solid #e1d9ca; }
+.regular-notice:first-child { padding-top: 0; }

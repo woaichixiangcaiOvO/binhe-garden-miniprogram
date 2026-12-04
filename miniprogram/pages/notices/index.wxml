@@ -1,14 +1,38 @@
+<template name="residentNotice">
+  <text wx:if="{{important}}" class="notice-important-label block">重要通知</text>
+  <text class="{{important ? 'h1' : 'h2'}} summary">{{notice.title}}</text>
+  <view wx:if="{{notice.time_window}}" class="resident-notice-meta"><text class="strong">时间</text><text class="summary">{{notice.time_window}}</text></view>
+  <view wx:if="{{notice.impact}}" class="resident-notice-meta"><text class="strong">影响范围</text><text class="summary">{{notice.impact}}</text></view>
+  <text class="summary resident-notice-body">{{notice.body}}</text>
+  <button wx:if="{{notice.has_attachment}}" class="resident-notice-attachment" data-id="{{notice.id}}" bindtap="previewAttachment" loading="{{openingAttachment === notice.id}}" disabled="{{!!openingAttachment}}">查看图片附件<text class="arrow" aria-hidden="true">›</text></button>
+</template>
+
 <view class="page {{large ? 'large' : ''}} notices">
-  <image class="hero notice-banner" src="/assets/plants-notices.jpg" mode="aspectFill"/>
+  <image wx:if="{{communityView}}" class="hero notice-banner" src="/assets/plants-notices.jpg" mode="aspectFill"/>
   <view wx:if="{{loading}}" class="empty">正在加载社区通知…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <view wx:elif="{{!notices.length}}" class="empty">暂无社区通知</view>
-  <view wx:if="{{!loading && !error}}" wx:for="{{notices}}" wx:key="id" class="notice-entry">
-    <view class="notice-dot"></view>
-    <text class="h2 block notice-title">{{item.title}}</text>
-    <text wx:if="{{item.time_window}}" class="small strong block">时间 · {{item.time_window}}</text>
-    <text wx:if="{{item.impact}}" class="small muted block">影响范围 · {{item.impact}}</text>
-    <text class="summary notice-body">{{item.body}}</text>
-    <button wx:if="{{item.has_attachment}}" class="btn btn-small btn-outline space-top" data-id="{{item.id}}" bindtap="previewAttachment" loading="{{openingAttachment === item.id}}" disabled="{{!!openingAttachment}}">查看图片附件</button>
-  </view>
+  <block wx:elif="{{communityView}}">
+    <view wx:for="{{notices}}" wx:key="id" class="notice-entry">
+      <view class="notice-dot"></view>
+      <text class="h2 block notice-title">{{item.title}}</text>
+      <text wx:if="{{item.time_window}}" class="small strong block">时间 · {{item.time_window}}</text>
+      <text wx:if="{{item.impact}}" class="small muted block">影响范围 · {{item.impact}}</text>
+      <text class="summary notice-body">{{item.body}}</text>
+      <button wx:if="{{item.has_attachment}}" class="btn btn-small btn-outline space-top" data-id="{{item.id}}" bindtap="previewAttachment" loading="{{openingAttachment === item.id}}" disabled="{{!!openingAttachment}}">查看图片附件</button>
+    </view>
+  </block>
+  <block wx:else>
+    <view wx:if="{{importantNotices.length}}" class="important-notices">
+      <view wx:for="{{importantNotices}}" wx:key="id" class="important-notice">
+        <template is="residentNotice" data="{{notice: item, important: true, openingAttachment: openingAttachment}}" />
+      </view>
+    </view>
+    <view wx:if="{{otherNotices.length}}" class="regular-notices">
+      <text wx:if="{{importantNotices.length}}" class="h2 block other-notices-heading">其他通知</text>
+      <view wx:for="{{otherNotices}}" wx:key="id" class="regular-notice">
+        <template is="residentNotice" data="{{notice: item, openingAttachment: openingAttachment}}" />
+      </view>
+    </view>
+  </block>
 </view>

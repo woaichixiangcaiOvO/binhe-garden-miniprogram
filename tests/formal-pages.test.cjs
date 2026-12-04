@@ -238,6 +238,46 @@ test('首页根据标题识别停水停电，并保留公告的时间和影响�
   assert.equal(home.data.latest, null)
 })
 
+test('住户通知优先展示停水停电，自动下架后更新分组并继续支持附件', async t => {
+  const expiredAt = new Date(Date.now() - 1000).toISOString()
+  const rows = [
+    { id: 4, title: '日常通知' },
+    { id: 3, title: '停水公告', time_window: '09:00–12:00', impact: '3幢', has_attachment: true },
+    { id: 2, title: '请参加社区活动', has_attachment: true },
+    { id: 1, title: '供电中断' },
+    { id: 5, title: '上周临时停电', expires_at: expiredAt }
+  ]
+  const { actions } = fixture(t, (action, data) => {
+    if (action === 'notices') return rows
+    if (action === 'noticeAttachment') return 'https://example.test/photo-' + data.id
+    throw new Error('unexpected action ' + action)
+  })
+  wx.previewImage = ({ urls }) => actions.push(['preview', urls])
+  const notices = page('pages/notices/index')
+  t.after(() => notices.onHide())
+  await notices.onShow()
+  assert.deepEqual(notices.data.importantNotices, [rows[1], rows[3]])
+  assert.deepEqual(notices.data.otherNotices, [rows[0], rows[2]])
+  await notices.previewAttachment(event({ id: 3 }))
+  await notices.previewAttachment(event({ id: 2 }))
+  assert.deepEqual(actions, [
+    ['preview', ['https://example.test/photo-3']],
+    ['preview', ['https://example.test/photo-2']]
+  ])
+
+  notices.setData({ notices: notices.data.notices.map(item => ({ ...item, expires_at: [1, 3].includes(item.id) ? expiredAt : null })) })
+  notices.watchNoticeExpiry()
+  assert.deepEqual(notices.data.importantNotices, [])
+  assert.deepEqual(notices.data.otherNotices.map(item => item.id), [4, 2])
+
+  const community = page('pages/notices/index')
+  community.onLoad({ view: 'community' })
+  await community.refresh()
+  assert.equal(community.data.communityView, true)
+  assert.deepEqual(community.data.notices.map(item => item.id), [4, 3, 2, 1])
+  assert.deepEqual(community.data.importantNotices, [])
+})
+
 test('首页切换消息不清除红点，点开后只把当前消息标为已读', async t => {
   const { callHistory, actions } = fixture(t, (action, data) => {
     if (action === 'home') {

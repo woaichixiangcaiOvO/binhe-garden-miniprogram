@@ -2,7 +2,13 @@ const cloud = require('../../lib/formal')
 const ui = require('../../lib/ui')
 const noticeExpiry = require('../../lib/notice-expiry')
 Page({
-  data: { large: false, notices: [], loading: true, error: '', openingAttachment: 0 },
+  data: { large: false, communityView: false, notices: [], importantNotices: [], otherNotices: [], loading: true, error: '', openingAttachment: 0 },
+  onLoad(query) {
+    if (query.view === 'community') {
+      this.setData({ communityView: true })
+      ui.setTitle('社区通知')
+    }
+  },
   onShow() {
     this.visible = true
     this.watchNoticeExpiry()
@@ -13,19 +19,34 @@ Page({
     clearTimeout(this.noticeTimer)
   },
   onUnload() { this.onHide() },
+  showNotices(notices) {
+    if (this.data.communityView) {
+      this.setData({ notices })
+      return
+    }
+    const importantNotices = []
+    const otherNotices = []
+    for (const notice of notices) {
+      const group = noticeExpiry.isImportant(notice) ? importantNotices : otherNotices
+      group.push(notice)
+    }
+    this.setData({ notices, importantNotices, otherNotices })
+  },
   watchNoticeExpiry() {
     clearTimeout(this.noticeTimer)
     if (!this.visible) return
     const now = Date.now()
     const notices = this.data.notices.filter(item => !noticeExpiry.expired(item, now))
-    if (notices.length !== this.data.notices.length) this.setData({ notices })
+    if (notices.length !== this.data.notices.length) this.showNotices(notices)
     this.noticeTimer = noticeExpiry.schedule(notices, () => this.watchNoticeExpiry())
   },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async refresh() {
     this.setData({ large: cloud.large(), loading: true, error: '' })
     try {
-      this.setData({ notices: await cloud.call('notices') })
+      const notices = await cloud.call('notices')
+      const now = Date.now()
+      this.showNotices(notices.filter(item => !noticeExpiry.expired(item, now)))
       this.watchNoticeExpiry()
     }
     catch (error) { this.setData({ error: error.message }) }

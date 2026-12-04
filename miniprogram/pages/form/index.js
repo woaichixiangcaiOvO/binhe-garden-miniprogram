@@ -168,7 +168,7 @@ Page({
     ui.notice(success, 'success')
     const fail = () => wx.switchTab({ url: '/pages/home/index' })
     if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })
-    else if (kind === 'notice') wx.redirectTo({ url: '/pages/notices/index', fail })
+    else if (kind === 'notice') wx.redirectTo({ url: '/pages/notices/index?view=community', fail })
     else if (kind === 'task') wx.redirectTo({ url: '/pages/aid/index?id=' + id, fail })
     else if (kind === 'result' && payload.outcome === 'unfixed') {
       const pages = getCurrentPages()

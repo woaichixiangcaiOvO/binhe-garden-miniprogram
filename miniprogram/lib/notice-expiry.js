@@ -12,4 +12,8 @@ function schedule(notices, onExpiry) {
   return setTimeout(onExpiry, Math.min(24 * 60 * 60 * 1000, Math.max(0, next - Date.now())))
 }
 
-module.exports = { expired, schedule }
+function isImportant(notice) {
+  return /停水|停电|断水|断电|暂停(?:供水|供电)|(?:供水|供电)(?:暂停|中断)/.test(notice.title || '')
+}
+
+module.exports = { expired, schedule, isImportant }
