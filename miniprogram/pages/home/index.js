@@ -19,7 +19,7 @@ const messageTitles = {
 const services = [
   { key: 'repairs', name: '公共设施报修', icon: '/assets/service-repair.png' },
   { key: 'aid', name: '找邻居帮忙', icon: '/assets/service-help.png' },
-  { key: 'notices', name: '社区通知', icon: '/assets/service-notices.png' },
+  { key: 'notices', name: '全部通知', icon: '/assets/service-notices.png' },
   { key: 'map', name: '设施地图', icon: '/assets/service-map.png' }
 ]
 Page({
