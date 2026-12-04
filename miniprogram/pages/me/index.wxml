@@ -1,43 +1,44 @@
 <view class="page {{large ? 'large' : ''}} me">
   <view class="profile-head">
     <image class="profile-art" src="/assets/pavilion.jpg" mode="aspectFill" aria-hidden="true"/>
+    <view class="profile-shade" aria-hidden="true" />
     <view class="row gap">
       <image class="avatar avatar-lg" src="/assets/binbin-avatar.jpg" mode="aspectFill" aria-hidden="true"/>
       <view class="grow">
         <text class="h1 block">{{account.name || '我的'}}</text>
         <text wx:if="{{account.address}}" class="small block">{{account.address}}</text>
-        <text wx:elif="{{account.role === 'office' || account.role === 'worker'}}" class="small block">{{account.role === 'office' ? '物业服务' : '维修人员'}}</text>
+          <text wx:elif="{{account.role === 'office' || account.role === 'worker'}}" class="small block">{{account.role === 'office' ? '物业账号' : '维修人员'}}</text>
         <text wx:elif="{{loading}}" class="small block">正在连接社区服务…</text>
         <text wx:elif="{{error}}" class="small block">{{error}}</text>
         <text wx:else class="badge waiting">未加入小区</text>
       </view>
+      <button wx:if="{{account.role === 'resident'}}" data-name="profile" class="profile-link" bindtap="go" hover-class="community-pressed">编辑资料 <text class="arrow" aria-hidden="true">›</text></button>
     </view>
-    <button wx:if="{{account.role === 'resident'}}" data-name="profile" class="profile-link between" bindtap="go">编辑资料 <text class="arrow">›</text></button>
-    <button wx:elif="{{account.role === 'guest'}}" class="btn btn-main profile-join" data-name="join" bindtap="go">邀请码加入小区</button>
+    <button wx:if="{{account.role === 'guest'}}" class="btn btn-main profile-join" data-name="join" bindtap="go">邀请码加入小区</button>
     <button wx:elif="{{error}}" class="btn btn-outline space-top" bindtap="refresh">重试连接</button>
   </view>
 
   <block wx:if="{{account.role === 'office' || account.role === 'worker'}}">
-    <view class="h2 space-top space-bottom">工作台</view>
-    <view class="sheet me-links">
-      <button class="menu-row" data-name="repairs" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true"/><text class="grow">{{account.role === 'office' ? '受理与派单' : '分配给我的维修'}}</text><text class="arrow">›</text></button>
+    <view class="h2 me-section-title">工作台</view>
+    <view class="me-links">
+      <button class="menu-row {{account.role === 'office' ? 'menu-primary' : ''}}" data-name="repairs" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true"/><text class="grow">{{account.role === 'office' ? '受理与派单' : '分配给我的维修'}}</text><text class="arrow">›</text></button>
       <button wx:if="{{account.role === 'office'}}" class="menu-row" data-name="notice" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-notices.png" mode="aspectFit" aria-hidden="true"/><text class="grow">发布社区通知</text><text class="arrow">›</text></button>
       <button wx:if="{{account.role === 'office'}}" class="menu-row" data-name="moderation" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/tab-neighbors-on.png" mode="aspectFit" aria-hidden="true"/><text class="grow">内容审核与举报</text><text class="arrow">›</text></button>
       <button wx:if="{{account.role === 'office'}}" class="menu-row" data-name="resident-invites" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/tab-me-on.png" mode="aspectFit" aria-hidden="true"/><text class="grow">居民邀请码</text><text class="arrow">›</text></button>
     </view>
   </block>
   <block wx:if="{{account.role === 'resident' || account.role === 'office'}}">
-    <view class="h2 space-top space-bottom">我的参与</view>
-    <view class="sheet me-links">
+    <view class="h2 me-section-title">我的记录</view>
+    <view class="me-links">
       <button wx:if="{{account.role === 'resident'}}" class="menu-row" data-name="repairs" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true"/><text class="grow">我的报修</text><text class="arrow">›</text></button>
       <button class="menu-row" data-name="aid" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/service-help.png" mode="aspectFit" aria-hidden="true"/><text class="grow">我参与的互助</text><text class="arrow">›</text></button>
+      <button wx:if="{{account.role === 'resident'}}" class="menu-row" data-name="registered" bindtap="go" hover-class="community-pressed"><view class="menu-calendar" aria-hidden="true"/><text class="grow">我报名的活动</text><text class="arrow">›</text></button>
       <button wx:if="{{account.role === 'resident'}}" class="menu-row" data-name="clubs" bindtap="go" hover-class="community-pressed"><image class="menu-icon" src="/assets/tab-neighbors-on.png" mode="aspectFit" aria-hidden="true"/><text class="grow">已加入的小组</text><text class="arrow">›</text></button>
     </view>
   </block>
-  <view class="h2 space-top space-bottom">设置</view>
-  <view class="sheet me-links">
-    <view class="menu-row"><view class="symbol">Aa</view><text class="grow">大字号</text><switch class="large-switch" checked="{{large}}" color="#086447" bindchange="largeChange" aria-label="大字号"/></view>
+  <view class="h2 me-section-title">设置</view>
+  <view class="me-links">
+    <view class="menu-row"><text class="grow">大字号</text><switch class="large-switch" checked="{{large}}" color="#086447" bindchange="largeChange" aria-label="大字号"/></view>
     <button class="menu-row" bindtap="privacy" hover-class="community-pressed"><text class="grow">用户隐私保护指引</text><text class="arrow">›</text></button>
   </view>
-  <image class="me-footer" src="/assets/binbin-river.jpg" mode="widthFix" aria-hidden="true"/>
 </view>

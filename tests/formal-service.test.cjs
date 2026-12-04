@@ -182,7 +182,7 @@ test('跨角色工单、照片与两条退回路由保留同一条工单', async
 })
 
 test('活动名额不会重复占用，取消后另一居民能报名', async t => {
-  const { ok, denied } = await fixture(t)
+  const { db, ok, denied } = await fixture(t)
   const startsAt = new Date(Date.now() + 3 * 86400000 + 8 * 3600000).toISOString()
   const input = { title: '体验名额', place: '体验活动室', category: 'chess', date: startsAt.slice(0, 10),
     clock: startsAt.slice(11, 16), capacity: 2, requestId: 'event-one' }
@@ -194,10 +194,14 @@ test('活动名额不会重复占用，取消后另一居民能报名', async t 
   await denied('guest', 'activityRsvp', { id, joined: true })
   await ok('B', 'activityRsvp', { id, joined: true })
   await ok('B', 'activityRsvp', { id, joined: true })
+  assert.equal((await ok('B', 'activityBoard')).rows[0].signedUp, true)
+  assert.equal((await ok('C', 'activityBoard')).rows[0].signedUp, false)
   await denied('C', 'activityRsvp', { id, joined: true })
   await ok('B', 'activityRsvp', { id, joined: false })
   await ok('C', 'activityRsvp', { id, joined: true })
   assert.equal((await ok('C', 'activityBoard')).rows[0].remaining, 0)
+  await db.query("UPDATE binhe.activities SET starts_at = now() - interval '1 minute' WHERE id = $1", [id])
+  assert.deepEqual((await ok('C', 'activityBoard')).rows, [])
 })
 
 test('物业通知滚轮、附件和下架保留既有通知读取', async t => {

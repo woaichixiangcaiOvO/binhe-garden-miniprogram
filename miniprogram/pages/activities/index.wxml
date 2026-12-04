@@ -1,7 +1,7 @@
 <view class="page activity-page {{large ? 'large' : ''}}">
   <view class="activity-intro">
     <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
-    <text class="h1 block">{{mine ? '已加入的小组' : '近期活动'}}</text>
+    <text class="h1 block">{{registered ? '我报名的活动' : mine ? '已加入的小组' : '近期活动'}}</text>
   </view>
   <view wx:if="{{showGroups && !loading && !error}}" class="space-top">
     <text wx:if="{{!mine}}" class="h2 block space-bottom">兴趣小组</text>
@@ -11,14 +11,14 @@
     </view>
     <view wx:if="{{mine && !groups.length}}" class="empty">还没有加入兴趣小组<button class="btn btn-outline space-top" data-id="all" bindtap="select">查看全部小组</button></view>
   </view>
-  <button wx:if="{{!mine && role === 'resident' && !error}}" class="btn btn-main space-top" bindtap="create" hover-class="community-pressed">发起活动</button>
-  <button wx:if="{{role === 'guest' && !error}}" class="btn btn-outline space-top" bindtap="joinCommunity">加入小区后可报名</button>
-  <view wx:if="{{!mine}}" class="activity-filters">
+  <button wx:if="{{!mine && !registered && role === 'resident' && !error}}" class="btn btn-main space-top" bindtap="create" hover-class="community-pressed">发起活动</button>
+  <button wx:if="{{!registered && role === 'guest' && !error}}" class="btn btn-outline space-top" bindtap="joinCommunity">加入小区后可报名</button>
+  <view wx:if="{{!mine && !registered}}" class="activity-filters">
     <button wx:for="{{filters}}" wx:key="id" class="activity-filter {{current === item.id ? 'selected' : ''}}" aria-pressed="{{current === item.id}}" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}</button>
   </view>
   <view wx:if="{{loading}}" class="empty">正在加载活动…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
-  <view wx:elif="{{!mine && !items.length}}" class="empty">这里暂时没有近期活动</view>
+  <view wx:elif="{{!mine && !items.length}}" class="empty">{{registered ? '还没有已报名且未开始的活动' : '这里暂时没有近期活动'}}</view>
   <block wx:if="{{!mine && !loading && !error}}">
   <view wx:for="{{items}}" wx:key="id" class="activity-row">
     <image class="activity-picture" src="{{item.image}}" mode="aspectFill" lazy-load aria-hidden="true"/>

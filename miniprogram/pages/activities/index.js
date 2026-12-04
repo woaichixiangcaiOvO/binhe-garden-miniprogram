@@ -4,12 +4,14 @@ const ui = require('../../lib/ui')
 Page({
   data: {
     large: false, current: 'all', filters: [{ id: 'all', name: '全部' }, ...activities.categories],
-    rows: [], items: [], groups: [], showGroups: false, mine: false, role: '', loading: true, error: '', pending: ''
+    rows: [], items: [], groups: [], showGroups: false, mine: false, registered: false, role: '', loading: true, error: '', pending: ''
   },
   onLoad(query) {
     const mine = query.view === 'mine'
-    this.setData({ mine, showGroups: mine || query.view === 'groups' })
+    const registered = query.view === 'registered'
+    this.setData({ mine, registered, showGroups: mine || query.view === 'groups' })
     if (mine) ui.setTitle('已加入的小组')
+    if (registered) ui.setTitle('我报名的活动')
   },
   onShow() {
     this.setData({ large: formal.large() })
@@ -19,10 +21,11 @@ Page({
   async refresh() {
     const request = (this.boardRequest || 0) + 1
     this.boardRequest = request
-    this.setData({ error: '' })
+    this.setData({ error: '', loading: this.data.loading || this.data.registered })
     try {
-      const { rows, groups, role } = await activities.browse()
+      const { rows: upcoming, groups, role } = await activities.browse()
       if (request !== this.boardRequest) return
+      const rows = this.data.registered && role !== 'resident' ? [] : upcoming
       this.setData({
         rows, role, groups: this.groupRows(groups), items: this.filtered(rows, this.data.current), loading: false
       })
@@ -45,6 +48,7 @@ Page({
     this.setData({ current, items: this.filtered(this.data.rows, current) })
   },
   filtered(rows, current) {
+    if (this.data.registered) return rows.filter(item => item.signedUp)
     return current === 'all' ? rows : rows.filter(item => item.category === current)
   },
   create() {

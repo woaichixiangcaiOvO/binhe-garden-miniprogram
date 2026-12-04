@@ -23,6 +23,7 @@ Page({
     else if (['repairs', 'moderation', 'resident-invites'].includes(name)) ui.open(name)
     else if (name === 'aid') ui.neighbor('aid', { mine: true })
     else if (name === 'clubs') ui.open('activities', { view: 'mine' })
+    else if (name === 'registered' && this.data.account?.role === 'resident') ui.open('activities', { view: 'registered' })
     else cloud.inDevelopment()
   }
 })

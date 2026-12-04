@@ -231,6 +231,36 @@ test('手动滑动时暂停自动轮播，松手后再更新消息卡片', async
   assert.equal(home.data.hasUnread, true)
 })
 
+test('住户的已报名活动只显示本人报名的近期活动，取消后立即移出列表', async t => {
+  const { actions } = fixture(t, (action, data) => {
+    if (action === 'activityBoard') return {
+      role: 'resident', groups: [], rows: [
+        { id: 1, category: 'badminton', title: '已报名活动', signedUp: true, remaining: 0 },
+        { id: 2, category: 'chess', title: '未报名活动', signedUp: false, remaining: 4 },
+        { id: 3, category: 'fitness', title: '我发起的活动', organizer: true, signedUp: false, remaining: 5 }
+      ]
+    }
+    assert.equal(action, 'activityRsvp')
+    assert.deepEqual(data, { id: 1, joined: false })
+    return { joined: false, remaining: 1 }
+  })
+  const me = page('pages/me/index')
+  me.setData({ account: { role: 'resident' } })
+  me.go(event({ name: 'registered' }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/activities/index?view=registered'])
+  const board = page('pages/activities/index')
+  board.onLoad({ view: 'registered' })
+  await board.onShow()
+  assert.deepEqual(board.data.items.map(item => item.id), [1])
+  await board.rsvp(event({ id: 1 }))
+  assert.deepEqual(board.data.items, [])
+
+  const publicBoard = page('pages/activities/index')
+  publicBoard.onLoad({})
+  await publicBoard.onShow()
+  assert.deepEqual(publicBoard.data.items.map(item => item.id), [1, 2, 3])
+})
+
 test('邻里优先显示可接的求助，并读取最近一场活动', async t => {
   const created_at = '2026-12-03T10:00:00Z'
   const tasks = [
