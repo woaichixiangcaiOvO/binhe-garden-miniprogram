@@ -16,3 +16,61 @@
 .activity-status{color:#086447;font-weight:700}
 .group-row{justify-content:space-between;background:#fffdf7;border:1px solid #e7eade;border-radius:20rpx;padding:12rpx 18rpx;margin-bottom:12rpx}
 .group-name{min-height:64rpx;padding:8rpx 4rpx;text-align:left;font-size:inherit;font-weight:700}
+
+.resident-activity-list .activity-intro,
+.resident-activity-list .activity-tag,
+.resident-activity-list .activity-hide-availability { display: none; }
+
+.resident-activity-list .activity-create {
+  width: max-content;
+  min-height: 88rpx;
+  margin: 0 0 0 auto;
+  padding: 8rpx 0 8rpx 20rpx;
+  color: #086447;
+  background: transparent;
+}
+.resident-activity-list .activity-create::before { content: '＋'; margin-right: 5rpx; }
+.resident-activity-list .activity-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4rpx;
+  margin: 0;
+  border-bottom: 1rpx solid #e1d9ca;
+}
+.resident-activity-list .activity-filter {
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 10rpx 3rpx;
+  border-bottom: 4rpx solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.resident-activity-list .activity-filter.selected { border-color: #086447; }
+.resident-activity-list .activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+  margin: 0;
+  padding: 24rpx 0;
+  border: 0;
+  border-bottom: 1rpx solid #e1d9ca;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+.resident-activity-list .activity-row:last-child { border-bottom: 0; }
+.resident-activity-list .activity-picture { flex: none; width: 26%; height: auto; aspect-ratio: 1; border-radius: 14rpx; }
+.resident-activity-list .activity-info { flex: 1; min-width: 0; padding: 0; }
+.resident-activity-list .activity-name { margin: 0 0 7rpx; overflow-wrap: break-word; }
+.resident-activity-list .activity-info .summary { margin: 0 0 4rpx; font-size: .9em; }
+.resident-activity-list .activity-actions { gap: 8rpx; margin-top: 9rpx; }
+.resident-activity-list .activity-actions .grow { min-width: max-content; }
+.resident-activity-list .activity-actions button {
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 7rpx 17rpx;
+  border-radius: 12rpx;
+}
+.resident-activity-list .activity-actions .btn-outline { background: transparent; }
+.resident-activity-list .activity-full { color: #5d6b62; font-weight: 400; }
