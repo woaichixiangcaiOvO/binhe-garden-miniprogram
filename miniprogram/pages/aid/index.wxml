@@ -2,6 +2,45 @@
   <view wx:if="{{loading}}" class="empty">正在加载求助…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
   <view wx:elif="{{!task}}" class="empty">这条求助已不可用</view>
+  <block wx:elif="{{residentView}}">
+    <view class="section resident-aid">
+      <view class="resident-aid-heading line">
+        <text class="badge resident-aid-status {{task.status === 'published' ? task.state : 'waiting'}}">{{task.label}}</text>
+        <text class="h1 block summary">{{task.title}}</text>
+        <text class="small muted block summary">{{task.author}} · {{task.time}}</text>
+        <text wx:if="{{task.participation}}" class="small muted block">{{task.participation}}</text>
+      </view>
+      <view class="resident-aid-copy">
+        <text class="summary">{{task.body}}</text>
+        <text wx:if="{{task.reason}}" class="small muted summary space-top">{{task.reason}}</text>
+        <button wx:if="{{task.status === 'published' && task.canReport}}" class="resident-aid-report" bindtap="report">举报</button>
+      </view>
+      <text wx:if="{{task.nextStep}}" class="small block resident-aid-hint">{{task.nextStep}}</text>
+      <block wx:if="{{task.status === 'published'}}">
+        <view wx:if="{{task.state === 'done'}}" class="finished">
+          <image class="completion" src="/assets/aid-complete.gif" mode="aspectFit" aria-label="完成对勾" />
+          <text wx:if="{{task.thanked && (task.own || task.helper)}}" class="strong block">{{task.own ? '已发送感谢' : '发布者向你说了谢谢'}}</text>
+          <button wx:if="{{task.own && !task.thanked}}" class="btn btn-outline space-top" data-verb="thank" bindtap="action" disabled="{{pending}}">发一句谢谢</button>
+        </view>
+        <block wx:else>
+          <text wx:if="{{task.helperName}}" class="small muted block space-top">接单邻居 · {{task.helperName}}</text>
+          <button wx:if="{{task.canContact}}" class="btn btn-outline resident-aid-contact" bindtap="contact" disabled="{{pending}}">
+            <text>查看电话并联系</text><text class="arrow" aria-hidden="true">›</text>
+          </button>
+          <view wx:if="{{task.state === 'open' && !task.own}}" class="fixed resident-aid-footer">
+            <button class="btn btn-main grow" data-verb="take" bindtap="action" disabled="{{pending}}">我来帮忙</button>
+          </view>
+          <view wx:elif="{{task.state === 'helping' && task.helper}}" class="fixed resident-aid-footer">
+            <button class="btn btn-pill resident-aid-giveup grow" data-verb="giveup" bindtap="action" disabled="{{pending}}">无法帮忙</button>
+            <button class="btn btn-main grow" data-verb="helped" bindtap="action" disabled="{{pending}}">已帮完</button>
+          </view>
+          <view wx:elif="{{task.state === 'review' && task.own}}" class="fixed resident-aid-footer">
+            <button class="btn btn-main grow" data-verb="confirm" bindtap="action" disabled="{{pending}}">确认完成</button>
+          </view>
+        </block>
+      </block>
+    </view>
+  </block>
   <block wx:else>
     <image class="hero aid-hero {{task.state === 'done' ? 'done-hero' : ''}}" src="{{task.state === 'done' ? '/assets/pavilion.jpg' : '/assets/river-aid.jpg'}}" mode="aspectFill" aria-hidden="true" />
     <view class="section aid-details">

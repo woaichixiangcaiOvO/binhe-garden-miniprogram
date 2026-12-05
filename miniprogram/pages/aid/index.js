@@ -12,15 +12,21 @@ const actions = {
 const successMessages = { take: '已接单', giveup: '已放弃，求助重新开放', helped: '已提交，等待发布者确认', confirm: '已确认完成', thank: '已发送感谢' }
 
 Page({
-  data: { large: false, task: null, loading: true, error: '', pending: false },
+  data: { large: false, task: null, residentView: false, loading: true, error: '', pending: false },
   onLoad(query) { this.id = Number(query.id) },
   onShow() { return this.refresh() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async refresh() {
     this.setData({ large: cloud.large(), loading: true, error: '' })
     try {
-      const task = await cloud.call('aidDetail', { id: this.id })
-      this.setData({ task: task ? neighbor.aidSummary(task) : null })
+      const [task, role] = await Promise.all([
+        cloud.call('aidDetail', { id: this.id }),
+        this.viewerRole || cloud.call('session').then(account => account.role).catch(() => '')
+      ])
+      this.viewerRole = role
+      const residentView = role === 'resident'
+      if (residentView && !this.data.residentView) ui.setTitle('求助详情')
+      this.setData({ task: task ? neighbor.aidSummary(task) : null, residentView })
     } catch (error) { this.setData({ task: null, error: error.message || '暂时无法加载求助' }) }
     finally { this.setData({ loading: false }) }
   },
