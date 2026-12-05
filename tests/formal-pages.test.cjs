@@ -167,6 +167,43 @@ test('住户详情显示最新维修结果，逆序展示仍能刷新旧照片',
   assert.equal(detail.data.residentSteps[0].text, '居民已确认完成')
 })
 
+test('设施位置可在离线时展开和搜索，恢复网络后地图沿用选中设施', t => {
+  const { callHistory } = fixture(t, () => { throw new Error('设施列表无需调用云端') })
+  let networkChange
+  wx.getNetworkType = ({ success }) => success({ networkType: 'none' })
+  wx.onNetworkStatusChange = callback => { networkChange = callback }
+  wx.offNetworkStatusChange = callback => assert.equal(callback, networkChange)
+  const map = page('pages/map/index')
+  map.onLoad()
+  assert.equal(map.data.offline, true)
+  assert.equal(map.data.items.length, 6)
+  assert.ok(map.data.items.every(item => item.location))
+  assert.equal(map.data.expandedId, 1)
+
+  map.pick(event({ id: 3 }))
+  assert.equal(map.data.expandedId, 3)
+  map.pick(event({ id: 3 }))
+  assert.equal(map.data.expandedId, null)
+
+  map.search(event({}, ' b1 '))
+  assert.deepEqual(map.data.items.map(item => item.name), ['充电桩'])
+  assert.equal(map.data.expandedId, 2)
+  networkChange({ isConnected: true })
+  assert.equal(map.data.offline, false)
+  assert.equal(map.data.markers[0].id, 2)
+  assert.equal(map.data.markers[0].callout.display, 'ALWAYS')
+
+  map.clearSearch()
+  map.markerTap({ detail: { markerId: 4 } })
+  assert.equal(map.data.expandedId, 4)
+  assert.equal(map.data.selected.id, 4)
+  map.search(event({}, '不存在的设施'))
+  assert.deepEqual(map.data.markers, [])
+  assert.equal(map.data.expandedId, null)
+  assert.deepEqual(callHistory, [])
+  map.onUnload()
+})
+
 test('所有正式版路由、模板事件和本地素材存在', () => {
   for (const item of manifest.tabBar.list) {
     assert.ok(manifest.pages.includes(item.pagePath))
