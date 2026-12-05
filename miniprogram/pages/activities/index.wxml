@@ -1,7 +1,7 @@
-<view class="page activity-page {{large ? 'large' : ''}} {{role === 'resident' && !showGroups && !mine && !registered ? 'resident-activity-list' : ''}}">
-  <view class="activity-intro">
+<view class="page activity-page {{large ? 'large' : ''}} {{registered ? 'resident-activity-list registered-activity-list' : role === 'resident' && !showGroups && !mine ? 'resident-activity-list resident-upcoming-list' : ''}}">
+  <view wx:if="{{!registered}}" class="activity-intro">
     <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
-    <text class="h1 block">{{registered ? '我报名的活动' : mine ? '已加入的小组' : '近期活动'}}</text>
+    <text class="h1 block">{{mine ? '已加入的小组' : '近期活动'}}</text>
   </view>
   <view wx:if="{{showGroups && !loading && !error}}" class="space-top">
     <text wx:if="{{!mine}}" class="h2 block space-bottom">兴趣小组</text>
@@ -18,17 +18,21 @@
   </view>
   <view wx:if="{{loading}}" class="empty">正在加载活动…</view>
   <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
-  <view wx:elif="{{!mine && !items.length}}" class="empty">{{registered ? '还没有已报名且未开始的活动' : '这里暂时没有近期活动'}}</view>
+  <view wx:elif="{{registered && !items.length}}" class="empty">
+    <text class="block">还没有已报名且未开始的活动</text>
+    <button wx:if="{{role === 'resident'}}" class="btn btn-outline registered-empty-link" bindtap="browseUpcoming" hover-class="community-pressed">查看近期活动</button>
+  </view>
+  <view wx:elif="{{!mine && !items.length}}" class="empty">这里暂时没有近期活动</view>
   <block wx:if="{{!mine && !loading && !error}}">
   <view wx:for="{{items}}" wx:key="id" class="activity-row">
     <image class="activity-picture" src="{{item.image}}" mode="aspectFill" lazy-load aria-hidden="true"/>
     <view class="activity-info">
       <text class="activity-tag">{{item.categoryName}}</text>
       <text class="h2 block activity-name">{{item.title}}</text>
-      <text class="summary block">{{item.time}}</text>
+      <text class="summary block activity-time">{{item.time}}</text>
       <text class="summary block">{{item.place}}</text>
       <view class="activity-actions">
-        <view class="grow">
+        <view wx:if="{{!registered}}" class="grow">
           <text wx:if="{{item.remaining !== null}}" class="small muted block {{item.signedUp || item.status === '已满员' ? 'activity-hide-availability' : ''}}">剩余 {{item.remaining}} 个名额</text>
           <text wx:if="{{item.status}}" class="small activity-status block {{item.status === '已满员' ? 'activity-full' : ''}}">{{item.status}}</text>
         </view>

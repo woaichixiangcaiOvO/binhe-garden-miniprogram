@@ -21,7 +21,7 @@
 .resident-activity-list .activity-tag,
 .resident-activity-list .activity-hide-availability { display: none; }
 
-.resident-activity-list { padding-bottom: calc(154rpx + env(safe-area-inset-bottom)); }
+.resident-upcoming-list { padding-bottom: calc(154rpx + env(safe-area-inset-bottom)); }
 .resident-activity-list .activity-create {
   position: fixed;
   right: 24rpx;
@@ -80,3 +80,5 @@
 }
 .resident-activity-list .activity-actions .btn-outline { background: transparent; }
 .resident-activity-list .activity-full { color: #5d6b62; font-weight: 400; }
+.registered-activity-list .activity-time { color: #086447; font-weight: 700; }
+.registered-empty-link { width: max-content; max-width: 100%; min-height: 44px; margin: 18rpx auto 0; }

@@ -54,6 +54,7 @@ Page({
   create() {
     ui.form('event', this.data.current === 'all' ? {} : { category: this.data.current })
   },
+  browseUpcoming() { ui.open('activities') },
   joinCommunity() { ui.form('join') },
   async membership(event) {
     if (this.data.pending) return

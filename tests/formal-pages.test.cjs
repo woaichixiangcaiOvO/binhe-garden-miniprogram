@@ -503,6 +503,8 @@ test('住户的已报名活动只显示本人报名的近期活动，取消后�
   assert.deepEqual(board.data.items.map(item => item.id), [1])
   await board.rsvp(event({ id: 1 }))
   assert.deepEqual(board.data.items, [])
+  board.browseUpcoming()
+  assert.deepEqual(actions.at(-1), ['push', '/pages/activities/index'])
 
   const publicBoard = page('pages/activities/index')
   publicBoard.onLoad({})
