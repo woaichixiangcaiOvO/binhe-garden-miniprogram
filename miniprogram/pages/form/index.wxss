@@ -27,3 +27,9 @@
 .event-group.chosen { border-color: #086447; color: #086447; background: #e6eedc; }
 .event-fields .date-pickers .event-date { flex: 1.25; }
 .event-other-place, .event-capacity-help { margin-top: 10rpx; }
+.page.resident-task-form { padding-bottom: calc(190rpx + env(safe-area-inset-bottom)); }
+.resident-task-fields .field { margin-bottom: 29rpx; }
+.resident-task-fields .field-control { min-height: 44px; border-color: #b9ad9d; background: #fdfaf4; }
+.resident-task-fields textarea.field-control { min-height: 185rpx; }
+.resident-task-phone-hint { margin-top: 8rpx; }
+.resident-task-publish-hint { margin-bottom: 14rpx; text-align: center; }

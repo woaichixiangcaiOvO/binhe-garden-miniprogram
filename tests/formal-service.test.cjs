@@ -294,7 +294,12 @@ test('互助仅有一位接单人，号码按同意和当前接单状态授权',
   const input = { title: '体验求助', body: '测试流程', phone: testPhone, requestId: 'aid-one' }
   await denied('A', 'aidCreate', input)
   const id = await ok('A', 'aidCreate', { ...input, consent: true })
-  await ok('office', 'moderate', { id, decision: 'published' })
+  assert.equal(await ok('A', 'aidCreate', { ...input, consent: true }), id)
+  assert.equal((await ok('B', 'aidDetail', { id })).status, 'published')
+  assert.equal((await ok('B', 'aidBoard')).filter(item => item.id === id).length, 1)
+  assert.deepEqual((await ok('office', 'moderationQueue')).pending, [])
+  await denied('worker', 'aidCreate', { ...input, consent: true })
+  await denied('visitor', 'aidCreate', { ...input, consent: true })
   assert.equal(JSON.stringify(await ok('B', 'aidBoard')).includes(testPhone), false)
   await denied('B', 'aidContact', { id })
   const attempt = who => call(who, 'aidChange', { id, verb: 'take', requestId: 'take-' + who })
@@ -315,6 +320,9 @@ test('互助仅有一位接单人，号码按同意和当前接单状态授权',
   await denied(other, 'aidContact', { id })
   await change('A', 'thank')
   assert.equal((await ok(other, 'aidDetail', { id })).thanked, true)
+  await ok('B', 'report', { id, reason: '测试举报入口' })
+  const [report] = (await ok('office', 'moderationQueue')).reports
+  assert.equal(report.contentId, id)
 })
 
 test('物业可以参与互助，个人操作仍按发布者和接单人授权', async t => {
@@ -322,7 +330,6 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   const id = await ok('A', 'aidCreate', {
     title: '居民求助', body: '物业协助测试', phone: testPhone, consent: true, requestId: 'resident-aid'
   })
-  await ok('office', 'moderate', { id, decision: 'published' })
   await denied('worker', 'aidBoard')
   await denied('visitor', 'aidBoard')
   await denied('office', 'aidContact', { id })
@@ -381,7 +388,7 @@ test('物业可以参与互助，个人操作仍按发布者和接单人授权',
   const otherId = await ok('A', 'aidCreate', {
     title: '居民求助', body: '另一条同名求助', requestId: 'resident-aid-other'
   })
-  await ok('office', 'moderate', { id: otherId, decision: 'published' })
+  await ok('B', 'aidChange', { id: otherId, verb: 'take', requestId: 'take-other-aid' })
   assert.deepEqual((await inbox('A')).filter(item => item.aidId).map(item => item.aidId), [otherId, id])
 
 

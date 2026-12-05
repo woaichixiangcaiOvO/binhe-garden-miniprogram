@@ -55,6 +55,34 @@ function fixture(t, handle) {
 
 const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
 
+test('住户发布求助和物业提交审核复用电话授权与原入口', async t => {
+  let role = 'resident'
+  const { callHistory, actions } = fixture(t, action => {
+    if (action === 'session') return { role }
+    assert.equal(action, 'aidCreate')
+    return 11
+  })
+  for (const [account, published] of [['resident', true], ['office', false]]) {
+    role = account
+    const form = page('pages/form/index')
+    await form.onLoad({ kind: 'task' })
+    assert.equal(form.data.residentTask, published)
+    form.input(event({ key: 'title' }, '帮忙取包裹'))
+    form.input(event({ key: 'body' }, '请到小区快递站取件'))
+    form.input(event({ key: 'phone' }, '13800000000'))
+    await form.save()
+    assert.deepEqual(actions.at(-1), ['toast', '请填写有效手机号并同意共享'])
+    form.shareTaskPhone(event({}, true))
+    await form.save()
+    assert.equal(callHistory.at(-1).action, 'aidCreate')
+    assert.equal(callHistory.at(-1).data.consent, true)
+    assert.deepEqual(actions.slice(-2), [
+      ['toast', published ? '求助已发布' : '求助已提交审核'],
+      ['redirect', '/pages/aid/index?id=11']
+    ])
+  }
+})
+
 test('发起活动实时显示其他住户名额，提交仍发送总名额', async t => {
   const { callHistory, actions } = fixture(t, action => {
     if (action === 'session') return { role: 'resident' }

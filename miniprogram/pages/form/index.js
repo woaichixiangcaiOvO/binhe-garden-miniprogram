@@ -15,7 +15,7 @@ function eventCapacity(value) {
 Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
-    order: null, group: null, availableSlots: null, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false,
+    order: null, group: null, availableSlots: null, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false, residentTask: false,
     publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0
   },
   onLoad(query) {
@@ -45,7 +45,8 @@ Page({
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
       const group = kind === 'event' ? categories.find(item => item.id === this.query.category) || null : null
       const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)
-      this.setData({ fields, order, group, availableSlots: null, today, address: account.address || '', valid: true })
+      const residentTask = kind === 'task' && account.role === 'resident'
+      this.setData({ fields, order, group, availableSlots: null, today, address: account.address || '', valid: true, residentTask })
     } catch (error) { this.setData({ valid: false, error: error.message }) }
     finally { this.setData({ loading: false }) }
   },
@@ -174,7 +175,7 @@ Page({
     const id = await cloud.call(action, payload)
     this.setData({ retrySubmission: false })
     wx.hideKeyboard()
-    const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布', task: '求助已提交审核' }[kind] || '已提交'
+    const success = { join: '已加入社区', profile: '资料已保存', event: '活动已发起', notice: '通知已发布', task: this.data.residentTask ? '求助已发布' : '求助已提交审核' }[kind] || '已提交'
     ui.notice(success, 'success')
     const fail = () => wx.switchTab({ url: '/pages/home/index' })
     if (kind === 'repair') wx.redirectTo({ url: '/pages/repair-detail/index?id=' + id, fail })

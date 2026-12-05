@@ -1,5 +1,5 @@
 <import src="../../templates/photo-form.wxml" />
-<view class="page pad-bottom {{large ? 'large' : ''}} ui-form">
+<view class="page pad-bottom {{large ? 'large' : ''}} ui-form {{residentTask ? 'resident-task-form' : ''}}">
   <view wx:if="{{loading}}" class="empty">正在加载…</view>
   <view wx:elif="{{!valid}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="load">重新加载</button></view>
   <view wx:elif="{{retrySubmission}}" class="card space-top">
@@ -149,6 +149,28 @@
       </view>
     </block>
 
+    <view wx:elif="{{residentTask}}" class="resident-task-fields">
+      <view class="field">
+        <text class="field-label">求助标题 <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="如 帮忙取一个小包裹" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="求助标题，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">求助说明 <text class="required" aria-hidden="true">*</text></text>
+        <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="300" placeholder="说明需要什么帮助和约定地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="求助说明，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">联系电话 <text class="small muted">（选填）</text></text>
+        <input class="field-control" type="number" data-key="phone" value="{{fields.phone}}" maxlength="11" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="联系电话，选填" />
+      </view>
+      <view wx:if="{{fields.phone}}" class="field">
+        <view class="between">
+          <text class="grow strong">向当前接单人共享电话</text>
+          <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向当前接单人共享联系电话" />
+        </view>
+        <text class="small muted block resident-task-phone-hint">仅在进行中和待确认时可查看。</text>
+      </view>
+    </view>
+
     <block wx:elif="{{kind === 'task'}}">
       <view class="field"><text class="field-label">求助标题</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="如 帮忙取一个小包裹" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <view class="field"><text class="field-label">求助说明</text><textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="300" placeholder="说明需要什么帮助和约定地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
@@ -160,6 +182,9 @@
       <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
     </block>
 
-    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? '提交审核' : '确认提交'}}</button></view>
+    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}">
+      <text wx:if="{{residentTask}}" class="small muted block resident-task-publish-hint">发布后，小区居民就能看到。</text>
+      <button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? (residentTask ? '发布求助' : '提交审核') : '确认提交'}}</button>
+    </view>
   </block>
 </view>
