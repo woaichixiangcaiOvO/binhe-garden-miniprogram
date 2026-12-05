@@ -1,9 +1,4 @@
 .form-hero { width: calc(100% + 48rpx); height: 146rpx; margin: -26rpx -24rpx 28rpx; }
-.form-card .field:last-child { margin-bottom: 0; }
-.member-banner { height: 170rpx; border-radius: 18rpx; overflow: hidden; position: relative; margin-bottom: 22rpx; background: #e7eddb; }
-.member-banner image { position: absolute; height: 100%; width: 100%; }
-.member-banner > view { position: relative; padding: 22rpx; color: #133c27; }
-.invite-note { width: max-content; padding: 7rpx 21rpx; border-radius: 100rpx; margin: 0 auto 18rpx; background: #e5ecd4; font-weight: 700; }
 .required { color: #c65117; }
 .repair-fields { margin-top: 30rpx; }
 .repair-fields .field-control { background: #fdfaf4; border-color: #d1cbbd; }
@@ -34,6 +29,8 @@
 .resident-task-publish-hint { margin-bottom: 14rpx; text-align: center; }
 .profile-address { padding-bottom: 24rpx; margin-bottom: 26rpx; }
 .profile-community { margin-top: 10rpx; }
-.profile-fields .field { margin-bottom: 29rpx; }
-.profile-fields .field:last-child { margin-bottom: 0; }
-.profile-fields .field-control { min-height: 44px; border-color: #b9ad9d; background: #fdfaf4; }
+.member-fields .field { margin-bottom: 29rpx; }
+.member-fields .field:last-child { margin-bottom: 0; }
+.member-fields .field-control { min-height: 44px; border-color: #b9ad9d; background: #fdfaf4; }
+.join-community-name { margin-bottom: 34rpx; }
+.join-code-hint { margin-top: 10rpx; }

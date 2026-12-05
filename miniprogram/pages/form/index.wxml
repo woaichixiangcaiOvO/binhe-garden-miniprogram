@@ -8,21 +8,16 @@
     <button class="btn btn-main space-top" bindtap="retryPending" loading="{{submitting}}" disabled="{{submitting}}">重试上一次提交</button>
   </view>
   <block wx:else>
-    <block wx:if="{{kind === 'join'}}">
-      <view class="member-banner">
-        <image src="/assets/river-clear.jpg" mode="aspectFill" />
-        <view><text class="h1 block">钱塘滨和花园</text></view>
-      </view>
-      <view class="invite-note">同住家人可按邀请码次数分别加入</view>
-      <view class="card form-card">
-        <view class="field"><text class="field-label">邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入收到的 16 位邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">昵称</text><input class="field-control strong-border" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">联系电话</text><input class="field-control strong-border" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="选填" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      </view>
-    </block>
-
-    <view wx:elif="{{kind === 'profile'}}" class="profile-fields">
-      <view class="line profile-address">
+    <view wx:if="{{kind === 'join' || kind === 'profile'}}" class="member-fields">
+      <block wx:if="{{kind === 'join'}}">
+        <text class="h2 green block join-community-name">钱塘滨和花园</text>
+        <view class="field">
+          <text class="field-label">邀请码 <text class="required" aria-hidden="true">*</text></text>
+          <input class="field-control" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入 16 位邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="邀请码，必填" />
+          <text class="small muted block join-code-hint">同住家人可以按邀请码可用次数分别加入。</text>
+        </view>
+      </block>
+      <view wx:else class="line profile-address">
         <text class="h2 block">已绑定住址</text>
         <text class="muted block profile-community">钱塘滨和花园</text>
         <text class="muted summary">{{address || '暂无绑定住址'}}</text>
