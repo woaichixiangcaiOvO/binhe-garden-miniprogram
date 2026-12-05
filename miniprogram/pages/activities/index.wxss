@@ -21,13 +21,19 @@
 .resident-activity-list .activity-tag,
 .resident-activity-list .activity-hide-availability { display: none; }
 
+.resident-activity-list { padding-bottom: calc(154rpx + env(safe-area-inset-bottom)); }
 .resident-activity-list .activity-create {
+  position: fixed;
+  right: 24rpx;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  z-index: 4;
   width: max-content;
-  min-height: 88rpx;
-  margin: 0 0 0 auto;
-  padding: 8rpx 0 8rpx 20rpx;
-  color: #086447;
-  background: transparent;
+  min-height: 44px;
+  margin: 0;
+  padding: 14rpx 28rpx;
+  border-radius: 100rpx;
+  color: #fffdf7;
+  background: #086447;
 }
 .resident-activity-list .activity-create::before { content: '＋'; margin-right: 5rpx; }
 .resident-activity-list .activity-filters {
