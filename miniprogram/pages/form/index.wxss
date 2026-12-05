@@ -4,8 +4,6 @@
 .member-banner image { position: absolute; height: 100%; width: 100%; }
 .member-banner > view { position: relative; padding: 22rpx; color: #133c27; }
 .member-banner .h2 { margin-top: 13rpx; }
-.event-banner { height: 240rpx; }
-.event-banner > view { width: 75%; }
 .invite-note { width: max-content; padding: 7rpx 21rpx; border-radius: 100rpx; margin: 0 auto 18rpx; background: #e5ecd4; font-weight: 700; }
 .required { color: #c65117; }
 .repair-fields { margin-top: 30rpx; }
@@ -21,3 +19,11 @@
 .upload-tile { width: 164rpx; min-height: 164rpx; gap: 8rpx; padding: 9rpx; }
 .date-pickers picker { flex: 1; min-width: 0; }
 .inline-submit { margin-top: 30rpx; }
+.event-fields .field { margin-bottom: 29rpx; }
+.event-fields .field:last-child { margin-bottom: 0; }
+.event-fields .field-control, .event-group { min-height: 44px; border-color: #b9ad9d; background: #fdfaf4; }
+.event-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12rpx; }
+.event-group { padding: 8rpx; border: 1px solid #b9ad9d; border-radius: 14rpx; }
+.event-group.chosen { border-color: #086447; color: #086447; background: #e6eedc; }
+.event-fields .date-pickers .event-date { flex: 1.25; }
+.event-other-place, .event-capacity-help { margin-top: 10rpx; }

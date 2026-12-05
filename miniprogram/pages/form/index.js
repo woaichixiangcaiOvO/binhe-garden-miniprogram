@@ -2,17 +2,21 @@ const ui = require('../../lib/ui')
 const media = require('../../lib/media')
 const cloud = require('../../lib/formal')
 const { categories } = require('../../lib/activities')
-const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起小组活动', notice: '发布社区通知', task: '发布无偿求助' }
+const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起活动', notice: '发布社区通知', task: '发布无偿求助' }
 const publicPlaces = ['单元门', '公共楼道', '园区道路', '公共活动区', '其他公共区域']
 const issues = ['门禁无法正常关闭', '公共照明不亮', '设施损坏', '其他问题']
 const eventPlaces = ['小区活动室', '园区球场', '园区健身区', '其他地点']
-const groupNames = categories.map(item => item.name)
+
+function eventCapacity(value) {
+  const capacity = Number(value)
+  return Number.isInteger(capacity) && capacity >= 1 && capacity <= 100 ? capacity : null
+}
 
 Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
-    order: null, group: null, groupIndex: 0, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false,
-    publicPlaces, issues, eventPlaces, groupNames, placeIndex: 0, issueIndex: 0
+    order: null, group: null, availableSlots: null, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false,
+    publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0
   },
   onLoad(query) {
     this.query = query
@@ -39,16 +43,22 @@ Page({
         startDate: '', startTime: '', endDate: '', endTime: '', autoExpiry: false, expiryDate: '', expiryTime: '', phoneConsent: false
       }
       if (kind === 'profile') { fields.name = account.name; fields.phone = account.phone || '' }
-      const groupIndex = categories.findIndex(item => item.id === this.query.category)
-      const group = kind === 'event' && groupIndex >= 0 ? categories[groupIndex] : null
+      const group = kind === 'event' ? categories.find(item => item.id === this.query.category) || null : null
       const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)
-      this.setData({ fields, order, group, groupIndex: Math.max(0, groupIndex), today, address: account.address || '', valid: true })
+      this.setData({ fields, order, group, availableSlots: null, today, address: account.address || '', valid: true })
     } catch (error) { this.setData({ valid: false, error: error.message }) }
     finally { this.setData({ loading: false }) }
   },
   input(event) {
     const key = event.currentTarget.dataset.key
-    if (key in this.data.fields) this.setData({ ['fields.' + key]: event.detail.value })
+    if (!(key in this.data.fields)) return
+    const { value } = event.detail
+    const updates = { ['fields.' + key]: value }
+    if (this.data.kind === 'event' && key === 'capacity') {
+      const capacity = eventCapacity(value)
+      updates.availableSlots = capacity === null ? null : capacity - 1
+    }
+    this.setData(updates)
   },
   pickPlace(event) {
     const placeIndex = Number(event.detail.value)
@@ -56,8 +66,8 @@ Page({
     this.setData({ placeIndex, 'fields.place': choices[placeIndex] })
   },
   pickGroup(event) {
-    const groupIndex = Number(event.detail.value)
-    this.setData({ groupIndex, group: categories[groupIndex] })
+    const group = categories.find(item => item.id === event.currentTarget.dataset.id)
+    if (group) this.setData({ group })
   },
   pickIssue(event) {
     const issueIndex = Number(event.detail.value)
@@ -134,11 +144,11 @@ Page({
     if (kind === 'event') {
       const group = this.data.group
       const place = fields.place === '其他地点' ? fields.customPlace.trim() : fields.place
-      const capacity = Number(fields.capacity)
+      const capacity = eventCapacity(fields.capacity)
       if (!group) { ui.notice('请选择兴趣小组'); return }
       if (!fields.title.trim() || !place) { ui.notice('请填写活动名称和地点'); return }
       if (!fields.date || !fields.clock) { ui.notice('请选择活动日期和时间'); return }
-      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) { ui.notice('总名额应为 1 至 100 的整数'); return }
+      if (capacity === null) { ui.notice('总名额应为 1 至 100 的整数'); return }
       Object.assign(values, { category: group.id, place, capacity })
     }
     this.setData({ submitting: true })

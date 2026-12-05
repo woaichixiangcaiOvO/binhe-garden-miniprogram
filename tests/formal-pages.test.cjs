@@ -55,6 +55,43 @@ function fixture(t, handle) {
 
 const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
 
+test('发起活动实时显示其他住户名额，提交仍发送总名额', async t => {
+  const { callHistory, actions } = fixture(t, action => {
+    if (action === 'session') return { role: 'resident' }
+    assert.equal(action, 'activityCreate')
+    return 21
+  })
+  const form = page('pages/form/index')
+  await form.onLoad({ kind: 'event', category: 'badminton' })
+  assert.equal(form.data.group.id, 'badminton')
+  assert.equal(form.data.availableSlots, null)
+  form.pickGroup(event({ id: 'chess' }))
+  assert.equal(form.data.group.id, 'chess')
+
+  for (const [capacity, slots] of [['8', 7], ['1', 0], ['100', 99], ['101', null], ['0', null], ['', null]]) {
+    form.input(event({ key: 'capacity' }, capacity))
+    assert.equal(form.data.availableSlots, slots)
+  }
+  form.pickPlace(event({}, '3'))
+  form.input(event({ key: 'title' }, '邻里象棋交流'))
+  form.input(event({ key: 'customPlace' }, ' 文化长廊 '))
+  form.input(event({ key: 'date' }, '2099-12-12'))
+  form.input(event({ key: 'clock' }, '09:30'))
+  await form.save()
+  assert.deepEqual(actions.at(-1), ['toast', '总名额应为 1 至 100 的整数'])
+  assert.equal(callHistory.length, 1)
+
+  form.input(event({ key: 'capacity' }, '8'))
+  await form.save()
+  const { action, data } = callHistory.at(-1)
+  assert.equal(action, 'activityCreate')
+  assert.equal(data.category, 'chess')
+  assert.equal(data.place, '文化长廊')
+  assert.equal(data.capacity, 8)
+  assert.equal('availableSlots' in data, false)
+  assert.deepEqual(actions.at(-1), ['back'])
+})
+
 test('报修或带图回填在收不到响应后用原请求恢复', async t => {
   const attempts = { create: 0, result: 0 }
   const { callHistory, actions } = fixture(t, action => {

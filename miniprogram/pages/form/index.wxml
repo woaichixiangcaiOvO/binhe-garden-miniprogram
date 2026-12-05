@@ -62,18 +62,42 @@
       <text class="small muted block space-top">{{fields.outcome === 'fixed' ? '提交后由报修住户确认' : '提交后由物业跟进处理'}}</text>
     </block>
 
-    <block wx:elif="{{kind === 'event'}}">
-      <view class="member-banner event-banner"><image src="{{group ? group.image : '/assets/river-clubs.jpg'}}" mode="aspectFill" /><view><text class="h1">{{group ? group.name : '发起活动'}}</text></view></view>
-      <view class="field"><text class="field-label">兴趣小组</text><picker range="{{groupNames}}" value="{{groupIndex}}" bindchange="pickGroup"><view class="field-control between"><text class="{{group ? '' : 'placeholder'}}">{{group ? group.name : '请选择兴趣小组'}}</text><text class="arrow">›</text></view></picker></view>
-      <view class="field"><text class="field-label">活动名称</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      <view class="field"><text class="field-label">活动地点</text><picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow">›</text></view></picker></view>
-      <input wx:if="{{fields.place === '其他地点'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入其他地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">活动日期和时间</text><view class="between date-pickers">
-        <picker mode="date" value="{{fields.date || today}}" start="{{today}}" data-key="date" bindchange="input"><view class="field-control {{fields.date ? '' : 'placeholder'}}">{{fields.date || '选择日期'}}<text class="arrow">›</text></view></picker>
-        <picker mode="time" value="{{fields.clock || '09:00'}}" data-key="clock" bindchange="input"><view class="field-control {{fields.clock ? '' : 'placeholder'}}">{{fields.clock || '选择时间'}}<text class="arrow">›</text></view></picker>
-      </view></view>
-      <view class="field"><text class="field-label">总名额（含发起人）</text><input class="field-control" type="number" data-key="capacity" value="{{fields.capacity}}" maxlength="3" placeholder="请输入总名额" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-    </block>
+    <view wx:elif="{{kind === 'event'}}" class="event-fields">
+      <view class="field">
+        <text class="field-label">兴趣小组 <text class="required" aria-hidden="true">*</text></text>
+        <view class="event-groups">
+          <button wx:for="{{eventGroups}}" wx:key="id" class="btn event-group {{group.id === item.id ? 'chosen' : ''}}" data-id="{{item.id}}" bindtap="pickGroup" aria-pressed="{{group.id === item.id}}">{{item.name}}</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">活动名称 <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="活动名称，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">活动地点 <text class="required" aria-hidden="true">*</text></text>
+        <picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace" aria-label="活动地点，必填">
+          <view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+        </picker>
+        <input wx:if="{{fields.place === '其他地点'}}" class="field-control event-other-place" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入具体地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="具体地点，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">活动日期和时间 <text class="required" aria-hidden="true">*</text></text>
+        <view class="between date-pickers">
+          <picker class="event-date" mode="date" value="{{fields.date || today}}" start="{{today}}" data-key="date" bindchange="input" aria-label="活动日期，必填">
+            <view class="field-control between {{fields.date ? '' : 'placeholder'}}"><text>{{fields.date || '选择日期'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+          <picker mode="time" value="{{fields.clock || '09:00'}}" data-key="clock" bindchange="input" aria-label="活动时间，必填">
+            <view class="field-control between {{fields.clock ? '' : 'placeholder'}}"><text>{{fields.clock || '选择时间'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">总名额（含发起人） <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" type="number" data-key="capacity" value="{{fields.capacity}}" maxlength="3" placeholder="请输入总名额" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="总名额，含发起人，必填" />
+        <text wx:if="{{availableSlots !== null}}" class="small muted block event-capacity-help">发起人占 1 个名额，其他住户可报名 {{availableSlots}} 人。</text>
+        <text wx:else class="small muted block event-capacity-help">请输入 1 至 100 的整数，发起人占 1 个名额。</text>
+      </view>
+    </view>
 
     <block wx:elif="{{kind === 'notice'}}">
       <view class="field">
