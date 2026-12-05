@@ -55,6 +55,35 @@ function fixture(t, handle) {
 
 const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
 
+test('编辑资料保留绑定住址，要求昵称并允许清空联系电话', async t => {
+  const address = '3幢2单元301室'
+  const { callHistory, actions } = fixture(t, action => {
+    if (action === 'session') return { role: 'resident', name: '小林', phone: '13800000000', address }
+    assert.equal(action, 'profile')
+    return { id: 7 }
+  })
+  const form = page('pages/form/index')
+  await form.onLoad({ kind: 'profile' })
+  assert.equal(form.data.address, address)
+  assert.equal(form.data.fields.phone, '13800000000')
+  form.input(event({ key: 'address' }, '其他住址'))
+  form.input(event({ key: 'name' }, '  '))
+  await form.save()
+  assert.equal(callHistory.length, 1)
+  assert.deepEqual(actions.at(-1), ['toast', '请输入昵称'])
+
+  form.input(event({ key: 'name' }, '邻居小林'))
+  form.input(event({ key: 'phone' }, ''))
+  await form.save()
+  const { action, data } = callHistory.at(-1)
+  assert.equal(action, 'profile')
+  assert.equal(data.name, '邻居小林')
+  assert.equal(data.phone, '')
+  assert.equal('address' in data, false)
+  assert.equal(form.data.address, address)
+  assert.deepEqual(actions.slice(-2), [['toast', '资料已保存'], ['back']])
+})
+
 test('住户发布求助和物业提交审核复用电话授权与原入口', async t => {
   let role = 'resident'
   const { callHistory, actions } = fixture(t, action => {

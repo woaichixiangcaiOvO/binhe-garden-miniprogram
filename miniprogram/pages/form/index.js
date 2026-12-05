@@ -2,7 +2,7 @@ const ui = require('../../lib/ui')
 const media = require('../../lib/media')
 const cloud = require('../../lib/formal')
 const { categories } = require('../../lib/activities')
-const titles = { join: '邀请码加入小区', profile: '个人资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起活动', notice: '发布社区通知', task: '发布无偿求助' }
+const titles = { join: '邀请码加入小区', profile: '编辑资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起活动', notice: '发布社区通知', task: '发布无偿求助' }
 const publicPlaces = ['单元门', '公共楼道', '园区道路', '公共活动区', '其他公共区域']
 const issues = ['门禁无法正常关闭', '公共照明不亮', '设施损坏', '其他问题']
 const eventPlaces = ['小区活动室', '园区球场', '园区健身区', '其他地点']
@@ -99,6 +99,7 @@ Page({
     if (this.data.submitting || this.data.choosing || !this.data.valid || this.data.retrySubmission) return
     const { kind, order, fields, photos } = this.data
     const values = { ...fields }
+    if (kind === 'profile' && !fields.name.trim()) { ui.notice('请输入昵称'); return }
     if (kind === 'repair') {
       values.place = fields.place === '其他公共区域' ? fields.customPlace
         : [fields.place, fields.customPlace].filter(Boolean).join(' · ')
