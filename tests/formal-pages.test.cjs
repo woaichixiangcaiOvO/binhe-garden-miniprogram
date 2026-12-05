@@ -436,6 +436,50 @@ test('手动滑动时暂停自动轮播，松手后再更新消息卡片', async
   assert.equal(home.data.hasUnread, true)
 })
 
+test('住户从我的打开互助记录，待本人确认置顶，返回后更新列表', async t => {
+  let role = 'resident'
+  const created_at = '2026-12-05T08:40:00Z'
+  let rows = [
+    { id: 21, status: 'published', state: 'helping', helper: true, created_at },
+    { id: 22, status: 'published', state: 'review', own: true, created_at },
+    { id: 23, status: 'published', state: 'review', helper: true, created_at },
+    { id: 24, status: 'published', state: 'done', participated: true, created_at },
+    { id: 25, status: 'pending', state: 'open', own: true, created_at }
+  ]
+  const { callHistory, actions } = fixture(t, (action, data) => {
+    if (action === 'session') return { role }
+    assert.equal(action, 'aidBoard')
+    assert.deepEqual(data, { mine: true })
+    return rows
+  })
+  const me = page('pages/me/index')
+  await me.refresh()
+  me.go(event({ name: 'aid' }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/aid/records/index'])
+
+  const records = page('pages/aid/records/index')
+  await records.onShow()
+  assert.deepEqual(records.data.sections.map(section => [section.title, section.items.map(item => item.id)]), [
+    ['待我处理', [22]], ['其他记录', [21, 23, 24, 25]]
+  ])
+  assert.equal(records.data.sections[0].items[0].label, '待我确认')
+  assert.equal(records.data.sections[0].items[0].time, '12月5日 16:40')
+  assert.equal(records.data.sections[1].items[1].label, '待发布者确认')
+  assert.equal(records.data.sections[1].items[2].participation, '曾接单')
+  records.openAid(event({ id: 22 }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/aid/index?id=22'])
+
+  rows = rows.map(row => row.id === 22 ? { ...row, state: 'done' } : row)
+  await records.onShow()
+  assert.deepEqual(records.data.sections.map(section => section.title), ['其他记录'])
+
+  role = 'office'
+  await records.onShow()
+  assert.equal(records.data.restricted, true)
+  assert.deepEqual(records.data.sections, [])
+  assert.equal(callHistory.at(-1).action, 'session')
+})
+
 test('住户的已报名活动只显示本人报名的近期活动，取消后立即移出列表', async t => {
   const { actions } = fixture(t, (action, data) => {
     if (action === 'activityBoard') return {

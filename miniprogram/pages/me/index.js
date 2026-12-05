@@ -21,6 +21,7 @@ Page({
     const name = event.currentTarget.dataset.name
     if (name === 'join' || name === 'profile' || name === 'notice') ui.form(name)
     else if (['repairs', 'moderation', 'resident-invites'].includes(name)) ui.open(name)
+    else if (name === 'aid' && this.data.account?.role === 'resident') ui.open('aid/records')
     else if (name === 'aid') ui.neighbor('aid', { mine: true })
     else if (name === 'clubs') ui.open('activities', { view: 'mine' })
     else if (name === 'registered' && this.data.account?.role === 'resident') ui.open('activities', { view: 'registered' })
