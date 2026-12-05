@@ -9,7 +9,8 @@ Page({
   onLoad(query) {
     const mine = query.view === 'mine'
     const registered = query.view === 'registered'
-    this.setData({ mine, registered, showGroups: mine || query.view === 'groups' })
+    const current = activities.categories.some(item => item.id === query.category) ? query.category : 'all'
+    this.setData({ mine, registered, current, showGroups: mine || query.view === 'groups' })
     if (mine) ui.setTitle('已加入的小组')
     if (registered) ui.setTitle('我报名的活动')
   },
@@ -39,6 +40,10 @@ Page({
   },
   select(event) {
     const current = event.currentTarget.dataset.id
+    if (this.data.mine && this.data.role === 'resident') {
+      ui.open('activities', current === 'all' ? { view: 'groups' } : { category: current })
+      return
+    }
     if (this.data.mine) {
       this.setData({ mine: false })
       ui.setTitle('近期活动')

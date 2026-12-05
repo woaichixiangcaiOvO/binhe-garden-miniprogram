@@ -512,6 +512,45 @@ test('住户的已报名活动只显示本人报名的近期活动，取消后�
   assert.deepEqual(publicBoard.data.items.map(item => item.id), [1, 2, 3])
 })
 
+test('住户已加入的小组可打开对应活动，退出最后一个小组后可浏览全部小组', async t => {
+  let groups = ['chess']
+  const rows = [
+    { id: 1, category: 'chess', signedUp: true, remaining: 2 },
+    { id: 2, category: 'fitness', signedUp: false, remaining: 2 }
+  ]
+  const { actions } = fixture(t, (action, data) => {
+    if (action === 'activityBoard') return { role: 'resident', groups, rows }
+    assert.equal(action, 'groupMembership')
+    assert.deepEqual(data, { category: 'chess', joined: false })
+    groups = []
+    return { joined: false }
+  })
+  const joined = page('pages/activities/index')
+  joined.onLoad({ view: 'mine' })
+  await joined.onShow()
+  assert.deepEqual(joined.data.groups.map(group => group.id), ['chess'])
+  joined.select(event({ id: 'chess' }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/activities/index?category=chess'])
+  assert.equal(joined.data.mine, true)
+
+  const upcoming = page('pages/activities/index')
+  upcoming.onLoad({ category: 'chess' })
+  await upcoming.onShow()
+  assert.deepEqual(upcoming.data.items.map(item => item.id), [1])
+
+  await joined.membership(event({ id: 'chess' }))
+  assert.deepEqual(joined.data.groups, [])
+  assert.equal(joined.data.rows[0].signedUp, true)
+  joined.select(event({ id: 'all' }))
+  assert.deepEqual(actions.at(-1), ['push', '/pages/activities/index?view=groups'])
+
+  const all = page('pages/activities/index')
+  all.onLoad({ view: 'groups' })
+  await all.onShow()
+  assert.equal(all.data.showGroups, true)
+  assert.deepEqual(all.data.groups.map(group => group.id), ['badminton', 'chess', 'fitness'])
+})
+
 test('邻里优先显示可接的求助，并读取最近一场活动', async t => {
   const created_at = '2026-12-03T10:00:00Z'
   const tasks = [
