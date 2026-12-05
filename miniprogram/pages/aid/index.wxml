@@ -13,7 +13,9 @@
       <view class="resident-aid-copy">
         <text class="summary">{{task.body}}</text>
         <text wx:if="{{task.reason}}" class="small muted summary space-top">{{task.reason}}</text>
-        <button wx:if="{{task.status === 'published' && task.canReport}}" class="resident-aid-report" bindtap="report">举报</button>
+        <view wx:if="{{task.status === 'published' && task.canReport}}" class="resident-aid-report-row">
+          <button class="resident-aid-report" bindtap="report">举报</button>
+        </view>
       </view>
       <text wx:if="{{task.nextStep}}" class="small block resident-aid-hint">{{task.nextStep}}</text>
       <block wx:if="{{task.status === 'published'}}">
