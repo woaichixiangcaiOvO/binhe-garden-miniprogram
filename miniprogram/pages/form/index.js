@@ -2,10 +2,28 @@ const ui = require('../../lib/ui')
 const media = require('../../lib/media')
 const cloud = require('../../lib/formal')
 const { categories } = require('../../lib/activities')
+const { recognizeNotice } = require('../../lib/notice-recognition')
 const titles = { join: '邀请码加入小区', profile: '编辑资料', repair: '提交公共设施报修', result: '填写维修结果', event: '发起活动', notice: '发布社区通知', task: '发布无偿求助' }
 const publicPlaces = ['单元门', '公共楼道', '园区道路', '公共活动区', '其他公共区域']
 const issues = ['门禁无法正常关闭', '公共照明不亮', '设施损坏', '其他问题']
 const eventPlaces = ['小区活动室', '园区球场', '园区健身区', '其他地点']
+const noticeFields = ['startDate', 'startTime', 'endDate', 'endTime', 'impact']
+
+function chooseNoticeFile() {
+  return new Promise((resolve, reject) => wx.chooseMessageFile({
+    count: 1, type: 'file', extension: ['pdf', 'docx'],
+    success: result => resolve(result.tempFiles[0]), fail: reject
+  }))
+}
+
+function uploadNoticeFile({ url, type }, bytes) {
+  const error = new Error('文档上传失败，请重新选择')
+  return new Promise((resolve, reject) => wx.request({
+    url, method: 'PUT', data: bytes, header: { 'content-type': type }, timeout: 20000,
+    success: result => result.statusCode >= 200 && result.statusCode < 300 ? resolve() : reject(error),
+    fail: () => reject(error)
+  }))
+}
 
 function eventCapacity(value) {
   const capacity = Number(value)
@@ -16,7 +34,8 @@ Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
     order: null, group: null, availableSlots: null, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false, residentTask: false,
-    publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0
+    publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0,
+    document: null, documentBusy: false, documentMessage: '', noticeRecognition: ''
   },
   onLoad(query) {
     this.query = query
@@ -46,6 +65,11 @@ Page({
       const group = kind === 'event' ? categories.find(item => item.id === this.query.category) || null : null
       const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)
       const residentTask = kind === 'task' && account.role === 'resident'
+      if (kind === 'notice') {
+        this.noticeManualFields = new Set()
+        this.noticeDocumentText = ''
+        this.noticeImportedBody = ''
+      }
       this.setData({ fields, order, group, availableSlots: null, today, address: account.address || '', valid: true, residentTask })
     } catch (error) { this.setData({ valid: false, error: error.message }) }
     finally { this.setData({ loading: false }) }
@@ -54,12 +78,17 @@ Page({
     const key = event.currentTarget.dataset.key
     if (!(key in this.data.fields)) return
     const { value } = event.detail
+    if (this.data.kind === 'notice') {
+      if (noticeFields.includes(key)) this.noticeManualFields.add(key)
+      if (key === 'body') this.noticeImportedBody = ''
+    }
     const updates = { ['fields.' + key]: value }
     if (this.data.kind === 'event' && key === 'capacity') {
       const capacity = eventCapacity(value)
       updates.availableSlots = capacity === null ? null : capacity - 1
     }
     this.setData(updates)
+    if (this.data.kind === 'notice' && (key === 'body' || noticeFields.includes(key))) this.fillNoticeFields()
   },
   pickPlace(event) {
     const placeIndex = Number(event.detail.value)
@@ -75,11 +104,78 @@ Page({
     this.setData({ issueIndex, 'fields.issue': issues[issueIndex] })
   },
   pickOutcome(event) { this.setData({ 'fields.outcome': event.currentTarget.dataset.value, 'fields.body': '' }) },
-  pickNoticeKind(event) { this.setData({ 'fields.noticeKind': event.currentTarget.dataset.value }) },
+  pickNoticeKind(event) {
+    this.setData({ 'fields.noticeKind': event.currentTarget.dataset.value })
+    this.fillNoticeFields()
+  },
   pickNoticeStartDate(event) {
     const startDate = event.detail.value
     const { startDate: previousStart, endDate } = this.data.fields
-    this.setData({ 'fields.startDate': startDate, 'fields.endDate': endDate === previousStart || endDate < startDate ? startDate : endDate })
+    const updates = { 'fields.startDate': startDate }
+    this.noticeManualFields.add('startDate')
+    if (!this.noticeManualFields.has('endDate') && (endDate === previousStart || endDate < startDate)) {
+      updates['fields.endDate'] = startDate
+      this.noticeManualFields.add('endDate')
+    }
+    this.setData(updates)
+    this.fillNoticeFields()
+  },
+  fillNoticeFields() {
+    const { fields, today } = this.data
+    if (fields.noticeKind !== 'maintenance') return
+    const body = recognizeNotice(fields.body, today)
+    const attachment = recognizeNotice(this.noticeDocumentText, today)
+    const time = body.startDate ? body : attachment
+    const recognized = { ...time, impact: body.impact || attachment.impact }
+    const updates = {}
+    for (const key of noticeFields) {
+      if (!this.noticeManualFields.has(key)) updates['fields.' + key] = recognized[key] || ''
+    }
+    const hasRecognition = noticeFields.some(key => updates['fields.' + key])
+    const complete = noticeFields.every(key => (updates['fields.' + key] ?? fields[key]).trim())
+    if (complete && hasRecognition) updates.noticeRecognition = '已填入识别到的信息，可直接修改。'
+    else if (hasRecognition) updates.noticeRecognition = '已填入部分信息，请补齐空白字段。'
+    else updates.noticeRecognition = ''
+    this.setData(updates)
+  },
+  async addNoticeDocument() {
+    if (this.data.documentBusy || this.data.submitting || this.data.document) return
+    this.setData({ documentBusy: true, documentMessage: '' })
+    try {
+      const file = await chooseNoticeFile()
+      if (!file) return
+      if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error('请选择 PDF 或 Word（.docx）文档')
+      if (file.size > 2 * 1024 * 1024) throw new Error('文档最大为 2 MB')
+      const bytes = wx.getFileSystemManager().readFileSync(file.path)
+      this.setData({ documentMessage: '正在上传并读取文档…' })
+      const input = { id: cloud.requestId(), name: file.name }
+      const upload = await cloud.call('noticeDocumentUpload', input)
+      await uploadNoticeFile(upload, bytes)
+      const { text, document } = await cloud.call('noticeDocumentRead', input)
+      this.noticeDocumentText = text
+      const updates = { document, documentMessage: '' }
+      if (!text) updates.documentMessage = '未读取到可识别的文字，仍可作为附件发布。'
+      else if (!this.data.fields.body.trim()) {
+        if (text.length <= 500) {
+          updates['fields.body'] = text
+          this.noticeImportedBody = text
+        } else updates.documentMessage = '文档正文超过 500 字，请填写通知摘要。'
+      }
+      this.setData(updates)
+      this.fillNoticeFields()
+    } catch (error) {
+      const cancelled = /cancel/i.test(error.errMsg || '')
+      this.setData({ documentMessage: cancelled ? '' : error.message || '无法读取文档，请重新选择' })
+    } finally { this.setData({ documentBusy: false }) }
+  },
+  removeNoticeDocument() {
+    if (this.data.documentBusy || this.data.submitting) return
+    const updates = { document: null, documentMessage: '' }
+    if (this.noticeImportedBody === this.data.fields.body) updates['fields.body'] = ''
+    this.noticeImportedBody = ''
+    this.noticeDocumentText = ''
+    this.setData(updates)
+    this.fillNoticeFields()
   },
   toggleNoticeExpiry(event) {
     const autoExpiry = event.detail.value
@@ -96,7 +192,7 @@ Page({
   shareTaskPhone(event) { this.setData({ 'fields.phoneConsent': event.detail.value }) },
   ...media.photoHandlers(1),
   async save() {
-    if (this.data.submitting || this.data.choosing || !this.data.valid || this.data.retrySubmission) return
+    if (this.data.submitting || this.data.choosing || this.data.documentBusy || !this.data.valid || this.data.retrySubmission) return
     const { kind, order, fields, photos } = this.data
     const values = { ...fields }
     if (kind === 'profile' && !fields.name.trim()) { ui.notice('请输入昵称'); return }
@@ -142,6 +238,7 @@ Page({
         delete values.expiryTime
       }
       values.kind = fields.noticeKind
+      if (this.data.document) values.document = this.data.document
     }
     if (kind === 'event') {
       const group = this.data.group

@@ -1,5 +1,5 @@
 const cloud = require('wx-server-sdk')
-const { createHash, createHmac, randomUUID } = require('node:crypto')
+const { createHash, createHmac, randomUUID, timingSafeEqual } = require('node:crypto')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 class UserError extends Error {}
@@ -106,6 +106,82 @@ function photoUrl(path) {
   if (signed.protocol !== 'https:') throw new Error('Invalid signed URL')
   return signed.href
 }
+const noticeDocumentTypes = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+}
+const noticeDocumentLimit = 2 * 1024 * 1024
+function documentName(value) {
+  const name = text(value, 120, '文件名')
+  check(/\.(pdf|docx)$/i.test(name) && !/[/\\\x00-\x1f]/.test(name), '请选择 PDF 或 Word（.docx）文档')
+  return name
+}
+function documentProof(...parts) {
+  gateway()
+  return createHmac('sha256', process.env.CLOUDBASE_APIKEY).update(JSON.stringify(parts)).digest('hex')
+}
+function verifiedDocument(openid, document) {
+  const { key, proof } = document
+  const name = documentName(document.name)
+  check(typeof key === 'string' && /^notice-doc-[a-f0-9]{64}\.(pdf|docx)$/.test(key)
+    && key.endsWith('.' + name.split('.').pop().toLowerCase())
+    && typeof proof === 'string' && /^[a-f0-9]{64}$/.test(proof)
+    && timingSafeEqual(Buffer.from(proof), Buffer.from(documentProof('notice-doc', openid, key, name))),
+  '请重新选择通知文档')
+  return { documentKey: key, documentName: name }
+}
+async function downloadNoticeDraft(key) {
+  const url = await signedPhoto(key, 60)
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+  check(response.ok && response.body, '文档上传未完成，请重新选择')
+  if (Number(response.headers.get('content-length')) > noticeDocumentLimit) {
+    await response.body.cancel()
+    throw new UserError('文档最大为 2 MB')
+  }
+  const chunks = []
+  let size = 0
+  for await (const chunk of response.body) {
+    size += chunk.length
+    check(size <= noticeDocumentLimit, '文档最大为 2 MB')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+async function noticeDocumentDraft(openid, action, data) {
+  await rpc('checkOffice', openid, {}, 'binhe_notice_documents')
+  check(process.env.BINHE_ATTACHMENTS_PAUSED !== 'true', '文档上传暂不可用，请稍后重试')
+  const id = neighborhoodRequest(data.id)
+  const name = documentName(data.name)
+  const extension = name.split('.').pop().toLowerCase()
+  const key = 'notice-draft-' + documentProof('notice-draft', openid, id, name) + '.' + extension
+  const type = noticeDocumentTypes[extension]
+  if (action === 'noticeDocumentUpload') {
+    const endpoint = `${storageUrl('/upload/sign')}/${key}`
+    const response = await storageRequest(endpoint, '{}', 'application/json')
+    const payload = await response.json()
+    const signed = payload.data || payload
+    const url = new URL(photoUrl(signed.url || signed.fullURL || endpoint))
+    if (!url.searchParams.has('token') && signed.token) url.searchParams.set('token', signed.token)
+    if (!url.searchParams.has('token')) throw new Error('Upload token missing')
+    return { url: url.href, type }
+  }
+  const bytes = await downloadNoticeDraft(key)
+  const { extractNoticeText } = require('./notice-document-text')
+  let extracted
+  try { extracted = await extractNoticeText(bytes, extension) }
+  catch { throw new UserError('无法读取文档，请检查文件是否损坏、加密或格式不符') }
+  const finalKey = 'notice-doc-' + hash(key + ':' + hash(bytes)) + '.' + extension
+  await storageRequest(`${storageUrl('')}/${finalKey}`, bytes, type, { 'x-upsert': 'true' })
+  // Clean up the temporary copy. The checked bytes are already saved under a separate key.
+  try {
+    const response = await fetch(`${storageUrl('')}/${key}`, {
+      method: 'DELETE', headers: { authorization: 'Bearer ' + process.env.CLOUDBASE_APIKEY },
+      signal: AbortSignal.timeout(1500)
+    })
+    await response.body?.cancel()
+  } catch { /* Unused drafts are handled by storage maintenance. */ }
+  return { text: extracted, document: { key: finalKey, name, proof: documentProof('notice-doc', openid, finalKey, name) } }
+}
 async function formatOrder(order, detail = false) {
   if (!order) return null
   const steps = await Promise.all(order.steps.map(async step => ({
@@ -178,6 +254,7 @@ async function run(identity, action, data) {
   if (['activityBoard','groupMembership','activityRsvp','activityCreate'].includes(action)) {
     return runActivity(openid, action, data)
   }
+  if (action === 'noticeDocumentUpload' || action === 'noticeDocumentRead') return noticeDocumentDraft(openid, action, data)
   if (action === 'noticePublish') {
     const kind = data.kind
     check(['maintenance','daily'].includes(kind), '请选择通知类型')
@@ -191,25 +268,43 @@ async function run(identity, action, data) {
     if (data.expiryDate || data.expiryTime) {
       input.expiresAt = new Date(localDateTime(data.expiryDate, data.expiryTime, '下架')).toISOString()
     }
+    if (data.document) {
+      check(process.env.BINHE_ATTACHMENTS_PAUSED !== 'true', '文档发布暂不可用，请稍后重试')
+      Object.assign(input, verifiedDocument(openid, data.document))
+    }
+    let photo
     if (data.photo) {
       check(typeof data.photo === 'string' && data.photo.length <= 465000, '请重新选择附件')
-      const photo = photoObject(data.photo, 'notice-' + hash(`${openid}:${requestId}:${hash(data.photo)}`))
+      photo = photoObject(data.photo, 'notice-' + hash(`${openid}:${requestId}:${hash(data.photo)}`))
       input.photoKey = photo.key
-      const existing = await rpc(action, openid, { ...input, phase: 'prepare' }, 'binhe_publish_notice')
-      if (existing !== null) return existing
-      await uploadPhoto(photo)
     }
-    return rpc(action, openid, input, 'binhe_publish_notice')
+    if (photo || input.documentKey) {
+      const existing = await rpc(action, openid, { ...input, phase: 'prepare' }, 'binhe_notice_documents')
+      if (existing !== null) return existing
+      if (input.documentKey) {
+        try {
+          const url = await signedPhoto(input.documentKey, 60)
+          const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(2500) })
+          if (!response.ok) throw new ServiceError('storage', response.status)
+        } catch (error) {
+          if (error instanceof ServiceError && error.status === 404) throw new UserError('文档已不可用，请重新选择')
+          throw error
+        }
+      }
+      if (photo) await uploadPhoto(photo)
+    }
+    return rpc(action, openid, input, 'binhe_notice_documents')
   }
-  if (action === 'notices') return rpc(action, openid, {}, 'binhe_notice_content')
-  if (action === 'noticeAttachment') {
+  if (action === 'notices') return rpc(action, openid, {}, 'binhe_notice_documents')
+  if (action === 'noticeAttachment' || action === 'noticeDocument') {
     const id = positiveId(data.id)
     check(id, '这条通知的附件已不可用')
-    const { key, expires_at: expiresAt } = await rpc(action, openid, { id }, 'binhe_notice_content')
-    if (!expiresAt) return signedPhoto(key)
-    const expiresIn = Math.min(180, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000))
+    const method = action === 'noticeDocument' ? 'binhe_notice_documents' : 'binhe_notice_content'
+    const { key, expires_at: expiresAt } = await rpc(action, openid, { id }, method)
+    const expiresIn = expiresAt ? Math.min(180, Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)) : 180
     check(expiresIn > 0, '这条通知的附件已不可用')
-    return signedPhoto(key, expiresIn)
+    const url = await signedPhoto(key, expiresIn)
+    return action === 'noticeDocument' ? { url, type: key.split('.').pop() } : url
   }
   const input = {}
   if (action === 'join') {

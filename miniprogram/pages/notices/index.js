@@ -62,5 +62,24 @@ Page({
     } catch (error) {
       ui.notice(error.message || '附件无法打开，请重试')
     } finally { this.setData({ openingAttachment: 0 }) }
+  },
+  async previewDocument(event) {
+    if (this.data.openingAttachment) return
+    const id = Number(event.currentTarget.dataset.id)
+    this.setData({ openingAttachment: id })
+    const error = new Error('文档无法打开，请重试')
+    try {
+      const { url, type } = await cloud.call('noticeDocument', { id })
+      const filePath = await new Promise((resolve, reject) => wx.downloadFile({
+        url,
+        success: result => result.statusCode === 200 ? resolve(result.tempFilePath) : reject(error),
+        fail: () => reject(error)
+      }))
+      await new Promise((resolve, reject) => wx.openDocument({
+        filePath, fileType: type, showMenu: true, success: resolve, fail: () => reject(error)
+      }))
+    } catch (error) {
+      ui.notice(error.message || '文档无法打开，请重试')
+    } finally { this.setData({ openingAttachment: 0 }) }
   }
 })

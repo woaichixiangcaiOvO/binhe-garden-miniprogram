@@ -5,6 +5,7 @@
   <view wx:if="{{notice.impact}}" class="resident-notice-meta"><text class="strong">影响范围</text><text class="summary">{{notice.impact}}</text></view>
   <text class="summary resident-notice-body">{{notice.body}}</text>
   <button wx:if="{{notice.has_attachment}}" class="resident-notice-attachment" data-id="{{notice.id}}" bindtap="previewAttachment" loading="{{openingAttachment === notice.id}}" disabled="{{!!openingAttachment}}">查看图片附件<text class="arrow" aria-hidden="true">›</text></button>
+  <button wx:if="{{notice.document_name}}" class="resident-notice-attachment notice-document-link" data-id="{{notice.id}}" bindtap="previewDocument" disabled="{{!!openingAttachment}}"><text class="notice-document-link-name">{{notice.document_name}}</text><text class="arrow" aria-hidden="true">›</text></button>
 </template>
 
 <view class="page {{large ? 'large' : ''}} notices">
@@ -20,6 +21,7 @@
       <text wx:if="{{item.impact}}" class="small muted block">影响范围 · {{item.impact}}</text>
       <text class="summary notice-body">{{item.body}}</text>
       <button wx:if="{{item.has_attachment}}" class="btn btn-small btn-outline space-top" data-id="{{item.id}}" bindtap="previewAttachment" loading="{{openingAttachment === item.id}}" disabled="{{!!openingAttachment}}">查看图片附件</button>
+      <button wx:if="{{item.document_name}}" class="resident-notice-attachment notice-document-link" data-id="{{item.id}}" bindtap="previewDocument" disabled="{{!!openingAttachment}}"><text class="notice-document-link-name">{{item.document_name}}</text><text class="arrow" aria-hidden="true">›</text></button>
     </view>
   </block>
   <block wx:else>

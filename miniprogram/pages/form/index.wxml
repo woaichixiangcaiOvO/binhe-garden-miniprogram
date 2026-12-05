@@ -122,7 +122,22 @@
         <text class="field-label">通知标题</text>
         <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入通知标题" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
       </view>
+      <view class="field">
+        <text class="field-label">通知正文</text>
+        <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="500" placeholder="输入或粘贴通知正文" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+      </view>
+      <view class="field">
+        <text class="field-label">文档附件 <text class="small muted">（选填）</text></text>
+        <view wx:if="{{document}}" class="notice-document-row">
+          <text class="notice-document-name">{{document.name}}</text>
+          <button class="notice-document-remove" bindtap="removeNoticeDocument" disabled="{{submitting}}">移除</button>
+        </view>
+        <button wx:else class="btn btn-outline notice-document-add" bindtap="addNoticeDocument" disabled="{{documentBusy || submitting}}" loading="{{documentBusy}}">添加文档</button>
+        <text wx:if="{{documentMessage}}" class="small muted block notice-document-hint">{{documentMessage}}</text>
+        <text wx:elif="{{!document}}" class="small muted block notice-document-hint">PDF、Word（.docx），最大 2 MB</text>
+      </view>
       <block wx:if="{{fields.noticeKind === 'maintenance'}}">
+        <text class="small muted block notice-document-hint">{{noticeRecognition || '可从正文或文档识别检修时间和影响范围。'}}</text>
         <view class="field">
           <text class="field-label">检修开始</text>
           <view class="between date-pickers">
@@ -142,10 +157,6 @@
           <input class="field-control" data-key="impact" value="{{fields.impact}}" maxlength="120" placeholder="如 2 号楼一层公共照明" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
         </view>
       </block>
-      <view class="field">
-        <text class="field-label">通知正文</text>
-        <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="500" placeholder="请输入通知正文" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      </view>
       <text class="field-label">图片附件 <text class="small muted">（选填）</text></text>
       <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加附件', choosing: choosing, submitting: submitting}}" />
       <view class="field space-top">
@@ -195,7 +206,7 @@
 
     <view class="{{keyboard ? 'inline-submit' : 'fixed'}}">
       <text wx:if="{{residentTask}}" class="small muted block resident-task-publish-hint">发布后，小区居民就能看到。</text>
-      <button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? (residentTask ? '发布求助' : '提交审核') : '确认提交'}}</button>
+      <button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing || documentBusy}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? (residentTask ? '发布求助' : '提交审核') : '确认提交'}}</button>
     </view>
   </block>
 </view>

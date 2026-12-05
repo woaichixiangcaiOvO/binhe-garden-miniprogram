@@ -19,3 +19,5 @@
 .other-notices-heading { margin-bottom: 6rpx; }
 .regular-notice { padding: 20rpx 0; border-bottom: 1rpx solid #e1d9ca; }
 .regular-notice:first-child { padding-top: 0; }
+.notice-document-link { max-width: 100%; min-width: 0; }
+.notice-document-link-name { min-width: 0; overflow-wrap: anywhere; text-align: left; }

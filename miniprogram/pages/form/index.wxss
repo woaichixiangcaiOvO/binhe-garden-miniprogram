@@ -34,3 +34,9 @@
 .member-fields .field-control { min-height: 44px; border-color: #b9ad9d; background: #fdfaf4; }
 .join-community-name { margin-bottom: 34rpx; }
 .join-code-hint { margin-top: 10rpx; }
+.notice-document-row { display: flex; align-items: center; min-height: 84rpx; gap: 16rpx; border-bottom: 1rpx solid #dedbd0; }
+.notice-document-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notice-document-remove { flex: none; font-size: 26rpx; padding: 12rpx 16rpx; color: #086447; margin: 0; background: transparent; }
+.notice-document-remove::after { border: 0; }
+.notice-document-add { margin: 0; }
+.notice-document-hint { margin-top: 12rpx; margin-bottom: 12rpx; }

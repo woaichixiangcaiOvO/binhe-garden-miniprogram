@@ -3,6 +3,7 @@ const { AsyncLocalStorage } = require('node:async_hooks')
 const { createHash } = require('node:crypto')
 const { readFileSync, readdirSync } = require('node:fs')
 const path = require('node:path')
+const { deflateRawSync } = require('node:zlib')
 const { test } = require('node:test')
 const { PGlite } = require('@electric-sql/pglite')
 
@@ -15,6 +16,7 @@ async function fixture(t) {
   const db = new PGlite()
   const identities = new AsyncLocalStorage()
   const uploads = new Set()
+  const documents = new Map()
   const config = { BINHE_APPID: 'wx-test', BINHE_ENV: 'test-env', BINHE_PHOTO_BUCKET: 'test-photos', CLOUDBASE_APIKEY: 'test-key' }
   t.after(() => db.close())
   await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;')
@@ -29,13 +31,20 @@ async function fixture(t) {
   `)
   const allowlist = new Set(['binhe_community', 'binhe_notice_content', 'binhe_publish_notice', 'binhe_activity',
     'binhe_neighborhood', 'binhe_mutual_aid', 'binhe_resident_invites', 'binhe_repair_assign', 'binhe_house_picker', 'binhe_post_options',
-    'binhe_post_views', 'binhe_home_messages'])
+    'binhe_post_views', 'binhe_home_messages', 'binhe_notice_documents'])
   const mockSdk = { init() {}, getWXContext: () => identities.getStore() }
   const cloudModule = { exports: {} }
   async function gateway(address, options) {
-    assert.equal(options.headers.authorization, 'Bearer test-key')
     const { pathname, hostname } = new URL(address)
     assert.equal(hostname, 'test-env.api.tcloudbasegateway.com')
+    const key = pathname.split('/').at(-1)
+    if (!options.method && pathname.startsWith('/v1/storages/object/sign/') && documents.has(key)) {
+      return new Response(documents.get(key))
+    }
+    if (options.method === 'HEAD' && pathname.startsWith('/v1/storages/object/sign/')) {
+      return new Response(null, { status: documents.has(key) ? 200 : 404 })
+    }
+    assert.equal(options.headers.authorization, 'Bearer test-key')
     if (pathname.startsWith('/v1/rdb/rest/rpc/')) {
       const method = pathname.split('/').at(-1)
       assert.ok(allowlist.has(method), method)
@@ -48,7 +57,9 @@ async function fixture(t) {
         throw error
       }
     }
-    const key = pathname.split('/').at(-1)
+    if (pathname.startsWith('/v1/storages/object/upload/sign/')) {
+      return Response.json({ url: pathname.replace('/v1/storages', ''), token: 'upload-test' })
+    }
     if (pathname === '/v1/storages/object/sign/test-photos') {
       const { paths, expiresIn } = JSON.parse(options.body)
       assert.equal(expiresIn, 180)
@@ -57,18 +68,31 @@ async function fixture(t) {
         : { path, error: 'missing' }))
     }
     if (pathname.startsWith('/v1/storages/object/sign/')) {
-      assert.ok(uploads.has(key), 'attempted to sign an object absent from storage')
+      if (!uploads.has(key) && !documents.has(key)) return Response.json({}, { status: 404 })
       const { expiresIn } = JSON.parse(options.body)
       assert.ok(expiresIn > 0 && expiresIn <= 180)
       return Response.json({ signedURL: '/object/sign/test-photos/' + key + '?token=test' })
     }
     assert.match(pathname, /^\/v1\/storages\/object\/test-photos\//)
+    if (options.method === 'DELETE') {
+      documents.delete(key)
+      return Response.json({})
+    }
+    if (key.startsWith('notice-doc-')) {
+      assert.match(options.headers['content-type'], /^(application\/pdf|application\/vnd\.openxmlformats-officedocument)/)
+      documents.set(key, options.body)
+      return Response.json({})
+    }
     assert.equal(options.headers['content-type'], 'image/jpeg')
     uploads.add(key)
     return Response.json({})
   }
   const consoleStub = { error: (...args) => assert.fail(args.join(' ')) }
-  const resolveModule = name => name === 'wx-server-sdk' ? mockSdk : require(name)
+  const resolveModule = name => {
+    if (name === 'wx-server-sdk') return mockSdk
+    if (name.startsWith('./')) return require(path.resolve(__dirname, '../cloudfunctions/community', name))
+    return require(name)
+  }
   new Function('require', 'exports', 'process', 'fetch', 'console', source)(
     resolveModule, cloudModule.exports, { env: config }, gateway, consoleStub
   )
@@ -84,8 +108,101 @@ async function fixture(t) {
     assert.equal(result.ok, false)
     return result.message
   }
-  return { db, ok, denied, call, uploads, config }
+  return { db, ok, denied, call, uploads, documents, config }
 }
+
+function wordDocument(value) {
+  const filename = Buffer.from('word/document.xml')
+  const xml = Buffer.from(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${value}</w:t></w:r></w:p></w:body></w:document>`)
+  const bytes = deflateRawSync(xml)
+  const local = Buffer.alloc(30)
+  local.writeUInt32LE(0x04034b50)
+  local.writeUInt16LE(20, 4)
+  local.writeUInt16LE(8, 8)
+  local.writeUInt32LE(bytes.length, 18)
+  local.writeUInt32LE(xml.length, 22)
+  local.writeUInt16LE(filename.length, 26)
+  const central = Buffer.alloc(46)
+  central.writeUInt32LE(0x02014b50)
+  central.writeUInt16LE(20, 6)
+  local.copy(central, 8, 6, 28)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50)
+  end.writeUInt16LE(1, 8)
+  end.writeUInt16LE(1, 10)
+  end.writeUInt32LE(central.length + filename.length, 12)
+  end.writeUInt32LE(local.length + filename.length + bytes.length, 16)
+  return Buffer.concat([local, filename, bytes, central, filename, end])
+}
+
+function pdfDocument(value) {
+  const hex = Buffer.from(value, 'utf16le').swap16().toString('hex')
+  const stream = `BT /F1 12 Tf 20 100 Td <${hex}> Tj ET`
+  const map = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapType 2 def\n'
+    + '1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n'
+    + '1 beginbfrange\n<0000> <FFFF> <0000>\nendbfrange\nendcmap\nend\nend'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 720 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 8 0 R >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor 7 0 R /DW 1000 >>',
+    '<< /Type /FontDescriptor /FontName /STSong-Light /Flags 4 /FontBBox [-25 -254 1000 880] /Ascent 880 /Descent -120 /CapHeight 700 /ItalicAngle 0 /StemV 80 >>',
+    `<< /Length ${map.length} >>\nstream\n${map}\nendstream`
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return String(offset).padStart(10, '0') + ' 00000 n \n'
+  })
+  const count = objects.length + 1
+  return Buffer.from(pdf + `xref\n0 ${count}\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`)
+}
+
+test('物业可读取 Word 和 PDF，一同发布图片和私有文档，重复提交和到期受控', async t => {
+  const { db, ok, denied, documents } = await fixture(t)
+  const content = '2026年12月8日 09:00–12:00，3幢、5幢暂停供水。'
+  const input = { id: 'draft-1', name: '停水告知单.docx' }
+  await denied('A', 'noticeDocumentUpload', input)
+  await denied('A', 'noticeDocumentRead', input)
+  async function read(file, bytes) {
+    const { url } = await ok('office', 'noticeDocumentUpload', file)
+    assert.equal(new URL(url).searchParams.get('token'), 'upload-test')
+    const draftKey = new URL(url).pathname.split('/').at(-1)
+    documents.set(draftKey, bytes)
+    const value = await ok('office', 'noticeDocumentRead', file)
+    assert.ok(!documents.has(draftKey))
+    return value
+  }
+  const word = await read(input, wordDocument(content))
+  assert.equal(word.text, content)
+  const pdf = await read({ id: 'draft-2', name: '告知单.pdf' }, pdfDocument(content))
+  assert.equal(pdf.text, content)
+  const scan = await read({ id: 'draft-3', name: '扫描版.pdf' }, pdfDocument(''))
+  assert.equal(scan.text, '')
+  assert.match(scan.document.key, /\.pdf$/)
+  const notice = { kind: 'daily', title: '停水公告', body: content, requestId: 'notice-document', photo, document: word.document }
+  documents.delete(scan.document.key)
+  assert.match(await denied('office', 'noticePublish', { ...notice, document: scan.document }), /重新选择/)
+  await denied('office', 'noticePublish', { ...notice, document: { ...word.document, name: '改名.docx' } })
+  const id = await ok('office', 'noticePublish', notice)
+  assert.equal(await ok('office', 'noticePublish', notice), id)
+  await denied('office', 'noticePublish', { ...notice, document: pdf.document })
+  await denied('office', 'noticePublish', { ...notice, document: null })
+  const [row] = await ok('A', 'notices')
+  assert.equal(row.document_name, input.name)
+  assert.equal(row.has_attachment, true)
+  assert.equal(row.object_key, undefined)
+  assert.equal((await ok('guest', 'notices'))[0].document_name, undefined)
+  const file = await ok('A', 'noticeDocument', { id })
+  assert.equal(file.type, 'docx')
+  assert.match(file.url, /token=test/)
+  await denied('guest', 'noticeDocument', { id })
+  await db.query("UPDATE binhe.notices SET expires_at=now()-interval '1 minute' WHERE id=$1", [id])
+  await denied('A', 'noticeDocument', { id })
+})
 
 test('物业发放邀请码，同户不同账号各自绑定，管理员可撤销员工权限', async t => {
   const { db, ok, denied } = await fixture(t)

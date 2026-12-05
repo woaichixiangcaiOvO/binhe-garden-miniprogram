@@ -55,6 +55,63 @@ function fixture(t, handle) {
 
 const event = (dataset, value) => ({ currentTarget: { dataset }, detail: { value } })
 
+test('物业通知从正文或附件识别信息，保留手填内容并可打开已发布文档', async t => {
+  const document = { name: '停水告知单.pdf', key: 'document-key', proof: 'proof' }
+  const text = '2026年12月8日晚11点至次日凌晨1点。影响范围：1幢'
+  const { callHistory } = fixture(t, action => {
+    if (action === 'session') return { role: 'office' }
+    if (action === 'noticeDocumentUpload') return { url: 'https://example.test/upload', type: 'application/pdf' }
+    if (action === 'noticeDocumentRead') return { document, text }
+    if (action === 'noticeDocument') return { url: 'https://example.test/download', type: 'pdf' }
+    assert.equal(action, 'noticePublish')
+    return 5
+  })
+  const bytes = new ArrayBuffer(4)
+  global.wx.getFileSystemManager = () => ({ readFileSync: () => bytes })
+  global.wx.chooseMessageFile = ({ success }) => success({ tempFiles: [{ path: 'tmp.pdf', name: document.name, size: 4 }] })
+  global.wx.request = ({ url, method, data, success }) => {
+    assert.equal(url, 'https://example.test/upload')
+    assert.equal(method, 'PUT')
+    assert.equal(data, bytes)
+    success({ statusCode: 200 })
+  }
+  const form = page('pages/form/index')
+  await form.onLoad({ kind: 'notice' })
+  form.input(event({ key: 'body' }, '2026年12月8日 09:00–12:00，3幢、5幢暂停供水。'))
+  assert.equal(form.data.fields.endTime, '12:00')
+  assert.equal(form.data.fields.impact, '3幢、5幢')
+  form.input(event({ key: 'body' }, '晚间有检修，具体时间待定。'))
+  assert.equal(form.data.fields.endTime, '')
+  form.input(event({ key: 'impact' }, '手填范围'))
+  await form.addNoticeDocument()
+  assert.equal(form.data.fields.body, '晚间有检修，具体时间待定。')
+  assert.equal(form.data.fields.endDate, '2026-12-09')
+  assert.equal(form.data.fields.endTime, '01:00')
+  assert.equal(form.data.fields.impact, '手填范围')
+  form.removeNoticeDocument()
+  assert.equal(form.data.fields.endDate, '')
+  assert.equal(form.data.fields.impact, '手填范围')
+  form.input(event({ key: 'body' }, ''))
+  await form.addNoticeDocument()
+  assert.equal(form.data.fields.body, text)
+  form.input(event({ key: 'title' }, '停水公告'))
+  await form.save()
+  assert.deepEqual(callHistory.at(-1).data.document, document)
+  assert.equal(callHistory.at(-1).data.impact, '手填范围')
+
+  const opened = []
+  global.wx.downloadFile = ({ url, success }) => {
+    assert.equal(url, 'https://example.test/download')
+    success({ statusCode: 200, tempFilePath: 'downloaded.pdf' })
+  }
+  global.wx.openDocument = ({ filePath, fileType, success }) => {
+    opened.push([filePath, fileType])
+    success()
+  }
+  await page('pages/notices/index').previewDocument(event({ id: 5 }))
+  assert.deepEqual(opened, [['downloaded.pdf', 'pdf']])
+})
+
 test('编辑资料保留绑定住址，要求昵称并允许清空联系电话', async t => {
   const address = '3幢2单元301室'
   const { callHistory, actions } = fixture(t, action => {
