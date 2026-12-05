@@ -23,6 +23,7 @@ Page({
       const residentSteps = role === 'resident' ? [...order.steps].reverse() : []
       const latest = residentSteps[0]
       this.photosRequestedAt = requestedAt
+      if (role !== this.data.role) ui.setTitle(role === 'office' ? '工单详情' : '公共设施报修')
       this.setData({
         role, order, author: order.author,
         residentTitle: role === 'resident' ? residentTitles[order.state] || order.label : '',

@@ -20,6 +20,21 @@
     <view class="fixed"><button class="btn btn-main" bindtap="start">我要报修</button></view>
   </block>
 
+  <block wx:elif="{{role === 'office'}}">
+    <view class="tab-strip office-repair-tabs">
+      <button wx:for="{{filters}}" wx:key="key" class="{{filter === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="filter" aria-pressed="{{filter === item.key}}" hover-class="community-pressed">{{item.title}}</button>
+    </view>
+    <view wx:if="{{!orders.length}}" class="empty">这里暂时没有工单</view>
+    <button wx:for="{{orders}}" wx:key="id" wx:for-item="order" class="office-order-row" data-id="{{order.id}}" bindtap="viewOrder" hover-class="community-pressed">
+      <view class="grow">
+        <text class="strong block summary">{{order.body || '公共设施故障'}}</text>
+        <text class="small muted block summary">{{order.place}}</text>
+        <text wx:if="{{order.steps[0].time}}" class="small muted block">{{order.steps[0].time}}</text>
+      </view>
+      <text wx:if="{{filter !== 'waiting'}}" class="badge {{order.state}}">{{order.label}}</text>
+      <text class="arrow" aria-hidden="true">›</text>
+    </button>
+  </block>
   <block wx:else>
     <view class="segmented repair-filters">
       <button wx:for="{{filters}}" wx:key="key" class="segment {{filter === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="filter">{{item.title}}</button>
@@ -27,8 +42,8 @@
     <view wx:if="{{!orders.length}}" class="empty">这里暂时没有工单</view>
     <view wx:for="{{orders}}" wx:key="id" wx:for-item="order" class="card bottom-space order-card">
       <template is="repairHead" data="{{order: order}}" />
-      <text class="small muted repair-time">{{role === 'office' ? '提交于 ' : '派单记录　'}}{{role === 'worker' ? order.steps[order.steps.length - 1].time : order.steps[0].time}}</text>
-      <button class="view-link between" data-id="{{order.id}}" bindtap="viewOrder"><text>{{role === 'office' ? '查看工单' : '查看任务'}}</text><text class="arrow">›</text></button>
+      <text class="small muted repair-time">派单记录　{{order.steps[order.steps.length - 1].time}}</text>
+      <button class="view-link between" data-id="{{order.id}}" bindtap="viewOrder"><text>查看任务</text><text class="arrow">›</text></button>
     </view>
   </block>
 </view>

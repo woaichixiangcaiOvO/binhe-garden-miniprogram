@@ -11,3 +11,6 @@
 .resident-order-copy .muted { margin-top: 4rpx; }
 .resident-order-focus { padding-right: 17rpx; padding-left: 19rpx; margin-top: 10rpx; border: 1rpx solid #d2ddc8; border-radius: 16rpx; background: #edf1e5; }
 .resident-order-focus .badge { background: #dce9d6; color: #155237; }
+.office-repair-tabs button { min-height: 44px; text-align: center; }
+.office-order-row { display: flex; align-items: center; width: 100%; gap: 15rpx; min-height: 44px; padding: 22rpx 2rpx; border-bottom: 1rpx solid #e1dcd0; font-size: inherit; line-height: 1.45; text-align: left; }
+.office-order-row .muted { margin-top: 4rpx; }

@@ -1,5 +1,5 @@
 <import src="../../templates/repair.wxml" />
-<view class="page {{large ? 'large' : ''}} {{canConfirm || canStart || canResult ? 'pad-bottom' : ''}}">
+<view class="page {{large ? 'large' : ''}} {{canConfirm || canStart || canResult || (canAssign && !retryAction) ? 'pad-bottom' : ''}}">
   <view wx:if="{{retryAction}}" class="card space-bottom">
     <text class="h2 block">暂时无法确认操作结果</text>
     <text class="summary block space-top">网络恢复后，可重试刚才的操作。工单只记录一次有效操作。</text>
@@ -37,32 +37,47 @@
       <button class="btn btn-main" bindtap="confirmRepair" disabled="{{saving}}">确认完成</button>
     </view>
   </block>
+  <block wx:elif="{{role === 'office'}}">
+    <view class="office-detail-heading line">
+      <text class="badge {{order.state}}">{{order.label}}</text>
+      <text class="h1 summary">{{order.body || '公共设施故障'}}</text>
+    </view>
+    <view class="office-detail-row line"><text class="muted">故障位置</text><text class="summary">{{order.place}}</text></view>
+    <view class="office-detail-row line"><text class="muted">报修人</text><text class="summary">{{author}}</text></view>
+    <view wx:if="{{order.steps[0].time}}" class="office-detail-row line"><text class="muted">提交时间</text><text class="summary">{{order.steps[0].time}}</text></view>
+    <view class="office-detail-row line"><text class="muted">工单编号</text><text>{{order.id}}</text></view>
+    <button wx:if="{{order.photos.length}}" class="office-photo-button" data-photos="{{order.photos}}" data-src="{{order.photos[0]}}" bindtap="previewPhotos" hover-class="community-pressed">
+      <image src="{{order.photos[0]}}" mode="aspectFill" aria-hidden="true" />
+      <text>查看现场照片 <text class="arrow" aria-hidden="true">›</text></text>
+    </button>
+    <view wx:if="{{order.steps.length > 1}}" class="office-detail-progress">
+      <text class="h2 block">维修进度</text>
+      <template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: true}}" />
+    </view>
+    <view wx:if="{{canAssign && !retryAction}}" class="fixed office-dispatch-footer">
+      <button class="btn btn-main" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
+    </view>
+  </block>
   <block wx:else>
-    <view class="card detail-summary {{role === 'office' ? 'dispatch-card' : ''}}">
+    <view class="card detail-summary">
       <text class="small muted block">工单编号 {{order.id}}</text>
-      <template is="repairHead" data="{{order: order, hideBody: role === 'office'}}" />
-      <block wx:if="{{role === 'office'}}">
-        <view class="work-line"><image class="work-icon" src="/assets/tab-me.png" mode="aspectFit" aria-hidden="true" /><text class="strong">{{author}}</text></view>
-        <view class="work-line"><image class="work-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" /><text class="strong summary">{{order.body}}</text></view>
-        <view class="work-line"><view class="symbol work-clock" aria-hidden="true">◷</view><view><text class="strong block">居民已提交报修</text><text class="small muted block">{{order.steps[0].time}}</text></view></view>
-      </block>
+      <template is="repairHead" data="{{order: order}}" />
       <view wx:if="{{role === 'worker'}}" class="between work-status"><text class="strong">任务状态</text><text class="badge {{order.state}}">{{order.label}}</text></view>
       <view wx:if="{{order.photos.length}}" class="photo-grid">
         <view wx:for="{{order.photos}}" wx:key="*this" class="photo-cell"><image src="{{item}}" mode="aspectFill" data-photos="{{order.photos}}" data-src="{{item}}" bindtap="previewPhotos" aria-label="查看报修照片" /></view>
       </view>
-      <button wx:if="{{canAssign && !retryAction}}" class="btn btn-main space-top" bindtap="assign" disabled="{{saving}}">选择维修人员</button>
     </view>
-    <view wx:if="{{role === 'worker' || (role === 'office' && order.steps.length > 1)}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working', skipFirst: role === 'office'}}" /></view>
+    <view wx:if="{{role === 'worker'}}" class="card space-top"><text class="h2 block">维修进度</text><template is="repairTimeline" data="{{steps: order.steps, working: order.state === 'working'}}" /></view>
     <view wx:if="{{!retryAction && (canStart || canResult)}}" class="fixed">
       <button wx:if="{{canStart}}" class="btn btn-main" bindtap="start" disabled="{{saving}}">开始维修</button>
       <button wx:elif="{{canResult}}" class="btn btn-main" bindtap="result">填写维修结果</button>
     </view>
   </block>
   <view wx:if="{{selectingWorker}}" class="mask">
-    <view class="bottom-sheet">
-      <view class="between"><text class="h2">选择维修人员</text><button class="close" bindtap="closeWorkers" aria-label="关闭">×</button></view>
-      <scroll-view scroll-y style="max-height:55vh">
-        <button wx:for="{{workers}}" wx:key="id" class="sheet-row between" data-id="{{item.id}}" bindtap="chooseWorker"><text>{{item.name}}</text><text class="arrow">›</text></button>
+    <view class="bottom-sheet office-worker-sheet">
+      <view class="office-worker-heading"><text class="h2">选择维修人员</text><button class="close" bindtap="closeWorkers" aria-label="关闭">×</button></view>
+      <scroll-view scroll-y class="office-worker-list">
+        <button wx:for="{{workers}}" wx:key="id" class="sheet-row between" data-id="{{item.id}}" bindtap="chooseWorker" hover-class="community-pressed"><text class="grow summary">{{item.name}}</text><text class="arrow" aria-hidden="true">›</text></button>
       </scroll-view>
     </view>
   </view>
