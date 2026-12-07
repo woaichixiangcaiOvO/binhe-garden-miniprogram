@@ -1,17 +1,20 @@
 <import src="../../templates/photo-form.wxml" />
 <view class="page flush {{large ? 'large' : ''}} publish">
-  <view wx:if="{{!valid}}" class="empty">请先登记成为居民</view>
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="load">重新加载</button></view>
+  <view wx:elif="{{!valid}}" class="empty">请先登记成为居民</view>
   <block wx:else>
     <view class="hero publish-hero"><image class="publish-art" src="/assets/river-clear.jpg" mode="aspectFill" aria-hidden="true" /><text class="publish-community">钱塘滨和花园</text></view>
     <view class="publish-content" style="padding-bottom: {{keyboard}}px">
-      <textarea class="publish-text" value="{{body}}" placeholder="分享你的小区生活" placeholder-class="placeholder" aria-label="分享你的小区生活" maxlength="300" adjust-position="{{false}}" show-confirm-bar="{{false}}" hold-keyboard="{{true}}" bindinput="write" bindkeyboardheightchange="keyboardChange" />
+      <textarea class="publish-text" value="{{body}}" placeholder="分享你的小区生活" placeholder-class="placeholder" aria-label="分享你的小区生活" maxlength="300" adjust-position="{{false}}" show-confirm-bar="{{false}}" hold-keyboard="{{true}}" disabled="{{submitting}}" bindinput="write" bindkeyboardheightchange="keyboardChange" />
       <view class="photo-grid publish-photos">
         <template is="photoCells" data="{{photos: photos}}" />
         <template is="photoAdd" data="{{photos: photos, limit: 3, label: '添加照片', grid: true, choosing: choosing, submitting: submitting}}" />
       </view>
+      <text class="small muted block space-top">发布后，小区居民就能看到。</text>
     </view>
     <view class="fixed publish-footer {{keyboard ? 'keyboard-open' : ''}}" style="bottom: {{keyboard}}px">
-      <button class="btn btn-main btn-pill publish-submit" bindtap="publish" hover-start-time="0" disabled="{{submitting || choosing}}">发表</button>
+      <button class="btn btn-main btn-pill publish-submit" bindtap="publish" hover-start-time="0" disabled="{{submitting || choosing}}" loading="{{submitting}}">发布动态</button>
     </view>
   </block>
 </view>

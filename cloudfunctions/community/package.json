@@ -1,0 +1,1 @@
+{"name":"binhe-community","private":true,"main":"index.js","dependencies":{"pdfjs-dist":"5.4.624","saxes":"6.0.0","wx-server-sdk":"5.0.1-beta.1","yauzl":"3.4.0"},"overrides":{"axios":"0.34.0"}}

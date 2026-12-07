@@ -1,121 +1,148 @@
 const ui = require('../../lib/ui')
-
-const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/river-clubs.jpg' }
-
-function postInfo(demo, post) {
-  return {
-    ...post, author: ui.store.name(demo, post.owner), avatar: ui.store.avatar(demo, post.owner),
-    likesCount: post.likes.length + (post.sampleLikes || 0), liked: post.likes.includes(demo.actor),
-    comments: post.comments.map((comment, index) => ({ ...comment, key: `${post.id}-${index}`, name: ui.store.name(demo, comment.owner) }))
-  }
-}
+const cloud = require('../../lib/formal')
+const neighbor = require('../../lib/neighborhood')
+const activities = require('../../lib/activities')
+const banners = { feed: '/assets/river-neighbors.jpg', aid: '/assets/river-aid.jpg', clubs: '/assets/club-river-pavilion.jpg' }
 
 Page({
   data: {
-    bundledPreview: '',
-    tab: 'feed', large: false, mine: false, joinedOnly: false, banner: banners.feed,
-    groupId: 'chess', group: null, groups: ui.store.groups, joined: false, posts: [], tasks: [], events: [],
-    commentId: 0, comment: '', keyboard: 0, commentFocus: false
+    tab: 'feed', large: false, mine: false, role: '', loading: true, error: '',
+    banner: banners.feed, posts: [], aidSections: [], upcoming: null, pending: false, morePostsAvailable: false, loadingMore: false, commentId: 0, comment: '', keyboard: 0
   },
   onShow() {
     const app = getApp()
     const entry = app.globalData.neighborEntry
     app.globalData.neighborEntry = null
-    if (entry) {
-      this.refresh({ tab: entry.tab, mine: !!entry.mine, joinedOnly: !!entry.joined })
+    if (entry && entry.tab === 'aid') {
+      this.setData({ tab: 'aid', mine: entry.mine === true, banner: banners.aid })
       wx.pageScrollTo({ scrollTop: 0, duration: 0 })
-      return
     }
-    this.refresh()
+    return this.refresh()
   },
-  onHide() { if (this.data.commentId) this.closeComment() },
-  refresh(changes = {}) {
-    const demo = ui.store.read()
-    const { tab, groupId, joinedOnly, mine } = { ...this.data, ...changes }
-    const patch = { ...changes, large: demo.large, banner: banners[tab] }
-    if (tab === 'feed') patch.posts = demo.posts.map(post => postInfo(demo, post))
-    if (tab === 'aid') patch.tasks = demo.tasks.filter(task => !mine || [task.owner, task.helper].includes(demo.actor)).map(task => ui.toTask(demo, task))
-    if (tab === 'clubs') {
-      const subscriptions = demo.subscriptions[demo.actor] || []
-      const groups = ui.store.groups.filter(group => !joinedOnly || subscriptions.includes(group.id))
-      const group = groups.find(entry => entry.id === groupId) || groups[0] || null
-      Object.assign(patch, {
-        group, groups, groupId: group ? group.id : groupId, joined: !!group && subscriptions.includes(group.id),
-        events: group ? demo.events.filter(event => event.group === group.id).map(event => ({
-          ...event, remaining: event.capacity - event.people.length, signedUp: event.people.includes(demo.actor),
-          isOwner: event.owner === demo.actor, passed: ui.store.eventTime(event) <= Date.now()
-        })) : []
-      })
+  onHide() { if (this.data.commentId && !this.data.pending) this.closeComment() },
+  onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
+  async refresh() {
+    const request = (this.boardRequest || 0) + 1
+    this.boardRequest = request
+    const { tab, mine } = this.data
+    this.setData({ large: cloud.large(), loading: true, error: '' })
+    try {
+      if (tab === 'clubs') {
+        const { rows } = await activities.browse()
+        if (this.boardRequest === request) this.setData({ upcoming: rows[0] || null })
+        return
+      }
+      const { role } = await cloud.call('session')
+      if (this.boardRequest !== request) return
+      this.setData({ role })
+      const officeFeed = role === 'office' && tab === 'feed'
+      if (role !== 'resident' && role !== 'office') return
+      const rows = await cloud.call(officeFeed ? 'publishedPosts' : tab === 'feed' ? 'neighborhoodFeed' : 'aidBoard', { mine })
+      if (this.boardRequest !== request) return
+      if (tab === 'feed') {
+        this.photoRetries = new Set()
+        this.setData({ posts: rows.map(neighbor.feedPost), morePostsAvailable: officeFeed && rows.length === 20 })
+      } else {
+        const tasks = rows.map(neighbor.aidSummary)
+        if (mine) {
+          this.setData({ aidSections: tasks.length ? [{ title: '', tasks }] : [] })
+        } else {
+          const available = []
+          const other = []
+          for (const task of tasks) {
+            const section = task.status === 'published' && task.state === 'open' && !task.own ? available : other
+            section.push(task)
+          }
+          this.setData({ aidSections: [{ title: '可以帮忙', tasks: available }, { title: '其他求助', tasks: other }]
+            .filter(section => section.tasks.length) })
+        }
+      }
+    } catch (error) {
+      if (this.boardRequest === request) this.setData({ error: error.message || '暂时无法加载，请重试' })
+    } finally {
+      if (this.boardRequest === request) this.setData({ loading: false })
     }
-    this.setData(patch)
   },
-  chooseTab(event) {
+  select(event) {
     const tab = event.currentTarget.dataset.tab
-    if (tab === this.data.tab) return
+    if (tab === this.data.tab || this.data.pending) return
     if (this.data.commentId) this.closeComment()
-    this.refresh({ tab, mine: false, joinedOnly: false })
+    this.setData({ tab, mine: false, banner: banners[tab] })
+    return this.refresh()
   },
-  chooseFilter(event) {
+  filter(event) {
     const mine = event.currentTarget.dataset.mine === 'yes'
     if (mine === this.data.mine) return
-    this.refresh({ mine })
+    this.setData({ mine })
+    return this.refresh()
   },
-  chooseGroup(event) {
-    this.refresh({ groupId: event.currentTarget.dataset.id })
+  activities() { ui.open('activities', { view: 'groups' }) },
+  openUpcoming() { ui.open('activities') },
+  join() { ui.form('join') },
+  openReports() { if (this.data.role === 'office') ui.open('moderation', { tab: 'reports' }) },
+  hidePost(event) {
+    if (this.data.role !== 'office' || this.data.pending) return
+    const { id } = event.currentTarget.dataset
+    neighbor.enterReason('下架动态', '填写给作者看的下架原因', reason =>
+      this.run('hidePost', { id, reason }, () => ui.notice('动态已下架', 'success')))
   },
-  allGroups() { this.refresh({ joinedOnly: false }) },
-  publish() { ui.participate(() => ui.open('post')) },
-  publishTask() { ui.participate(() => ui.form('task')) },
-  publishEvent() { ui.participate(() => ui.form('event', { group: this.data.groupId })) },
-  like(event) { ui.participate(() => ui.attempt(() => ui.store.act('like', event.currentTarget.dataset.id), () => this.refresh())) },
+  async morePosts() {
+    const { posts, role, loadingMore, morePostsAvailable } = this.data
+    if (role !== 'office' || loadingMore || !morePostsAvailable || !posts.length) return
+    const request = this.boardRequest
+    this.setData({ loadingMore: true })
+    try {
+      const rows = await cloud.call('publishedPosts', { beforeId: posts[posts.length - 1].id })
+      if (this.boardRequest === request) this.setData({
+        posts: [...this.data.posts, ...rows.map(neighbor.feedPost)], morePostsAvailable: rows.length === 20
+      })
+    } catch (error) { ui.notice(error.message || '暂时无法加载更多') }
+    finally { this.setData({ loadingMore: false }) }
+  },
+  publish() { ui.open('post') },
+  publishAid() { ui.form('task') },
+  openAid(event) { ui.open('aid', { id: event.currentTarget.dataset.id }) },
+  async run(action, data, after) {
+    if (this.data.pending) return
+    this.setData({ pending: true })
+    try {
+      await cloud.call(action, data)
+      if (after) after()
+      await this.refresh()
+    } catch (error) { ui.notice(error.message || '操作失败，请重试') }
+    finally { this.setData({ pending: false }) }
+  },
+  like(event) {
+    const id = Number(event.currentTarget.dataset.id)
+    const post = this.data.posts.find(item => item.id === id)
+    if (post) return this.run('postLike', { id, liked: !post.liked })
+  },
+  photoFailed: neighbor.photoFailed,
   startComment(event) {
-    ui.participate(() => {
-      const id = Number(event.currentTarget.dataset.id)
-      this.setData({ commentId: id, comment: '', commentFocus: true })
-    })
+    this.setData({ commentId: Number(event.currentTarget.dataset.id), comment: '', keyboard: 0 })
+    this.commentRequest = null
   },
   closeComment() {
-    this.setData({ commentId: 0, comment: '', keyboard: 0, commentFocus: false })
+    this.setData({ commentId: 0, comment: '', keyboard: 0 })
+    this.commentRequest = null
     wx.hideKeyboard()
   },
   writeComment(event) { this.setData({ comment: event.detail.value }) },
-  keyboardChange(event) {
-    if (!this.data.commentId) return
-    const keyboard = event.detail.height
-    this.setData({ keyboard })
-    if (!keyboard) return
+  keyboardChange(event) { this.setData({ keyboard: event.detail.height }) },
+  sendComment() {
     const id = this.data.commentId
-    const screen = wx.getWindowInfo().windowHeight
-    this.createSelectorQuery().select(`#post-${id}`).boundingClientRect().selectViewport().scrollOffset().exec(([rect, page]) => {
-      if (!rect || !page || rect.bottom <= screen - keyboard - 66 || id !== this.data.commentId) return
-      wx.pageScrollTo({ scrollTop: Math.max(0, page.scrollTop + Math.min(rect.top - 12, rect.bottom - screen + keyboard + 72)), duration: 160 })
+    const body = this.data.comment.trim()
+    if (!id || !body || this.data.pending) return
+    if (this.commentRequest?.id !== id || this.commentRequest.body !== body) {
+      this.commentRequest = { id, body, requestId: cloud.requestId() }
+    }
+    return this.run('commentCreate', this.commentRequest, () => {
+      this.closeComment()
+      ui.notice('评论已提交审核', 'success')
     })
   },
-  sendComment() {
-    if (!this.data.commentId || !this.data.comment.trim()) return
-    ui.attempt(() => ui.store.act('comment', this.data.commentId, this.data.comment), () => { this.closeComment(); this.refresh() })
-  },
-  photo(event) {
-    const { photos, src } = event.currentTarget.dataset
-    if (src.startsWith('/assets/')) {
-      this.setData({ bundledPreview: src })
-      return
-    }
-    ui.preview(photos, src)
-  },
-  closeBundledPreview() { this.setData({ bundledPreview: '' }) },
-  holdPreview() {},
-  take(event) {
+  report(event) {
     const id = event.currentTarget.dataset.id
-    ui.participate(() => ui.confirm('确认帮忙', '接单后可以查看联系信息。', () => {
-      ui.attempt(() => ui.store.act('task', id, 'take'), () => { this.refresh(); ui.open('aid', { id }) })
-    }, '我来帮忙'))
-  },
-  openAid(event) { ui.open('aid', { id: event.currentTarget.dataset.id }) },
-  joinGroup() {
-    ui.participate(() => ui.attempt(() => ui.store.act('group', 0, this.data.groupId), () => this.refresh()))
-  },
-  rsvp(event) {
-    ui.participate(() => ui.attempt(() => ui.store.act('rsvp', event.currentTarget.dataset.id), () => this.refresh()))
+    neighbor.enterReason('举报内容', '请说明举报原因', reason => this.run('report', { id, reason }, () => ui.notice('已提交给物业', 'success')))
   }
 })

@@ -15,6 +15,7 @@ image { display: block; }
 .page.pad-double { padding-bottom: calc(245rpx + env(safe-area-inset-bottom)); }
 .flush { padding: 0 0 42rpx; }
 .section { padding: 0 24rpx; }
+.community-pressed { opacity:.76; }
 .h1 { font-size: 1.28em; font-weight: 700; line-height: 1.25; }
 .h2 { font-size: 1.11em; font-weight: 700; line-height: 1.32; }
 .space-top { margin-top: 24rpx; }
@@ -88,3 +89,8 @@ textarea.field-control { min-height: 185rpx; height: 185rpx; display: block; lin
 .dot { position: absolute; display: flex; align-items: center; justify-content: center; top: 4rpx; left: 2rpx; width: 36rpx; height: 36rpx; border-radius: 50%; background: #08704c; color: #fff; font-size: 24rpx; font-weight: 700; }
 .dot.current { background: #f8f3eb; color: #08704c; border: 3rpx solid #08704c; }
 .bottom-space { margin-bottom: 16rpx; }
+.inline-post-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10rpx; margin: 16rpx 0; }
+.inline-post-photos.single-post-photo { grid-template-columns: minmax(0, 1fr); }
+.inline-post-photo { display: block; width: 100%; height: 174rpx; border-radius: 16rpx; background: #e7eddf; }
+.single-post-photo .inline-post-photo { height: 350rpx; }
+.unavailable-post-photo { display: flex; align-items: center; justify-content: center; text-align: center; font-size: .8em; color: #435b4b; }

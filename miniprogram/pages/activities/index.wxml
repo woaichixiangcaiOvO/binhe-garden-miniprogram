@@ -1,0 +1,60 @@
+<view class="page activity-page {{large ? 'large' : ''}} {{registered ? 'resident-activity-list registered-activity-list' : role === 'resident' && !showGroups && !mine ? 'resident-activity-list resident-upcoming-list' : ''}}">
+  <view wx:if="{{!registered && !(mine && role === 'resident')}}" class="activity-intro">
+    <image src="/assets/river-clubs.jpg" mode="aspectFill" aria-hidden="true"/>
+    <text class="h1 block">{{mine ? '已加入的小组' : '近期活动'}}</text>
+  </view>
+  <block wx:if="{{mine && role === 'resident' && !loading && !error}}">
+    <view wx:if="{{groups.length}}">
+      <view wx:for="{{groups}}" wx:key="id" class="joined-group-row">
+        <image class="joined-group-image" src="{{item.image}}" mode="aspectFill" aria-hidden="true" />
+        <button class="joined-group-activities grow" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed" aria-label="查看{{item.name}}小组活动">
+          <text class="h2 block">{{item.name}}小组</text>
+          <text class="small green block joined-group-link">查看活动 <text aria-hidden="true">›</text></text>
+        </button>
+        <button class="btn btn-small joined-group-exit" data-id="{{item.id}}" bindtap="membership" disabled="{{!!pending}}" loading="{{pending === item.id}}" aria-label="退出{{item.name}}小组">退出小组</button>
+      </view>
+    </view>
+    <view wx:else class="empty">
+      <text class="block">还没有加入兴趣小组</text>
+      <button class="btn btn-outline activity-empty-link" data-id="all" bindtap="select" hover-class="community-pressed">查看全部小组</button>
+    </view>
+  </block>
+  <view wx:elif="{{showGroups && !loading && !error}}" class="space-top">
+    <text wx:if="{{!mine}}" class="h2 block space-bottom">兴趣小组</text>
+    <view wx:for="{{groups}}" wx:key="id" class="group-row">
+      <button class="group-name" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}活动 <text class="arrow">›</text></button>
+      <button wx:if="{{role === 'resident'}}" class="btn btn-small btn-outline" data-id="{{item.id}}" bindtap="membership" disabled="{{!!pending}}" loading="{{pending === item.id}}">{{item.joined ? '退出小组' : '加入小组'}}</button>
+    </view>
+    <view wx:if="{{mine && !groups.length}}" class="empty">还没有加入兴趣小组<button class="btn btn-outline space-top" data-id="all" bindtap="select">查看全部小组</button></view>
+  </view>
+  <button wx:if="{{!mine && !registered && role === 'resident' && !error}}" class="btn btn-main space-top activity-create" bindtap="create" hover-class="community-pressed">发起活动</button>
+  <button wx:if="{{!registered && role === 'guest' && !error}}" class="btn btn-outline space-top" bindtap="joinCommunity">加入小区后可报名</button>
+  <view wx:if="{{!mine && !registered}}" class="activity-filters">
+    <button wx:for="{{filters}}" wx:key="id" class="activity-filter {{current === item.id ? 'selected' : ''}}" aria-pressed="{{current === item.id}}" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}</button>
+  </view>
+  <view wx:if="{{loading}}" class="empty">正在加载活动…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{registered && !items.length}}" class="empty">
+    <text class="block">还没有已报名且未开始的活动</text>
+    <button wx:if="{{role === 'resident'}}" class="btn btn-outline activity-empty-link" bindtap="browseUpcoming" hover-class="community-pressed">查看近期活动</button>
+  </view>
+  <view wx:elif="{{!mine && !items.length}}" class="empty">这里暂时没有近期活动</view>
+  <block wx:if="{{!mine && !loading && !error}}">
+  <view wx:for="{{items}}" wx:key="id" class="activity-row">
+    <image class="activity-picture" src="{{item.image}}" mode="aspectFill" lazy-load aria-hidden="true"/>
+    <view class="activity-info">
+      <text class="activity-tag">{{item.categoryName}}</text>
+      <text class="h2 block activity-name">{{item.title}}</text>
+      <text class="summary block activity-time">{{item.time}}</text>
+      <text class="summary block">{{item.place}}</text>
+      <view class="activity-actions">
+        <view wx:if="{{!registered}}" class="grow">
+          <text wx:if="{{item.remaining !== null}}" class="small muted block {{item.signedUp || item.status === '已满员' ? 'activity-hide-availability' : ''}}">剩余 {{item.remaining}} 个名额</text>
+          <text wx:if="{{item.status}}" class="small activity-status block {{item.status === '已满员' ? 'activity-full' : ''}}">{{item.status}}</text>
+        </view>
+        <button wx:if="{{role === 'resident' && !item.organizer && (item.signedUp || item.remaining > 0)}}" class="btn btn-small {{item.signedUp ? 'btn-outline' : 'btn-main'}}" data-id="{{item.id}}" bindtap="rsvp" disabled="{{!!pending}}" loading="{{pending === item.id + ''}}" hover-class="community-pressed">{{item.signedUp ? '取消报名' : '报名'}}</button>
+      </view>
+    </view>
+  </view>
+  </block>
+</view>

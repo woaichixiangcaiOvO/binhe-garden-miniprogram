@@ -1,0 +1,9 @@
+.aid-records-section + .aid-records-section { margin-top: 34rpx; }
+.aid-records-section .h2 { margin-bottom: 12rpx; }
+.aid-record { display: flex; align-items: center; gap: 13rpx; width: 100%; min-height: 102rpx; padding: 17rpx 2rpx; border-bottom: 1rpx solid #e1d9ca; font-size: inherit; text-align: left; }
+.aid-record .muted { margin-top: 5rpx; }
+.aid-record-highlight { margin-top: 10rpx; padding-right: 16rpx; padding-left: 18rpx; border: 0; border-radius: 17rpx; background: #e6eedc; }
+.aid-record-highlight .aid-record-status { padding: 0; color: #086447; background: transparent; font-size: .86em; }
+.aid-record-status.open, .aid-record-status.pending { color: #814706; background: #ffe0af; }
+.aid-record-status.helping { color: #155237; background: #e3ecd4; }
+.aid-record-status.hidden, .aid-record-status.rejected, .aid-record-status.done { color: #4b5c51; background: #e7e9df; }

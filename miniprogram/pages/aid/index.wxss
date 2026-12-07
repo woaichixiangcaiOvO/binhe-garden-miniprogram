@@ -5,3 +5,18 @@
 .finished { text-align: center; padding: 30rpx 0; }
 .completion { width: 225rpx; height: 225rpx; margin: 0 auto; }
 .leaves { width: calc(100% + 48rpx); height: 137rpx; margin: 0 -24rpx; }
+.resident-aid { padding-top: 28rpx; padding-bottom: calc(132rpx + env(safe-area-inset-bottom)); }
+.resident-aid-heading { padding-bottom: 22rpx; }
+.resident-aid-heading .h1 { margin: 13rpx 0 7rpx; }
+.resident-aid-heading .muted + .muted { margin-top: 4rpx; }
+.resident-aid-status.open { color: #814706; background: #ffe0af; }
+.resident-aid-status.helping { color: #155237; background: #e3ecd4; }
+.resident-aid-copy { padding: 22rpx 0 13rpx; }
+.resident-aid-report-row { display: flex; justify-content: flex-end; margin-top: 8rpx; }
+.resident-aid-report { width: auto; min-height: 44px; padding-left: 20rpx; color: #096044; font-size: .86em; }
+.resident-aid-hint { padding: 12rpx 16rpx; border-radius: 11rpx; color: #155237; background: #e6eedc; }
+.resident-aid-contact { justify-content: flex-start; gap: 9rpx; margin-top: 18rpx; min-height: 44px; }
+.resident-aid-footer { display: flex; gap: 14rpx; }
+.resident-aid-footer .btn { min-height: 44px; }
+.resident-aid-footer .btn + .btn { margin-top: 0; }
+.resident-aid-giveup { color: #fffdf7; background: #a82422; }

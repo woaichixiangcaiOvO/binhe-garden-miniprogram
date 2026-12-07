@@ -1,15 +1,12 @@
-.map-head { position: relative; min-height: 181rpx; overflow: hidden; border-radius: 18rpx; background: #e5ead7; }
-.map-head image { position: absolute; width: 100%; height: 100%; }
-.map-heading { position: relative; padding: 13rpx 16rpx; }
-.map-heading .badge { margin-top: 5rpx; }
-.map-search { gap: 8rpx; min-height: 65rpx; padding: 5rpx 13rpx; margin: 15rpx 0; }
-.map-search input { font-size: 1em; height: 52rpx; }
-.facility-map { display: block; width: 100%; height: 57vh; min-height: 510rpx; max-height: 790rpx; border-radius: 19rpx; overflow: hidden; background: #e2e9d6; }
-.map-unavailable { background: #e8eddf; padding: 22rpx 24rpx; }
+.map-search { gap: 12rpx; padding: 5rpx 17rpx; margin-bottom: 12rpx; }
+.map-search input { font-size: 1em; height: 63rpx; }
+.map-example { margin-bottom: 21rpx; }
+.facility-map { display: block; width: 100%; height: 34vh; min-height: 330rpx; max-height: 580rpx; border-radius: 17rpx; overflow: hidden; background: #e2e9d6; }
+.map-unavailable { background: #eee9e2; border-radius: 15rpx; padding: 21rpx 20rpx; }
 .map-unavailable .btn { margin-top: 14rpx; }
-.map-selection { margin-top: 10rpx; color: #0b583d; font-weight: 700; }
-.map-list-heading { margin: 13rpx 0 9rpx; }
-.facility-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10rpx; }
-.facility { display: flex; align-items: center; justify-content: center; gap: 5rpx; min-height: 65rpx; padding: 7rpx 4rpx; font-size: .72em; border: 1rpx solid #d8ded1; border-radius: 12rpx; background: #fbf7ef; }
-.facility.selected { background: #dcefdc; border-color: #75a688; color: #0b583d; font-weight: 700; }
-.facility image { width: 23rpx; height: 27rpx; flex: none; }
+.map-list-heading { margin: 26rpx 0 10rpx; }
+.facility { display: flex; align-items: flex-start; gap: 16rpx; width: 100%; min-height: 90rpx; padding: 20rpx 8rpx; border-bottom: 1rpx solid #e1d9ca; font-size: inherit; line-height: 1.4; text-align: left; white-space: normal; }
+.facility image { width: 27rpx; height: 34rpx; margin-top: 3rpx; flex: none; }
+.facility-location { margin-top: 5rpx; overflow-wrap: break-word; }
+.facility-chevron { width: 15rpx; height: 15rpx; margin: 10rpx 7rpx 0; border-right: 2rpx solid #086447; border-bottom: 2rpx solid #086447; transform: rotate(45deg); flex: none; }
+.facility-chevron.expanded { transform: translateY(6rpx) rotate(225deg); }

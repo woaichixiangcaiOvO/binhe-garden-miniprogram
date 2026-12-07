@@ -1,0 +1,19 @@
+<view class="page {{large ? 'large' : ''}}">
+  <view wx:if="{{loading}}" class="empty">正在加载互助记录…</view>
+  <view wx:elif="{{error}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{restricted}}" class="empty">此页面仅供已登记住户查看</view>
+  <view wx:elif="{{!sections.length}}" class="empty">还没有参与过互助</view>
+  <block wx:else>
+    <view wx:for="{{sections}}" wx:key="title" wx:for-item="section" class="aid-records-section">
+      <text class="h2 block">{{section.title}}</text>
+      <button wx:for="{{section.items}}" wx:key="id" wx:for-item="task" class="aid-record {{section.highlight ? 'aid-record-highlight' : ''}}" data-id="{{task.id}}" bindtap="openAid" hover-class="community-pressed">
+        <view class="grow">
+          <text class="strong block summary">{{task.title}}</text>
+          <text class="small muted block summary">{{task.participation}} · {{task.time}}</text>
+        </view>
+        <text class="badge aid-record-status {{task.status === 'published' ? task.state : task.status}}">{{task.label}}</text>
+        <text class="arrow" aria-hidden="true">›</text>
+      </button>
+    </view>
+  </block>
+</view>

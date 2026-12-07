@@ -1,26 +1,64 @@
 <import src="../../templates/photo-form.wxml" />
-<view class="page pad-bottom {{large ? 'large' : ''}} ui-form">
-  <view wx:if="{{!valid}}" class="empty">当前身份无法执行此操作</view>
+<view class="page pad-bottom {{large ? 'large' : ''}} ui-form {{residentTask ? 'resident-task-form' : ''}}">
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{!valid}}" class="empty"><text class="block">{{error}}</text><button class="btn btn-outline space-top" bindtap="load">重新加载</button></view>
+  <view wx:elif="{{retrySubmission}}" class="card space-top">
+    <text class="h2 block">暂时无法确认提交结果</text>
+    <text class="summary block space-top">已保留本次填写的内容和照片。网络恢复后，重试上一次提交。</text>
+    <button class="btn btn-main space-top" bindtap="retryPending" loading="{{submitting}}" disabled="{{submitting}}">重试上一次提交</button>
+  </view>
   <block wx:else>
-    <block wx:if="{{kind === 'join' || kind === 'profile'}}">
-      <view class="member-banner">
-        <image src="/assets/river-clear.jpg" mode="aspectFill" />
-        <view><text class="h1 block">钱塘滨和花园</text><text wx:if="{{kind === 'profile'}}" class="h2 block">{{address}}</text></view>
+    <view wx:if="{{kind === 'join' || kind === 'profile'}}" class="member-fields">
+      <block wx:if="{{kind === 'join'}}">
+        <text class="h2 green block join-community-name">钱塘滨和花园</text>
+        <view class="field">
+          <text class="field-label">邀请码 <text class="required" aria-hidden="true">*</text></text>
+          <input class="field-control" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="请输入 16 位邀请码" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="邀请码，必填" />
+          <text class="small muted block join-code-hint">同住家人可以按邀请码可用次数分别加入。</text>
+        </view>
+      </block>
+      <view wx:else class="line profile-address">
+        <text class="h2 block">已绑定住址</text>
+        <text class="muted block profile-community">钱塘滨和花园</text>
+        <text class="muted summary">{{address || '暂无绑定住址'}}</text>
       </view>
-      <view wx:if="{{kind === 'join'}}" class="invite-note">一户一码，同住家人可共用</view>
-      <view class="card form-card">
-        <view wx:if="{{kind === 'join'}}" class="field"><text class="field-label">家庭邀请码</text><input class="field-control strong-border" maxlength="16" data-key="code" value="{{fields.code}}" placeholder="演示码 BH030201" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">居民昵称</text><input class="field-control strong-border" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入居民昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-        <view class="field"><text class="field-label">联系电话</text><input class="field-control strong-border" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="请输入联系电话" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view class="field">
+        <text class="field-label">昵称 <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" maxlength="16" data-key="name" value="{{fields.name}}" placeholder="请输入昵称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="昵称，必填" />
       </view>
-    </block>
+      <view class="field">
+        <text class="field-label">联系电话 <text class="small muted">（选填）</text></text>
+        <input class="field-control" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="联系电话，选填" />
+      </view>
+    </view>
 
     <block wx:elif="{{kind === 'repair'}}">
-      <view class="field"><text class="field-label">故障在哪里</text><picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between repair-picker"><image class="picker-icon" src="/assets/building.jpg" mode="aspectFill" aria-hidden="true" /><text class="grow {{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择故障位置'}}</text><text class="arrow">›</text></view></picker></view>
-      <input wx:if="{{fields.place === '其他公共区域'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请描述具体位置" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">遇到了什么问题</text><picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue"><view class="field-control between repair-picker"><view class="symbol">ⓘ</view><text class="grow {{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障问题'}}</text><text class="arrow">›</text></view></picker></view>
-      <textarea wx:if="{{fields.issue === '其他问题'}}" class="field-control field" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片（选填）', choosing: choosing, submitting: submitting}}" />
+      <view class="tip warm"><text aria-hidden="true">ⓘ　</text>仅受理小区公共设施问题</view>
+      <view class="repair-fields">
+        <view class="field">
+          <text class="field-label">所属区域 <text class="required" aria-hidden="true">*</text></text>
+          <picker range="{{publicPlaces}}" value="{{placeIndex}}" bindchange="pickPlace" aria-label="所属区域，必填">
+            <view class="field-control between repair-picker"><text class="{{fields.place ? 'strong' : 'placeholder'}}">{{fields.place || '请选择所属区域'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+        <view wx:if="{{fields.place}}" class="field">
+          <text class="field-label">具体位置 <text class="required" aria-hidden="true">*</text></text>
+          <input class="field-control" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="例如 2 幢 1 单元三楼" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="具体位置，必填" />
+          <text class="small muted block repair-field-help">写清楼栋、楼层或附近标志，方便维修人员找到。</text>
+        </view>
+        <view class="field">
+          <text class="field-label">故障类型 <text class="required" aria-hidden="true">*</text></text>
+          <picker range="{{issues}}" value="{{issueIndex}}" bindchange="pickIssue" aria-label="故障类型，必填">
+            <view class="field-control between repair-picker"><text class="{{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障类型'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+        <view wx:if="{{fields.issue === '其他问题'}}" class="field">
+          <text class="field-label">故障说明 <text class="required" aria-hidden="true">*</text></text>
+          <textarea class="field-control" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="故障说明，必填" />
+        </view>
+        <text class="field-label">现场照片 <text class="small muted">（选填）</text></text>
+        <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片', tile: true, choosing: choosing, submitting: submitting}}" />
+      </view>
     </block>
 
     <block wx:elif="{{kind === 'result'}}">
@@ -35,26 +73,140 @@
       <text class="small muted block space-top">{{fields.outcome === 'fixed' ? '提交后由报修住户确认' : '提交后由物业跟进处理'}}</text>
     </block>
 
-    <block wx:elif="{{kind === 'event'}}">
-      <view class="member-banner event-banner"><image src="{{group.image}}" mode="aspectFill" /><view><text class="h1">{{group.name}}</text></view></view>
-      <view class="field"><text class="field-label">活动名称</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      <view class="field"><text class="field-label">活动地点</text><picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace"><view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow">›</text></view></picker></view>
-      <input wx:if="{{fields.place === '其他地点'}}" class="field-control field" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入其他地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
-      <view class="field"><text class="field-label">活动日期和时间</text><view class="between date-pickers">
-        <picker mode="date" value="{{fields.date || today}}" start="{{today}}" data-key="date" bindchange="input"><view class="field-control {{fields.date ? '' : 'placeholder'}}">{{fields.date || '选择日期'}}<text class="arrow">›</text></view></picker>
-        <picker mode="time" value="{{fields.clock || '09:00'}}" data-key="clock" bindchange="input"><view class="field-control {{fields.clock ? '' : 'placeholder'}}">{{fields.clock || '选择时间'}}<text class="arrow">›</text></view></picker>
-      </view></view>
-      <view class="field"><text class="field-label">总名额（含发起人）</text><input class="field-control" type="number" data-key="capacity" value="{{fields.capacity}}" maxlength="3" placeholder="请输入总名额" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+    <view wx:elif="{{kind === 'event'}}" class="event-fields">
+      <view class="field">
+        <text class="field-label">兴趣小组 <text class="required" aria-hidden="true">*</text></text>
+        <view class="event-groups">
+          <button wx:for="{{eventGroups}}" wx:key="id" class="btn event-group {{group.id === item.id ? 'chosen' : ''}}" data-id="{{item.id}}" bindtap="pickGroup" aria-pressed="{{group.id === item.id}}">{{item.name}}</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">活动名称 <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入活动名称" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="活动名称，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">活动地点 <text class="required" aria-hidden="true">*</text></text>
+        <picker range="{{eventPlaces}}" value="{{placeIndex}}" bindchange="pickPlace" aria-label="活动地点，必填">
+          <view class="field-control between"><text class="{{fields.place ? '' : 'placeholder'}}">{{fields.place || '请选择活动地点'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+        </picker>
+        <input wx:if="{{fields.place === '其他地点'}}" class="field-control event-other-place" data-key="customPlace" value="{{fields.customPlace}}" maxlength="60" placeholder="请输入具体地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="具体地点，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">活动日期和时间 <text class="required" aria-hidden="true">*</text></text>
+        <view class="between date-pickers">
+          <picker class="event-date" mode="date" value="{{fields.date || today}}" start="{{today}}" data-key="date" bindchange="input" aria-label="活动日期，必填">
+            <view class="field-control between {{fields.date ? '' : 'placeholder'}}"><text>{{fields.date || '选择日期'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+          <picker mode="time" value="{{fields.clock || '09:00'}}" data-key="clock" bindchange="input" aria-label="活动时间，必填">
+            <view class="field-control between {{fields.clock ? '' : 'placeholder'}}"><text>{{fields.clock || '选择时间'}}</text><text class="arrow" aria-hidden="true">›</text></view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">总名额（含发起人） <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" type="number" data-key="capacity" value="{{fields.capacity}}" maxlength="3" placeholder="请输入总名额" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="总名额，含发起人，必填" />
+        <text wx:if="{{availableSlots !== null}}" class="small muted block event-capacity-help">发起人占 1 个名额，其他住户可报名 {{availableSlots}} 人。</text>
+        <text wx:else class="small muted block event-capacity-help">请输入 1 至 100 的整数，发起人占 1 个名额。</text>
+      </view>
+    </view>
+
+    <block wx:elif="{{kind === 'notice'}}">
+      <view class="field">
+        <text class="field-label">通知类型</text>
+        <view class="between result-choice">
+          <button class="btn btn-outline grow result-option {{fields.noticeKind === 'maintenance' ? 'chosen' : ''}}" data-value="maintenance" bindtap="pickNoticeKind">检修通知</button>
+          <button class="btn btn-outline grow result-option {{fields.noticeKind === 'daily' ? 'chosen' : ''}}" data-value="daily" bindtap="pickNoticeKind">日常通知</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">通知标题</text>
+        <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="请输入通知标题" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+      </view>
+      <view class="field">
+        <text class="field-label">通知正文</text>
+        <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="500" placeholder="输入或粘贴通知正文" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+      </view>
+      <view class="field">
+        <text class="field-label">文档附件 <text class="small muted">（选填）</text></text>
+        <view wx:if="{{document}}" class="notice-document-row">
+          <text class="notice-document-name">{{document.name}}</text>
+          <button class="notice-document-remove" bindtap="removeNoticeDocument" disabled="{{submitting}}">移除</button>
+        </view>
+        <button wx:else class="btn btn-outline notice-document-add" bindtap="addNoticeDocument" disabled="{{documentBusy || submitting}}" loading="{{documentBusy}}">添加文档</button>
+        <text wx:if="{{documentMessage}}" class="small muted block notice-document-hint">{{documentMessage}}</text>
+        <text wx:elif="{{!document}}" class="small muted block notice-document-hint">PDF、Word（.docx），最大 2 MB</text>
+      </view>
+      <block wx:if="{{fields.noticeKind === 'maintenance'}}">
+        <text class="small muted block notice-document-hint">{{noticeRecognition || '可从正文或文档识别检修时间和影响范围。'}}</text>
+        <view class="field">
+          <text class="field-label">检修开始</text>
+          <view class="between date-pickers">
+            <picker mode="date" value="{{fields.startDate || today}}" bindchange="pickNoticeStartDate"><view class="field-control {{fields.startDate ? '' : 'placeholder'}}">{{fields.startDate || '选择日期'}}<text class="arrow">›</text></view></picker>
+            <picker mode="time" value="{{fields.startTime || '09:00'}}" data-key="startTime" bindchange="input"><view class="field-control {{fields.startTime ? '' : 'placeholder'}}">{{fields.startTime || '选择时间'}}<text class="arrow">›</text></view></picker>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">检修结束</text>
+          <view class="between date-pickers">
+            <picker mode="date" value="{{fields.endDate || today}}" start="{{fields.startDate}}" data-key="endDate" bindchange="input"><view class="field-control {{fields.endDate ? '' : 'placeholder'}}">{{fields.endDate || '选择日期'}}<text class="arrow">›</text></view></picker>
+            <picker mode="time" value="{{fields.endTime || '10:00'}}" data-key="endTime" bindchange="input"><view class="field-control {{fields.endTime ? '' : 'placeholder'}}">{{fields.endTime || '选择时间'}}<text class="arrow">›</text></view></picker>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">影响范围</text>
+          <input class="field-control" data-key="impact" value="{{fields.impact}}" maxlength="120" placeholder="如 2 号楼一层公共照明" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" />
+        </view>
+      </block>
+      <text class="field-label">图片附件 <text class="small muted">（选填）</text></text>
+      <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加附件', choosing: choosing, submitting: submitting}}" />
+      <view class="field space-top">
+        <view class="between">
+          <text class="strong">定时下架</text>
+          <switch checked="{{fields.autoExpiry}}" bindchange="toggleNoticeExpiry" color="#086447" aria-label="定时下架" />
+        </view>
+        <view wx:if="{{fields.autoExpiry}}" class="between date-pickers space-top">
+          <picker mode="date" value="{{fields.expiryDate || today}}" start="{{today}}" data-key="expiryDate" bindchange="input"><view class="field-control {{fields.expiryDate ? '' : 'placeholder'}}">{{fields.expiryDate || '选择下架日期'}}<text class="arrow">›</text></view></picker>
+          <picker mode="time" value="{{fields.expiryTime || '18:00'}}" data-key="expiryTime" bindchange="input"><view class="field-control {{fields.expiryTime ? '' : 'placeholder'}}">{{fields.expiryTime || '选择下架时间'}}<text class="arrow">›</text></view></picker>
+        </view>
+      </view>
     </block>
 
-    <block wx:else>
-      <image class="form-hero" src="{{kind === 'notice' ? '/assets/river-clear.jpg' : '/assets/plants-aid.jpg'}}" mode="aspectFill" />
-      <view class="field"><text class="field-label">{{kind === 'notice' ? '通知标题' : '需要什么帮助'}}<text wx:if="{{kind === 'task'}}" class="required"> *</text></text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="{{kind === 'notice' ? '请输入通知标题' : '如：帮忙取一个小包裹'}}" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      <view class="field"><text class="field-label">内容<text wx:if="{{kind === 'task'}}" class="required"> *</text></text><textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="{{kind === 'notice' ? 500 : 300}}" placeholder="{{kind === 'notice' ? '请输入通知内容' : '请描述你的求助，便于邻居了解和提供帮助。'}}" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
-      <block wx:if="{{kind === 'notice'}}"><text class="field-label">附件</text><template is="photoForm" data="{{photos: photos, limit: 1, label: '＋ 添加附件', compact: true, choosing: choosing, submitting: submitting}}" /></block>
-      <block wx:else><view class="field"><text class="field-label">接单联系电话<text class="required"> *</text></text><input class="field-control" type="number" maxlength="11" data-key="phone" value="{{fields.phone}}" placeholder="请输入接单联系电话" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view><view class="tip small">ⓘ 仅成功接单的邻居可查看</view></block>
+    <view wx:elif="{{residentTask}}" class="resident-task-fields">
+      <view class="field">
+        <text class="field-label">求助标题 <text class="required" aria-hidden="true">*</text></text>
+        <input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="如 帮忙取一个小包裹" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="求助标题，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">求助说明 <text class="required" aria-hidden="true">*</text></text>
+        <textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="300" placeholder="说明需要什么帮助和约定地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="求助说明，必填" />
+      </view>
+      <view class="field">
+        <text class="field-label">联系电话 <text class="small muted">（选填）</text></text>
+        <input class="field-control" type="number" data-key="phone" value="{{fields.phone}}" maxlength="11" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="联系电话，选填" />
+      </view>
+      <view wx:if="{{fields.phone}}" class="field">
+        <view class="between">
+          <text class="grow strong">向当前接单人共享电话</text>
+          <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向当前接单人共享联系电话" />
+        </view>
+        <text class="small muted block resident-task-phone-hint">仅在进行中和待确认时可查看。</text>
+      </view>
+    </view>
+
+    <block wx:elif="{{kind === 'task'}}">
+      <view class="field"><text class="field-label">求助标题</text><input class="field-control" data-key="title" value="{{fields.title}}" maxlength="50" placeholder="如 帮忙取一个小包裹" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view class="field"><text class="field-label">求助说明</text><textarea class="field-control" data-key="body" value="{{fields.body}}" maxlength="300" placeholder="说明需要什么帮助和约定地点" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view class="field"><text class="field-label">联系电话（选填）</text><input class="field-control" type="number" data-key="phone" value="{{fields.phone}}" maxlength="11" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
+      <view wx:if="{{fields.phone}}" class="between field">
+        <text class="grow small">同意把电话提供给当前接单人。对方仅在进行中和待确认时可查看。</text>
+        <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向接单人共享联系电话" />
+      </view>
+      <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
     </block>
 
-    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}"><button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing}}" loading="{{submitting}}">{{kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : '确认提交'}}</button></view>
+    <view class="{{keyboard ? 'inline-submit' : 'fixed'}}">
+      <text wx:if="{{residentTask}}" class="small muted block resident-task-publish-hint">发布后，小区居民就能看到。</text>
+      <button class="btn btn-main" bindtap="save" disabled="{{submitting || choosing || documentBusy}}" loading="{{submitting}}">{{kind === 'repair' ? '提交报修' : kind === 'result' ? '提交维修结果' : kind === 'profile' ? '保存' : kind === 'join' ? '确认加入' : kind === 'event' ? '发起活动' : kind === 'notice' ? '发布通知' : kind === 'task' ? (residentTask ? '发布求助' : '提交审核') : '确认提交'}}</button>
+    </view>
   </block>
 </view>

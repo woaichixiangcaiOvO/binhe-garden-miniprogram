@@ -1,29 +1,30 @@
 const ui = require('../../lib/ui')
-
+const cloud = require('../../lib/formal')
 Page({
-  data: { large: false, actor: 'guest', actorName: '', member: null, avatar: '', sheet: false, roles: [] },
+  data: { large: false, account: null, loading: true, error: '' },
   onShow() { this.refresh() },
-  refresh() {
-    const demo = ui.store.read()
-    const roles = Object.entries(ui.store.roles).map(([id, name]) => ({ id, name }))
-    Object.keys(demo.members).filter(id => !ui.store.roles[id]).forEach(id => roles.push({ id, name: ui.store.name(demo, id) }))
-    this.setData({ large: demo.large, actor: demo.actor, actorName: ui.store.name(demo, demo.actor), member: demo.members[demo.actor] || null, avatar: ui.store.avatar(demo, demo.actor), roles })
+  async refresh() {
+    this.setData({ loading: true, large: cloud.large(), error: '' })
+    try { this.setData({ account: await cloud.call('session') }) }
+    catch (error) { this.setData({ account: null, error: error.message }) }
+    finally { this.setData({ loading: false }) }
   },
-  largeChange(event) { ui.attempt(() => ui.store.act('large', 0, event.detail.value), () => this.refresh()) },
-  openRoles() { this.setData({ sheet: true }) },
-  closeRoles() { this.setData({ sheet: false }) },
-  stop() {},
-  pickRole(event) {
-    ui.attempt(() => ui.store.act('switch', 0, event.detail.value), () => {
-      this.closeRoles()
-      this.refresh()
-    })
+  largeChange(event) {
+    cloud.setLarge(event.detail.value)
+    this.setData({ large: event.detail.value })
+  },
+  privacy() {
+    if (typeof wx.openPrivacyContract !== 'function') { ui.notice('请更新微信后查看'); return }
+    wx.openPrivacyContract({ fail: () => ui.notice('暂时无法打开隐私保护指引') })
   },
   go(event) {
     const name = event.currentTarget.dataset.name
-    if (name === 'join' || name === 'profile') ui.form(name)
+    if (name === 'join' || name === 'profile' || name === 'notice') ui.form(name)
+    else if (['repairs', 'moderation', 'resident-invites'].includes(name)) ui.open(name)
+    else if (name === 'aid' && this.data.account?.role === 'resident') ui.open('aid/records')
     else if (name === 'aid') ui.neighbor('aid', { mine: true })
-    else if (name === 'clubs') ui.neighbor('clubs', { joined: true })
-    else if (name === 'repairs' || name === 'notices') ui.open(name)
+    else if (name === 'clubs') ui.open('activities', { view: 'mine' })
+    else if (name === 'registered' && this.data.account?.role === 'resident') ui.open('activities', { view: 'registered' })
+    else cloud.inDevelopment()
   }
 })

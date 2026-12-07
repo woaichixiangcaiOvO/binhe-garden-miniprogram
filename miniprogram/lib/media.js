@@ -6,8 +6,13 @@ function choose(count) {
       count, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'],
       success(result) { resolve(result.tempFiles.map(file => file.tempFilePath)) },
       fail(error) {
-        if ((error.errMsg || '').includes('cancel')) { resolve([]); return }
-        reject(new Error('未能选图，请检查权限后重试'))
+        const message = error.errMsg || ''
+        if (message.includes('cancel')) { resolve([]); return }
+        if (/auth|privacy|permission|denied/i.test(message)) {
+          reject(new Error('未获得选图授权，可重选或暂不附图'))
+          return
+        }
+        reject(new Error('未能选图，请重试或暂不附图'))
       }
     })
   })

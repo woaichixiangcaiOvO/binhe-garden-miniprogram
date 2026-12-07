@@ -1,0 +1,9 @@
+<template name="inlinePostPhotos">
+  <view wx:if="{{photos.length}}" class="inline-post-photos {{photos.length === 1 ? 'single-post-photo' : ''}}">
+    <block wx:for="{{photos}}" wx:for-item="url" wx:key="index">
+      <image wx:if="{{url}}" class="inline-post-photo" src="{{url}}" lazy-load mode="{{photos.length === 1 ? 'aspectFit' : 'aspectFill'}}"
+        aria-label="动态照片 {{index + 1}}" data-list="{{list}}" data-id="{{id}}" data-index="{{index}}" data-url="{{url}}" binderror="photoFailed" />
+      <view wx:else class="inline-post-photo unavailable-post-photo"><text>照片暂未加载</text></view>
+    </block>
+  </view>
+</template>

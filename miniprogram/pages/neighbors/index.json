@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "邻里" }
+{ "navigationBarTitleText": "邻里", "enablePullDownRefresh": true }

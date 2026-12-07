@@ -1,17 +1,25 @@
 <view class="page {{large ? 'large' : ''}}">
-  <view class="map-head">
-    <image src="/assets/river-clear.jpg" mode="aspectFill" />
-    <view class="map-heading"><text class="h2 block">⌖ 钱塘滨和花园</text><text class="small block">江汉东路 202 号</text><text class="badge">设施位置仅供示意</text></view>
+  <view class="field-control map-search">
+    <text class="green" aria-hidden="true">⌕</text>
+    <input class="grow" placeholder="搜索设施名称或位置" placeholder-class="placeholder" confirm-type="search" value="{{query}}" bindinput="search" aria-label="搜索设施名称、类别或位置" />
+    <button wx:if="{{query}}" class="close" bindtap="clearSearch" aria-label="清除搜索">×</button>
   </view>
-  <view class="field-control map-search"><text class="green">⌕</text><input class="grow" placeholder="搜索设施名称" placeholder-class="placeholder" confirm-type="search" value="{{query}}" bindinput="search" aria-label="搜索设施名称" /><button wx:if="{{query}}" class="close" bindtap="clearSearch" aria-label="清除搜索">×</button></view>
+  <text class="small muted block map-example">示例位置 · 仅供体验，请勿用于导航</text>
   <map wx:if="{{!offline && !mapFailed}}" class="facility-map" latitude="{{selected.latitude}}" longitude="{{selected.longitude}}" scale="17" markers="{{markers}}" bindmarkertap="markerTap" binderror="mapError" enable-rotate="{{false}}" enable-overlooking="{{false}}" />
-  <view wx:else class="card map-unavailable">
-    <text class="h2 block">{{offline ? '当前无网络' : '地图暂不可用'}}</text>
-    <text class="small muted block">{{offline ? '连接网络后自动恢复底图。' : '可以重试加载，或继续搜索设施。'}}</text>
-    <text wx:if="{{items.length}}" class="map-selection block">已选设施 · {{selected.name}}</text>
+  <view wx:else class="map-unavailable">
+    <text class="muted block">{{offline ? '当前无网络，仍可查看设施位置' : '地图暂不可用，仍可查看设施位置'}}</text>
     <button wx:if="{{!offline}}" class="btn btn-outline btn-small" bindtap="retryMap">重试地图</button>
   </view>
-  <text class="h2 block map-list-heading">按名称找设施</text>
+  <text class="h2 block map-list-heading">设施列表</text>
   <view wx:if="{{!items.length}}" class="empty">没有找到匹配的设施</view>
-  <view wx:else class="facility-list"><button wx:for="{{items}}" wx:key="id" class="facility {{selected.id === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="pick"><image src="/assets/pin.png" mode="aspectFit" /><text>{{item.name}}</text></button></view>
+  <view wx:else class="facility-list">
+    <button wx:for="{{items}}" wx:key="id" class="facility" aria-expanded="{{expandedId === item.id}}" data-id="{{item.id}}" bindtap="pick">
+      <image src="/assets/pin.png" mode="aspectFit" aria-hidden="true" />
+      <view class="grow">
+        <text class="strong block">{{item.name}}</text>
+        <text wx:if="{{expandedId === item.id}}" class="small muted block facility-location">{{item.location}}</text>
+      </view>
+      <view class="facility-chevron {{expandedId === item.id ? 'expanded' : ''}}" aria-hidden="true"></view>
+    </button>
+  </view>
 </view>
