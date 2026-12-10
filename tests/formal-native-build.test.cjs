@@ -14,4 +14,8 @@ test('Web conversion retains page classes and converts native tag selectors', ()
   assert.equal(Object.keys(pages).length, 14)
   assert.match(pages['pages/form/index'].css, /\.date-pickers \.native-picker\s*\{\s*flex: 1/)
   assert.match(pages['pages/map/index'].css, /\.facility img\s*\{/)
+  const expressions = context.window.NativeSource.expressions
+  assert.equal(expressions["important ? 'h1' : 'h2'"]({}), 'h2')
+  assert.equal(expressions['!skipFirst || index > 0']({ index: 0 }), true)
+  assert.equal(expressions['!skipFirst || index > 0']({ index: 0, skipFirst: true }), false)
 })

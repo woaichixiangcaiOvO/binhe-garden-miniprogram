@@ -64,7 +64,9 @@ function build() {
             token => token === '.' ? '?.' : token)
           // Compile the repository's expressions at build time. No browser eval is needed.
           new Function('scope', 'with(scope){return (' + code + ')}')
-          expressions.set(expression, 'function(scope){try{with(scope){return (' + code + ')}}catch{return undefined}}')
+          // Missing WXML variables behave as undefined, including inside ternaries
+          // and negation. A bare with(scope) would throw before evaluating them.
+          expressions.set(expression, 'function(scope){try{with(new Proxy(scope,{has:()=>true})){return (' + code + ')}}catch{return undefined}}')
         }
       }
     } else if (Array.isArray(value)) value.forEach(scan)
