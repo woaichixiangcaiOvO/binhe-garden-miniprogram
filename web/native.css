@@ -51,7 +51,6 @@ img { max-width: 100%; }
 #native-dialog img { max-height: 65vh; max-width: 100%; object-fit: contain; }
 .native-photo-list { display: flex; overflow-x: auto; gap: 8px; }
 .native-photo-list img { flex: 0 0 100%; min-width: 0; }
-.native-document-frame { width: 100%; height: 60dvh; border: 0; }
 .native-document-text { max-height: 55dvh; overflow: auto; }
 .native-document-link { display: block; padding: 12px 0; color: #086447; }
 #native-page .mask { z-index: 40; }

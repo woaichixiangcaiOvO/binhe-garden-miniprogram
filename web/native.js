@@ -522,16 +522,13 @@ const wx = {
       modal.close(); modal.oncancel = null; modal.replaceChildren(); modal.setAttribute('aria-label', '查看文档附件')
       const heading = document.createElement('h2'); heading.textContent = '文档附件'
       modal.append(heading)
-      if (fileType === 'docx') {
+      if (fileType === 'docx' || fileType === 'pdf') {
         const response = await fetch(filePath + (filePath.includes('?') ? '&' : '?') + 'view=text')
         if (!response.ok) throw new Error('文档无法打开，请重试')
         const { text } = await response.json()
         const content = document.createElement('p'); content.className = 'native-document-text'
         content.textContent = text || '此文档暂无可预览的文字，请下载原文查看。'
         modal.append(content)
-      } else {
-        const frame = document.createElement('iframe'); frame.src = filePath; frame.title = 'PDF 文档'
-        frame.className = 'native-document-frame'; modal.append(frame)
       }
       const link = document.createElement('a'); link.href = filePath; link.target = '_blank'; link.rel = 'noopener'
       link.textContent = '打开或下载原文'; link.className = 'native-document-link'

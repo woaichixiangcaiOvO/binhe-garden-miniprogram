@@ -193,7 +193,7 @@ async function main() {
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'self' https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
     try {
       const url = new URL(req.url, 'http://localhost')
       if (req.method === 'GET' && ['/native-base.css', '/native-source.js'].includes(url.pathname)) {
