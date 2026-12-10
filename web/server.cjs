@@ -184,7 +184,7 @@ async function main() {
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
     try {
       const url = new URL(req.url, 'http://localhost')
       const file = Object.hasOwn(files, url.pathname) && files[url.pathname]
