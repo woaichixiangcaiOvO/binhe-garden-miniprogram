@@ -23,15 +23,15 @@ img { max-width: 100%; }
 .native-has-tabs .floating { bottom: calc(86px + env(safe-area-inset-bottom)); }
 #native-page .page { min-height: calc(100dvh - 48px); }
 .native-has-tabs #native-page .page { min-height: calc(100dvh - 110px); }
-#native-page .fixed { left: max(0px,calc((100vw - 500px)/2)); right: max(0px,calc((100vw - 500px)/2)); }
+#native-page .fixed { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); }
 .native-picker { display: block; position: relative; }
 .native-picker > select, .native-picker > input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .native-picker-trigger { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .native-picker.multi { display: flex; gap: 8px; padding: 10px 0; }
 .native-picker.multi select { position: static; opacity: 1; background: #faf6ef; border: 1px solid #ddd7cc; border-radius: 8px; padding: 8px 2px; min-width: 0; flex: 1; color: inherit; }
 .native-picker.multi > button { flex: none; padding: 6px; color: #086447; }
-.native-has-tabs .comment-bar { left: max(0px,calc((100vw - 500px)/2)); right: max(0px,calc((100vw - 500px)/2)); }
-@media(min-width: 760px) { .floating { right: calc((100vw - 500px)/2 + 14px) !important; } }
+.native-has-tabs .comment-bar { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); }
+@media(min-width: 760px) { .floating { right: calc((100% - 500px)/2 + 14px) !important; } }
 .native-swiper { display: flex; overflow: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .native-swiper > swiper-item { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
 .native-swiper.vertical { flex-direction: column; scroll-snap-type: y mandatory; }

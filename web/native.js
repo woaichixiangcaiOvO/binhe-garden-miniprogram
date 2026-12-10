@@ -293,7 +293,9 @@ function picker(element, item, scope, templates, id) {
   control.ariaLabel = attributes['aria-label'] || element.textContent.trim()
   control.disabled = !!evaluate(attributes.disabled, scope)
   if (control.tagName === 'INPUT') {
-    control.type = mode; control.value = value || ''
+    // Keep an unselected date/time empty. Otherwise choosing the suggested
+    // default again emits no change event and the required field stays unset.
+    control.type = mode; control.value = element.querySelector('.placeholder') ? '' : value || ''
     if (attributes.start) control.min = evaluate(attributes.start, scope) || ''
   } else {
     const empty = document.createElement('option')
@@ -414,6 +416,7 @@ async function chooseFiles(options, accept, image) {
   input.type = 'file'; input.accept = accept; input.multiple = options.count > 1
   input.oncancel = () => options.fail?.({ errMsg: 'cancel' })
   input.onchange = async () => {
+    try {
     const files = []
     for (const file of Array.from(input.files).slice(0, options.count || 1)) {
       let bytes = new Uint8Array(await file.arrayBuffer())
@@ -424,6 +427,7 @@ async function chooseFiles(options, accept, image) {
         const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height))
         canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale)
         canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        bitmap.close()
         let blob
         for (const quality of [.8, .6, .4, .2]) {
           blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
@@ -437,6 +441,7 @@ async function chooseFiles(options, accept, image) {
       files.push({ path: url, tempFilePath: url, size: bytes.length, name: file.name })
     }
     options.success?.(image ? { tempFiles: files } : { tempFiles: files })
+    } catch (error) { options.fail?.({ errMsg: error.message || '无法读取所选文件' }) }
   }
   input.click()
 }
@@ -486,7 +491,13 @@ const wx = {
     }
   },
   getImageInfo({ src, success, fail }) {
-    const image = new Image(); image.onload = () => success({ width: image.width, height: image.height }); image.onerror = fail; image.src = src
+    const file = localFiles.get(src)
+    const url = file ? URL.createObjectURL(new Blob([file.bytes], { type: file.mime })) : src
+    const cleanup = () => { if (file) URL.revokeObjectURL(url) }
+    const image = new Image()
+    image.onload = () => { cleanup(); success({ width: image.width, height: image.height }) }
+    image.onerror = () => { cleanup(); fail?.({ errMsg: '照片无法读取' }) }
+    image.src = url
   },
   async compressImage({ src, quality, compressedWidth, compressedHeight, success, fail }) {
     try {

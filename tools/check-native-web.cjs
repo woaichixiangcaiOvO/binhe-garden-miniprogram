@@ -74,6 +74,20 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
  assert.equal(await resident.getByText('常用服务',{exact:true}).count(),1)
  await resident.getByRole('button',{name:'公共设施报修',exact:true}).click()
  await resident.getByRole('button',{name:'我要报修',exact:true}).click()
+ // A textured phone-size image must also work after the original module copies
+ // it to its private path and requests another compression pass.
+ const noise=await resident.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=c.height=1280
+  const ctx=c.getContext('2d'),data=ctx.createImageData(1280,1280)
+  let state=1234567
+  for(let i=0;i<data.data.length;i+=4){state=(state*1664525+1013904223)>>>0;data.data[i]=state&255;data.data[i+1]=(state>>>8)&255;data.data[i+2]=(state>>>16)&255;data.data[i+3]=255}
+  ctx.putImageData(data,0,0);return c.toDataURL('image/png').split(',')[1]
+ })
+ fs.writeFileSync(path.join(output,'phone-photo.png'),Buffer.from(noise,'base64'))
+ let repairPhoto=resident.waitForEvent('filechooser')
+ await resident.getByRole('button',{name:/添加照片/}).click()
+ await (await repairPhoto).setFiles(path.join(output,'phone-photo.png'))
+ await resident.getByRole('button',{name:'移除照片',exact:true}).waitFor()
  const picks=resident.locator('.native-picker select')
  await picks.nth(0).selectOption('0')
  await resident.getByPlaceholder('例如 2 幢 1 单元三楼').fill('3幢2单元3楼')
@@ -129,6 +143,12 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
  await other.waitForURL(base+'/')
  await resident.goto(base+'/#/pages/post/index');await resident.reload()
  await resident.getByPlaceholder('分享你的小区生活').fill('网页发布的邻里动态')
+fs.writeFileSync(path.join(output,'invalid.png'),'invalid image')
+let invalidPhoto=resident.waitForEvent('filechooser')
+await resident.getByRole('button',{name:/添加照片/}).click()
+await (await invalidPhoto).setFiles(path.join(output,'invalid.png'))
+await resident.getByRole('status').filter({hasText:'未能选图'}).waitFor()
+assert.equal(await resident.getByRole('button',{name:/添加照片/}).isEnabled(),true)
 const photoPicker=resident.waitForEvent('filechooser')
 await resident.getByRole('button',{name:/添加照片/}).click()
 await (await photoPicker).setFiles(path.join(output,'home.png'))
@@ -233,6 +253,8 @@ console.log('POST PHOTO PUBLICATION PASS')
  await resident.getByRole('button',{name:'羽毛球',exact:true}).click()
  await resident.getByPlaceholder('请输入活动名称').fill('浏览器发起的活动')
  await resident.locator('.native-picker select').selectOption('0')
+ assert.equal(await resident.locator('input[type=date]').inputValue(),'')
+ assert.equal(await resident.locator('input[type=time]').inputValue(),'')
  await resident.locator('input[type=date]').fill('2027-01-12')
  await resident.locator('input[type=time]').fill('09:00')
  await resident.getByRole('textbox',{name:'总名额，含发起人，必填',exact:true}).fill('4')
@@ -308,6 +330,12 @@ console.log('POST PHOTO PUBLICATION PASS')
   assert.ok(metrics.scroll<=width+1,JSON.stringify(audit.at(-1)))
   assert.deepEqual(metrics.offscreen,[],JSON.stringify(audit.at(-1)))
   assert.ok(metrics.font>=(large?width*34/750-.1:width*29/750-.1))
+  const docks=await target.locator('#native-page .fixed').evaluateAll(elements=>elements.map(e=>({
+   width:e.getBoundingClientRect().width,left:e.getBoundingClientRect().left,
+   pageWidth:document.querySelector('#native-page').getBoundingClientRect().width,
+   pageLeft:document.querySelector('#native-page').getBoundingClientRect().left,
+  })))
+  for(const dock of docks){assert.ok(Math.abs(dock.width-dock.pageWidth)<1);assert.ok(Math.abs(dock.left-dock.pageLeft)<1)}
   const name=role+'-'+route.replace(/[^a-z0-9]/gi,'_')+'-'+width+'-'+large
   await target.screenshot({path:path.join(output,name+'.png'),fullPage:true})
  }
