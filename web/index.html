@@ -21,11 +21,35 @@
     </section>
     <p id="feedback" role="status" aria-live="polite"></p>
     <form id="login" class="panel" hidden>
-      <h2>登录体验账号</h2>
-      <label>账号<select name="login" required><option value="resident">居民</option><option value="office">物业</option><option value="worker">维修人员</option></select></label>
-      <label>体验口令<input type="password" name="password" autocomplete="current-password" required></label>
-      <button type="submit">进入报修服务</button>
+      <h2>账号登录</h2>
+      <label>账号<input name="login" autocomplete="username" autocapitalize="none" required maxlength="32"></label>
+      <label>密码<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+      <div class="actions"><button type="submit">登录</button><button id="show-register" type="button" class="secondary">使用邀请码注册</button></div>
     </form>
+    <form id="register" class="panel" hidden>
+      <h2>邀请码加入小区</h2>
+      <label>邀请码<input name="code" autocomplete="off" required minlength="16" maxlength="16"></label>
+      <label>姓名或昵称<input name="name" autocomplete="nickname" required maxlength="30"></label>
+      <label>联系电话（选填）<input name="phone" type="tel" autocomplete="tel" maxlength="11"></label>
+      <label>登录账号<input name="login" autocomplete="username" autocapitalize="none" required minlength="3" maxlength="32"></label>
+      <label>密码<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+      <div class="actions"><button type="submit">注册并登录</button><button id="show-login" type="button" class="secondary">返回登录</button></div>
+    </form>
+    <section id="administration" class="panel" hidden></section>
+    <details id="resident-invitations" class="panel" hidden>
+      <summary>发放居民邀请码</summary>
+      <form id="find-home">
+        <label>门牌关键词<input name="query" placeholder="例如 3幢" required maxlength="80"></label>
+        <button type="submit" class="secondary">查找房屋</button>
+      </form>
+      <form id="issue-resident" hidden>
+        <label>房屋<select name="homeId" required></select></label>
+        <label>可使用次数<input name="uses" type="number" min="1" max="10" value="2" required></label>
+        <label>有效期<select name="days"><option value="1">1 天</option><option value="3" selected>3 天</option><option value="7">7 天</option></select></label>
+        <button type="submit">生成居民邀请码</button>
+        <output id="resident-code" aria-live="polite"></output>
+      </form>
+    </details>
     <div id="workspace" class="workspace" hidden>
       <section class="panel order-list">
         <div class="section-head"><h2 id="list-title">报修工单</h2><button id="refresh" type="button" class="secondary">刷新</button></div>

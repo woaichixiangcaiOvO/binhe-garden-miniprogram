@@ -1,16 +1,13 @@
 const { createServer } = require('node:http')
-const { createHash, randomBytes, timingSafeEqual } = require('node:crypto')
+const { createHash, createHmac, randomBytes, randomUUID, scrypt, timingSafeEqual } = require('node:crypto')
+const { promisify } = require('node:util')
 const { readFile } = require('node:fs/promises')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
 
 const root = path.resolve(__dirname, '..')
-const accounts = {
-  resident: { name: '体验居民', password: process.env.BINHE_RESIDENT_PASSWORD },
-  office: { name: '体验物业', password: process.env.BINHE_OFFICE_PASSWORD },
-  worker: { name: '体验维修员', password: process.env.BINHE_WORKER_PASSWORD },
-}
 const digest = value => createHash('sha256').update(value).digest()
+const derivePassword = promisify(scrypt)
 const readActions = new Set(['session', 'repairs', 'repair', 'workers'])
 const writeActions = new Set(['create', 'assign', 'start', 'result', 'confirm', 'reopen'])
 const files = {
@@ -75,9 +72,49 @@ function image(input) {
 }
 
 async function rpc(db, action, login, input = {}) {
-  const { rows } = await db.query('SELECT public.binhe_community($1, $2, $3::jsonb) AS result',
-    [action, `web-${login}`, JSON.stringify(input)])
+  if (action === 'assign') return invoke(db, 'public.binhe_repair_assign', action, login, input)
+  return invoke(db, 'public.binhe_community', action, login, input)
+}
+
+async function invoke(db, fn, ...args) {
+  args[args.length - 1] = JSON.stringify(args.at(-1))
+  const sqlArgs = args.map((_, index) => '$' + (index + 1)).join(',')
+  const { rows } = await db.query(`SELECT ${fn}(${sqlArgs}) AS result`, args)
   return rows[0].result
+}
+
+function username(value) {
+  const normalized = typeof value === 'string' && value.trim().toLowerCase()
+  if (!normalized || !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(normalized)) fail(422, '账号须为 3–32 位字母、数字、点、连字符或下划线')
+  return normalized
+}
+
+function passwordValue(password) {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) fail(422, '密码须为 12–128 个字符')
+  return password
+}
+
+async function register(db, data) {
+  const login = username(data.login)
+  const name = field(data.name, 30, '姓名或昵称')
+  const phone = typeof data.phone === 'string' ? data.phone.trim() : ''
+  if (phone && !/^1\d{10}$/.test(phone)) fail(422, '请填写 11 位手机号')
+  const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
+  if (!/^[A-F0-9]{16}$/.test(code)) fail(422, '请输入 16 位邀请码')
+  const salt = randomBytes(16).toString('hex')
+  const hash = (await derivePassword(passwordValue(data.password), salt, 64)).toString('hex')
+  const identity = 'web:' + randomUUID()
+  try {
+    await db.transaction(async tx => {
+      await tx.query('INSERT INTO binhe.web_users(login, identity, salt, password_hash) VALUES ($1,$2,$3,$4)',
+        [login, identity, salt, hash])
+      await rpc(tx, 'join', identity, { codeHash: digest(code).toString('hex'), name, phone })
+    })
+  } catch (error) {
+    if (error.code === '23505') fail(409, '该登录账号已存在，请换一个')
+    throw error
+  }
+  return { identity, admin: false }
 }
 
 async function update(db, login, action, data) {
@@ -102,11 +139,7 @@ async function update(db, login, action, data) {
 }
 
 async function initialize() {
-  const passwords = Object.values(accounts).map(account => account.password)
-  if (passwords.some(password => !password || password.length < 12) || new Set(passwords).size !== passwords.length) {
-    throw new Error('请设置三个不同的 BINHE_*_PASSWORD，每个至少 12 位')
-  }
-  const db = new PGlite(process.env.BINHE_WEB_DATA || path.join(root, '.web-data'))
+  const db = new PGlite(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'))
   await db.exec(`
     DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
@@ -114,26 +147,38 @@ async function initialize() {
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role; END IF;
     END $$;
   `)
-  for (const file of ['001_formal.sql', '002_cloudbase_rpc.sql']) {
+  for (const file of ['001_formal.sql', '002_cloudbase_rpc.sql', '008_account_administration.sql']) {
     await db.exec(await readFile(path.join(root, 'database', file), 'utf8'))
   }
   await db.exec(`
     CREATE TABLE IF NOT EXISTS binhe.web_photos (key text PRIMARY KEY, type text NOT NULL, bytes bytea NOT NULL);
-    INSERT INTO binhe.homes(address) VALUES ('Web 测试房屋') ON CONFLICT DO NOTHING;
+    CREATE TABLE IF NOT EXISTS binhe.web_users (
+      login text PRIMARY KEY, identity text UNIQUE NOT NULL, salt text NOT NULL,
+      password_hash text NOT NULL, admin boolean NOT NULL DEFAULT false
+    );
+    CREATE TABLE IF NOT EXISTS binhe.web_sessions (
+      token_hash text PRIMARY KEY, login text NOT NULL REFERENCES binhe.web_users,
+      expires_at timestamptz NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS binhe.web_settings (key text PRIMARY KEY, value text NOT NULL);
   `)
-  for (const [login, account] of Object.entries(accounts)) {
-    await db.query(`
-      INSERT INTO binhe.accounts(openid, role, name, home_id)
-      VALUES ($1, $2, $3, (SELECT id FROM binhe.homes WHERE address = 'Web 测试房屋' AND $2 = 'resident'))
-      ON CONFLICT (openid) DO NOTHING
-    `, [`web-${login}`, login, account.name])
+  await db.query("INSERT INTO binhe.web_settings VALUES ('invite-key',$1) ON CONFLICT DO NOTHING", [randomBytes(32).toString('hex')])
+  const { rows: admins } = await db.query('SELECT login FROM binhe.web_users WHERE admin LIMIT 1')
+  if (!admins.length) {
+    const login = username(process.env.BINHE_ADMIN_LOGIN)
+    const password = passwordValue(process.env.BINHE_ADMIN_PASSWORD)
+    const salt = randomBytes(16).toString('hex')
+    const hash = (await derivePassword(password, salt, 64)).toString('hex')
+    await db.query('INSERT INTO binhe.web_users VALUES ($1,$2,$3,$4,true)', [login, 'web:' + randomUUID(), salt, hash])
   }
   return db
 }
 
 async function main() {
   const db = await initialize()
-  const sessions = new Map()
+  const { rows: settings } = await db.query("SELECT value FROM binhe.web_settings WHERE key='invite-key'")
+  const inviteKey = settings[0].value
+  const attempts = new Map()
   const duration = 8 * 60 * 60
   const cookie = (token, age) => `binhe_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? '; Secure' : ''}`
   const server = createServer(async (req, res) => {
@@ -149,29 +194,100 @@ async function main() {
         return res.end(bytes)
       }
       const token = /(?:^|;\s*)binhe_session=([a-f0-9]+)(?:;|$)/.exec(req.headers.cookie || '')?.[1]
-      const session = sessions.get(token)
-      if (session?.expires <= Date.now()) sessions.delete(token)
+      const tokenHash = token && digest(token).toString('hex')
+      const sessionResult = tokenHash && await db.query(`
+        SELECT u.* FROM binhe.web_sessions s JOIN binhe.web_users u USING(login)
+        WHERE s.token_hash=$1 AND s.expires_at>now()
+      `, [tokenHash])
+      const session = sessionResult?.rows[0]
+      const profile = account => account.admin ? { role: 'admin', name: '运营管理员' } : rpc(db, 'session', account.identity)
+      async function signIn(account, login) {
+        const accountProfile = await profile(account)
+        const next = randomBytes(32).toString('hex')
+        await db.query('DELETE FROM binhe.web_sessions WHERE token_hash=$1 OR expires_at<=now()', [tokenHash ?? null])
+        await db.query('INSERT INTO binhe.web_sessions VALUES ($1,$2,now()+make_interval(secs=>$3))',
+          [digest(next).toString('hex'), login, duration])
+        res.setHeader('Set-Cookie', cookie(next, duration))
+        return json(res, 200, accountProfile)
+      }
+      if (req.method === 'POST' && ['/api/login', '/api/register'].includes(url.pathname)) {
+        const key = req.socket.remoteAddress
+        const now = Date.now()
+        for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address)
+        const attempt = attempts.get(key) || { count: 0, until: now + 60_000 }
+        if (attempt.count >= 25 || (attempts.size >= 10000 && !attempts.has(key))) fail(429, '操作过于频繁，请稍后再试')
+        attempt.count++
+        attempts.set(key, attempt)
+      }
       if (req.method === 'POST' && url.pathname === '/api/login') {
         const { login, password } = await body(req)
-        const account = Object.hasOwn(accounts, login) && accounts[login]
-        if (!account || typeof password !== 'string' || !timingSafeEqual(digest(password), digest(account.password))) {
-          fail(401, '账号或口令不正确')
+        const normalized = username(login)
+        const { rows } = await db.query('SELECT * FROM binhe.web_users WHERE login=$1', [normalized])
+        const account = rows[0]
+        const hash = await derivePassword(passwordValue(password), account?.salt ?? inviteKey, 64)
+        if (!account || !timingSafeEqual(hash, Buffer.from(account.password_hash, 'hex'))) {
+          fail(401, '账号或密码不正确')
         }
-        for (const [key, value] of sessions) if (value.expires <= Date.now()) sessions.delete(key)
-        sessions.delete(token)
-        const next = randomBytes(32).toString('hex')
-        sessions.set(next, { login, expires: Date.now() + duration * 1000 })
-        res.setHeader('Set-Cookie', cookie(next, duration))
-        return json(res, 200, await rpc(db, 'session', login))
+        return await signIn(account, normalized)
+      }
+      if (req.method === 'POST' && url.pathname === '/api/register') {
+        const data = await body(req)
+        return await signIn(await register(db, data), username(data.login))
       }
       if (!url.pathname.startsWith('/api/')) fail(404, '页面不存在')
-      if (!sessions.has(token)) fail(401, '请先登录')
-      const { login } = session
+      if (!session) fail(401, '请先登录')
+      const login = session.identity
       if (req.method === 'POST' && url.pathname === '/api/logout') {
         await body(req)
-        sessions.delete(token)
+        await db.query('DELETE FROM binhe.web_sessions WHERE token_hash=$1', [tokenHash])
         res.setHeader('Set-Cookie', cookie('', 0))
         return json(res, 200, {})
+      }
+      if (req.method === 'GET' && url.pathname === '/api/session') return json(res, 200, await profile(session))
+      if (session.admin) {
+        if (req.method === 'GET' && url.pathname === '/api/staff') {
+          const { rows } = await db.query(`
+            SELECT a.id, a.name, a.role, a.active, u.login
+            FROM binhe.accounts a JOIN binhe.web_users u ON u.identity=a.openid
+            WHERE a.role IN ('office','worker') ORDER BY a.id
+          `)
+          return json(res, 200, rows)
+        }
+        if (req.method !== 'POST') fail(404, '页面不存在')
+        const input = await body(req)
+        if (url.pathname === '/api/home-create') {
+          const address = field(input.address, 80, '房屋门牌')
+          await db.query('INSERT INTO binhe.homes(address) VALUES ($1) ON CONFLICT DO NOTHING', [address])
+          return json(res, 200, { address })
+        }
+        if (url.pathname === '/api/staff-invite') {
+          if (!['office', 'worker'].includes(input.role)) fail(422, '请选择员工角色')
+          const code = randomBytes(8).toString('hex').toUpperCase()
+          const expiresAt = new Date(Date.now() + 3 * 86400_000).toISOString()
+          await invoke(db, 'binhe.administer_staff', 'staffInvite', { role: input.role, codeHash: digest(code).toString('hex'), expiresAt })
+          return json(res, 200, { code, expiresAt, usesLeft: 1 })
+        }
+        if (url.pathname === '/api/staff-status') {
+          if (typeof input.active !== 'boolean') fail(422, '请选择员工状态')
+          await invoke(db, 'binhe.administer_staff', 'setStaffActive', {
+            id: integer(input.id), active: input.active, reason: field(input.reason, 160, '调整原因'),
+          })
+          return json(res, 200, {})
+        }
+        fail(404, '页面不存在')
+      }
+      if (req.method === 'GET' && url.pathname === '/api/invite-homes') {
+        const query = field(url.searchParams.get('q'), 80, '门牌关键词')
+        return json(res, 200, await invoke(db, 'public.binhe_resident_invites', 'inviteHomes', login, { query }))
+      }
+      if (req.method === 'POST' && url.pathname === '/api/resident-invite') {
+        const data = await body(req)
+        const requestId = field(data.requestId, 64, '请求编号')
+        const code = createHmac('sha256', inviteKey).update(JSON.stringify([login, requestId])).digest('hex').slice(0, 16).toUpperCase()
+        const input = { requestId, codeHash: digest(code).toString('hex'), homeId: integer(data.homeId),
+          uses: integer(data.uses), days: integer(data.days) }
+        const invitation = await invoke(db, 'public.binhe_resident_invites', 'inviteIssue', login, input)
+        return json(res, 200, { ...invitation, code })
       }
       const photo = /^\/api\/photo\/(\d+)\/([a-f0-9]{64})$/.exec(url.pathname)
       if (req.method === 'GET' && photo) {

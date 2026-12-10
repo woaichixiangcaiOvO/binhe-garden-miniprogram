@@ -30,7 +30,13 @@ h1 { font-size: clamp(1.65rem, 4vw, 2.55rem); }
 h2 { font-size: 1.25rem; }
 .workspace { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
 .panel { padding: 1.2rem; border-radius: 1rem; border: 1px solid var(--line); background: #fbf8f0; }
-#login { max-width: 30rem; }
+#login, #register { max-width: 30rem; }
+#resident-invitations { margin-bottom: 1rem; }
+#resident-invitations > summary { cursor: pointer; font-weight: 700; }
+#resident-invitations form, .admin-form { max-width: 30rem; }
+#administration h2 + form, #administration form + form { margin-bottom: 1.25rem; }
+.staff-row { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+output { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
 #feedback { min-height: 1.6rem; margin: .6rem 0; color: var(--green); }
 #feedback.error { color: #a52e24; }
 label { display: grid; gap: .3rem; margin: 1rem 0; }

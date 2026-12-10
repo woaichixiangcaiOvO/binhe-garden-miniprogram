@@ -15,6 +15,7 @@ const officeFilters = [
   ['active', '处理中', ['assigned', 'working', 'repaired']],
   ['closed', '已完成', ['closed']],
 ]
+const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
 
 function node(tag, text, className) {
   const element = document.createElement(tag)
@@ -41,7 +42,7 @@ async function api(endpoint, payload) {
   } : undefined)
   const result = await response.json()
   if (!response.ok) {
-    if (response.status === 401 && endpoint !== 'login') showLogin()
+    if (response.status === 401 && !['login', 'register'].includes(endpoint)) showLogin()
     throw new Error(result.error)
   }
   return result
@@ -54,6 +55,7 @@ function showLogin() {
   document.body.removeAttribute('data-role')
   byId('header-title').textContent = '钱塘滨和花园'
   byId('account').hidden = workspace.hidden = true
+  byId('register').hidden = byId('administration').hidden = byId('resident-invitations').hidden = true
   byId('login').hidden = false
 }
 
@@ -115,10 +117,20 @@ function showProfile(account) {
   lastListView = undefined
   document.body.dataset.role = account.role
   byId('login').reset()
-  byId('login').hidden = true
-  byId('account').hidden = workspace.hidden = false
+  byId('register').reset()
+  byId('login').hidden = byId('register').hidden = true
+  byId('account').hidden = false
+  workspace.hidden = account.role === 'admin'
+  byId('administration').hidden = account.role !== 'admin'
+  byId('resident-invitations').hidden = account.role !== 'office'
+  byId('resident-invitations').open = false
+  byId('find-home').reset()
+  byId('issue-resident').reset()
+  byId('issue-resident').hidden = true
+  byId('resident-code').textContent = ''
   byId('username').textContent = account.name
-  byId('header-title').textContent = account.role === 'office' ? '滨和花园物业' : '公共设施报修'
+  byId('header-title').textContent = { admin: '滨和花园运营管理', office: '滨和花园物业' }[account.role] || '公共设施报修'
+  if (account.role === 'admin') return showAdministration()
   byId('list-title').textContent = { resident: '我的报修', office: '物业报修工作台', worker: '我的维修任务' }[account.role]
   byId('new-repair').hidden = account.role !== 'resident'
   byId('repair-tip').hidden = account.role !== 'resident'
@@ -139,6 +151,76 @@ function option(select, value, label) {
   const element = node('option', label)
   element.value = value
   select.append(element)
+}
+
+function handleForm(form, callback) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    const submit = event.submitter
+    if (submit?.disabled) return
+    if (submit) submit.disabled = true
+    try {
+      message()
+      await callback(Object.fromEntries(new FormData(form)))
+    } catch (error) {
+      message(error.message, true)
+    } finally {
+      if (submit) submit.disabled = false
+    }
+  })
+}
+
+function adminForm(title, submit, build, callback) {
+  const form = node('form', '', 'admin-form')
+  form.append(node('h2', title))
+  build(form)
+  const action = node('button', submit)
+  action.type = 'submit'
+  form.append(action)
+  handleForm(form, callback)
+  return form
+}
+
+async function showAdministration() {
+  const view = byId('administration')
+  const output = node('output')
+  output.setAttribute('aria-live', 'polite')
+  const createHouse = adminForm('登记房屋', '保存门牌', form => {
+    textField(form, '门牌', 'address', 'input', 80)
+  }, async fields => {
+    const { address } = await api('home-create', fields)
+    message(`已登记 ${address}`)
+    createHouse.reset()
+  })
+  const inviteStaff = adminForm('开通员工账号', '生成员工邀请码', form => {
+    const select = field(form, '员工角色', 'role', node('select'))
+    option(select, 'office', '物业')
+    option(select, 'worker', '维修人员')
+  }, async fields => {
+    const invite = await api('staff-invite', fields)
+    output.textContent = `邀请码 ${invite.code}，3 天内可使用 1 次。`
+  })
+  inviteStaff.append(output)
+  const staff = node('ul')
+  async function loadStaff() {
+    const members = await api('staff')
+    staff.replaceChildren(...members.map(member => {
+      const entry = node('li', '', 'staff-row')
+      const role = member.role === 'office' ? '物业' : '维修人员'
+      entry.append(node('p', `${member.name}（${member.login}） · ${role} · ${member.active ? '已启用' : '已停用'}`))
+      entry.append(adminForm('', member.active ? '停用账号' : '恢复账号', form => {
+        textField(form, '调整原因', 'reason', 'input', 160)
+      }, async fields => {
+        await api('staff-status', { ...fields, id: member.id, active: !member.active })
+        await loadStaff()
+        message('员工权限已更新')
+      }))
+      return entry
+    }))
+    if (!members.length) staff.append(node('li', '暂无已注册的员工。', 'muted'))
+  }
+  view.replaceChildren(createHouse, inviteStaff, node('h2', '员工权限'), staff)
+  await loadStaff()
 }
 
 function photoField(form, label) {
@@ -191,8 +273,8 @@ function actionForm(action, id, title, build) {
   const submit = node('button', title)
   submit.type = 'submit'
   form.append(submit)
-  let key = crypto.randomUUID()
-  form.addEventListener('change', () => { key = crypto.randomUUID() })
+  let key = requestKey()
+  form.addEventListener('change', () => { key = requestKey() })
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (busy) return
@@ -240,7 +322,7 @@ async function openOrder(id) {
   }
   const actions = node('div', '', 'actions')
   function addAction(action, label, style) {
-    const key = crypto.randomUUID()
+    const key = requestKey()
     actions.append(button(label, event => mutate(action, { id }, key, event.currentTarget), style))
   }
   if (profile.role === 'worker' && order.state === 'assigned') addAction('start', '开始维修')
@@ -274,13 +356,37 @@ byId('new-repair').addEventListener('click', () => {
     photoField(form, '现场照片')
   }))
 })
-byId('login').addEventListener('submit', async event => {
-  event.preventDefault()
-  const trigger = event.submitter
-  trigger.disabled = true
-  try { message(); await showProfile(await api('login', Object.fromEntries(new FormData(event.currentTarget)))) }
-  catch (error) { message(error.message, true) }
-  finally { trigger.disabled = false }
+handleForm(byId('login'), async fields => showProfile(await api('login', fields)))
+handleForm(byId('register'), async fields => showProfile(await api('register', fields)))
+byId('show-register').addEventListener('click', () => {
+  message()
+  byId('login').hidden = true
+  byId('register').hidden = false
+  byId('register').elements.code.focus()
+})
+byId('show-login').addEventListener('click', () => { message(); showLogin() })
+
+const issueResident = byId('issue-resident')
+let inviteRequest = requestKey()
+handleForm(byId('find-home'), async ({ query }) => {
+  issueResident.hidden = true
+  byId('resident-code').textContent = ''
+  const rooms = await api('invite-homes?q=' + encodeURIComponent(query))
+  if (!rooms.length) return message('找不到符合的房屋。请核对门牌，或联系管理员登记。')
+  const select = issueResident.elements.homeId
+  select.replaceChildren()
+  for (const room of rooms) option(select, room.id, room.address)
+  inviteRequest = requestKey()
+  issueResident.hidden = false
+})
+issueResident.addEventListener('change', () => {
+  inviteRequest = requestKey()
+  byId('resident-code').textContent = ''
+})
+handleForm(issueResident, async fields => {
+  const invite = await api('resident-invite', { ...fields, requestId: inviteRequest })
+  byId('resident-code').textContent = `${invite.address}的邀请码 ${invite.code}，剩余 ${invite.usesLeft} 次。`
+  inviteRequest = requestKey()
 })
 byId('logout').addEventListener('click', async () => {
   try { await api('logout', {}); message(); showLogin() }
@@ -288,6 +394,6 @@ byId('logout').addEventListener('click', async () => {
 })
 byId('refresh').addEventListener('click', () => refresh().catch(error => message(error.message, true)))
 setInterval(() => {
-  if (profile && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
+  if (profile && profile.role !== 'admin' && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
 }, 6000)
 api('session').then(showProfile).catch(() => showLogin())

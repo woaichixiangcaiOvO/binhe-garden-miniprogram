@@ -4,6 +4,7 @@
 !database
 !database/001_formal.sql
 !database/002_cloudbase_rpc.sql
+!database/008_account_administration.sql
 !miniprogram
 !miniprogram/assets
 !miniprogram/assets/binbin-welcome.jpg
