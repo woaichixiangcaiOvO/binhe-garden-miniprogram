@@ -1,6 +1,6 @@
 :root { --rpx: min(.1333333333vw, .6666667px); }
 [hidden] { display: none !important; }
-body { margin: 0; font-size: 15px; }
+body { margin: 0; font-size: 15px; overscroll-behavior-y: contain; }
 body > main { max-width: 500px; margin: auto; }
 view, scroll-view, swiper, swiper-item { display: block; }
 text { white-space: pre-wrap; }

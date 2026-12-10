@@ -11,6 +11,7 @@ let scheduled = false
 let toastTimer
 let swiperTimer
 let sequence = 0
+let pullStart = null
 
 function evaluate(value, scope) {
   if (typeof value !== 'string') return value
@@ -514,6 +515,16 @@ document.getElementById('native-refresh').onclick = () => {
   )
   modal.showModal()
 }
+addEventListener('touchstart', event => {
+  const enabled = page && source.pages[page.route].config.enablePullDownRefresh
+  pullStart = enabled && scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null
+}, { passive: true })
+addEventListener('touchend', event => {
+  if (pullStart !== null && event.changedTouches[0]?.clientY - pullStart > 85) {
+    Promise.resolve(page?.onPullDownRefresh?.()).catch(error => toast(error.message))
+  }
+  pullStart = null
+}, { passive: true })
 swiperTimer = setInterval(() => {
   const swiper = pageRoot.querySelector('.native-swiper')
   if (!swiper || page?.data.autoplayMessages === false || swiper.children.length < 2) return
