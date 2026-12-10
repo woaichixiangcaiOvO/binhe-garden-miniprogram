@@ -111,11 +111,16 @@ async function refresh() {
 }
 
 function showProfile(account) {
+  if (account.role !== 'admin' && location.pathname !== '/workbench') {
+    location.href = '/'
+    return
+  }
   profile = account
   orders = []
   filter = 'all'
   lastListView = undefined
   document.body.dataset.role = account.role
+  byId('community-entry').hidden = account.role === 'admin'
   byId('login').reset()
   byId('register').reset()
   byId('login').hidden = byId('register').hidden = true

@@ -5,7 +5,14 @@
 !database/001_formal.sql
 !database/002_cloudbase_rpc.sql
 !database/008_account_administration.sql
+!database/*.sql
 !miniprogram
+!miniprogram/**
+miniprogram/node_modules
+!cloudfunctions
+!cloudfunctions/community
+!cloudfunctions/community/**
+cloudfunctions/community/node_modules
 !miniprogram/assets
 !miniprogram/assets/binbin-welcome.jpg
 !web

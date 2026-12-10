@@ -1,9 +1,11 @@
 const { createServer } = require('node:http')
 const { createHash, createHmac, randomBytes, randomUUID, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
-const { readFile } = require('node:fs/promises')
+const { readFile, readdir } = require('node:fs/promises')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
+const { createCommunity } = require('./community.cjs')
+const { build } = require('./build-native.cjs')
 
 const root = path.resolve(__dirname, '..')
 const digest = value => createHash('sha256').update(value).digest()
@@ -11,7 +13,11 @@ const derivePassword = promisify(scrypt)
 const readActions = new Set(['session', 'repairs', 'repair', 'workers'])
 const writeActions = new Set(['create', 'assign', 'start', 'result', 'confirm', 'reopen'])
 const files = {
-  '/': ['web/index.html', 'text/html; charset=utf-8'],
+  '/': ['web/native.html', 'text/html; charset=utf-8'],
+  '/login': ['web/index.html', 'text/html; charset=utf-8'],
+  '/workbench': ['web/index.html', 'text/html; charset=utf-8'],
+  '/native.js': ['web/native.js', 'text/javascript; charset=utf-8'],
+  '/native.css': ['web/native.css', 'text/css; charset=utf-8'],
   '/style.css': ['web/style.css', 'text/css; charset=utf-8'],
   '/app.js': ['web/app.js', 'text/javascript; charset=utf-8'],
   '/welcome.jpg': ['miniprogram/assets/binbin-welcome.jpg', 'image/jpeg'],
@@ -147,7 +153,8 @@ async function initialize() {
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role; END IF;
     END $$;
   `)
-  for (const file of ['001_formal.sql', '002_cloudbase_rpc.sql', '008_account_administration.sql']) {
+  const migrations = (await readdir(path.join(root, 'database'))).filter(file => /^\d+.*\.sql$/.test(file)).sort()
+  for (const file of migrations) {
     await db.exec(await readFile(path.join(root, 'database', file), 'utf8'))
   }
   await db.exec(`
@@ -178,15 +185,30 @@ async function main() {
   const db = await initialize()
   const { rows: settings } = await db.query("SELECT value FROM binhe.web_settings WHERE key='invite-key'")
   const inviteKey = settings[0].value
+  const community = createCommunity(db, inviteKey)
+  const native = build()
   const attempts = new Map()
   const duration = 8 * 60 * 60
   const cookie = (token, age) => `binhe_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? '; Secure' : ''}`
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
     try {
       const url = new URL(req.url, 'http://localhost')
+      if (req.method === 'GET' && ['/native-base.css', '/native-source.js'].includes(url.pathname)) {
+        const css = url.pathname.endsWith('.css')
+        res.writeHead(200, { 'Content-Type': css ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' })
+        return res.end(css ? native.css : native.script)
+      }
+      if (req.method === 'GET' && /^\/assets\/[a-zA-Z0-9._-]+$/.test(url.pathname)) {
+        const asset = await readFile(path.join(root, 'miniprogram', url.pathname.slice(1)))
+        const type = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' }[path.extname(url.pathname)]
+        if (!type) fail(404, '图片不存在')
+        res.writeHead(200, { 'Content-Type': type })
+        return res.end(asset)
+      }
+      if (url.pathname.startsWith('/api/attachment/')) return await community.attachment(req, res, url)
       const file = Object.hasOwn(files, url.pathname) && files[url.pathname]
       if (req.method === 'GET' && file) {
         const bytes = await readFile(path.join(root, file[0]))
@@ -244,6 +266,12 @@ async function main() {
         return json(res, 200, {})
       }
       if (req.method === 'GET' && url.pathname === '/api/session') return json(res, 200, await profile(session))
+      if (req.method === 'POST' && url.pathname === '/api/community') {
+        if (session.admin) fail(403, '请使用社区业务账号')
+        const { action, data } = await body(req)
+        if (typeof action !== 'string' || action.length > 80) fail(422, '操作无效')
+        return json(res, 200, await community.call(login, action, data || {}))
+      }
       if (session.admin) {
         if (req.method === 'GET' && url.pathname === '/api/staff') {
           const { rows } = await db.query(`

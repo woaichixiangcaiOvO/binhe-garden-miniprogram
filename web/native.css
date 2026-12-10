@@ -1,0 +1,48 @@
+:root { --rpx: min(.1333333333vw, .6666667px); }
+[hidden] { display: none !important; }
+body { margin: 0; font-size: 15px; }
+body > main { max-width: 500px; margin: auto; }
+view, scroll-view, swiper, swiper-item { display: block; }
+text { white-space: pre-wrap; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; border: 0; }
+input, textarea { border: 0; color: inherit; background: transparent; min-width: 0; }
+img { max-width: 100%; }
+.native-header { position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; align-items: center; min-height: 48px; background: #f8f3eb; padding: 0 12px; }
+.native-header strong { font-size: 16px; font-weight: 500; }
+.native-header button { width: 38px; height: 40px; font-size: 25px; }
+#native-tabs { position: fixed; z-index: 12; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%,500px); display: flex; justify-content: space-around; padding: 7px 0 calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid #cfc9bd; background: #faf6ef; }
+#native-tabs button { display: grid; justify-items: center; gap: 3px; color: #45594e; min-width: 64px; font-size: 12px; }
+#native-tabs button[aria-current=true] { color: #06704c; }
+#native-tabs img { height: 25px; width: 25px; object-fit: contain; }
+.native-has-tabs { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.native-has-tabs .comment-bar { bottom: calc(60px + env(safe-area-inset-bottom)) !important; z-index: 14; }
+.native-has-tabs .floating { bottom: calc(86px + env(safe-area-inset-bottom)); }
+#native-page .page { min-height: calc(100dvh - 48px); }
+.native-has-tabs #native-page .page { min-height: calc(100dvh - 110px); }
+#native-page .fixed { left: max(0px,calc((100vw - 500px)/2)); right: max(0px,calc((100vw - 500px)/2)); }
+.native-picker { display: block; position: relative; }
+.native-picker > select, .native-picker > input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.native-picker-trigger { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.native-picker.multi { display: flex; gap: 8px; padding: 10px 0; }
+.native-picker.multi select { position: static; opacity: 1; background: #faf6ef; border: 1px solid #ddd7cc; border-radius: 8px; padding: 8px 2px; min-width: 0; flex: 1; color: inherit; }
+.native-picker.multi > button { flex: none; padding: 6px; color: #086447; }
+.native-has-tabs .comment-bar { left: max(0px,calc((100vw - 500px)/2)); right: max(0px,calc((100vw - 500px)/2)); }
+@media(min-width: 760px) { .floating { right: calc((100vw - 500px)/2 + 14px) !important; } }
+.native-swiper { display: flex; overflow: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.native-swiper > swiper-item { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
+.native-swiper.vertical { flex-direction: column; scroll-snap-type: y mandatory; }
+.native-swiper.vertical > swiper-item { height: 100%; }
+#native-toast { position: fixed; z-index: 50; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: 90%; padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; }
+#native-dialog { border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(90vw,450px); color: #132b20; background: #fbf8f2; }
+#native-dialog::backdrop { background: #0007; }
+#native-dialog h2 { margin: 0 0 14px; font-size: 20px; }
+#native-dialog p { white-space: pre-wrap; }
+.native-dialog-actions { display: flex; gap: 12px; justify-content: end; margin-top: 20px; }
+#native-dialog button { padding: 10px 14px; border-radius: 8px; background: #086447; color: white; }
+#native-dialog img { max-height: 65vh; max-width: 100%; object-fit: contain; }
+.native-photo-list { display: flex; overflow-x: auto; gap: 8px; }
+.native-map { position: relative; display: block; overflow: hidden; background: #e8eee0; border-radius: 12px; }
+.native-map iframe { border: 0; width: 100%; height: 100%; }
+input[type=checkbox] { width: 42px; height: 24px; accent-color: #086447; }
+@media(min-width: 760px) { body { background: #eceee5; } #native-page { background: #f8f3eb; min-height: 100dvh; } .native-header { max-width: 500px; margin: auto; } }
