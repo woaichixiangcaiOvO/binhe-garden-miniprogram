@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!database
+!database/001_formal.sql
+!database/002_cloudbase_rpc.sql
+!miniprogram
+!miniprogram/assets
+!miniprogram/assets/binbin-welcome.jpg
+!web
+!web/**

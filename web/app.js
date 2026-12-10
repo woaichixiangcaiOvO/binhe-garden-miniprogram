@@ -1,0 +1,293 @@
+const byId = id => document.getElementById(id)
+const workspace = byId('workspace')
+const detail = byId('detail')
+const statuses = { waiting: '待受理', assigned: '待开工', working: '维修中', repaired: '待确认', closed: '已完成' }
+let profile
+let selected
+let generation = 0
+let busy = false
+let orders = []
+let filter = 'all'
+let lastListView
+const officeFilters = [
+  ['all', '全部', []],
+  ['waiting', '待受理', ['waiting']],
+  ['active', '处理中', ['assigned', 'working', 'repaired']],
+  ['closed', '已完成', ['closed']],
+]
+
+function node(tag, text, className) {
+  const element = document.createElement(tag)
+  if (text) element.textContent = text
+  if (className) element.className = className
+  return element
+}
+
+function button(text, click, style) {
+  const element = node('button', text, style)
+  element.type = 'button'
+  element.addEventListener('click', click)
+  return element
+}
+
+function message(text = '', error = false) {
+  byId('feedback').textContent = text
+  byId('feedback').classList.toggle('error', error)
+}
+
+async function api(endpoint, payload) {
+  const response = await fetch('/api/' + endpoint, payload ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  } : undefined)
+  const result = await response.json()
+  if (!response.ok) {
+    if (response.status === 401 && endpoint !== 'login') showLogin()
+    throw new Error(result.error)
+  }
+  return result
+}
+
+function showLogin() {
+  generation++
+  profile = undefined
+  selected = undefined
+  document.body.removeAttribute('data-role')
+  byId('header-title').textContent = '钱塘滨和花园'
+  byId('account').hidden = workspace.hidden = true
+  byId('login').hidden = false
+}
+
+function showList() {
+  workspace.classList.remove('show-detail')
+  selected = undefined
+  generation++
+  detail.replaceChildren(node('p', '选择一张工单查看处理详情。', 'muted'))
+  renderOrders()
+}
+
+function renderOrders() {
+  const office = profile?.role === 'office'
+  const states = officeFilters.find(([key]) => key === filter)[2]
+  const visible = office && filter !== 'all' ? orders.filter(order => states.includes(order.state)) : orders
+  const signature = JSON.stringify([profile?.role, selected, filter,
+    orders.map(({ id, place, body, state }) => [id, place, body, state])])
+  if (lastListView === signature) return
+  lastListView = signature
+  if (office) byId('office-filters').replaceChildren(...officeFilters.map(([key, title, matching]) => {
+    const count = key === 'all' ? orders.length : orders.filter(order => matching.includes(order.state)).length
+    const item = button(`${title} ${count}`, () => {
+      filter = key
+      showList()
+      byId('office-filters').querySelector('[aria-pressed="true"]')?.focus()
+    }, 'filter-button')
+    item.setAttribute('aria-pressed', String(key === filter))
+    return item
+  }))
+  const list = byId('orders')
+  list.replaceChildren(...visible.map(order => {
+    const entry = node('li')
+    const open = button('', () => openOrder(order.id).catch(error => message(error.message, true)))
+    open.setAttribute('aria-current', String(selected === order.id))
+    const copy = node('span', '', 'order-copy')
+    copy.append(node('strong', order.body), node('span', `#${order.id}　${order.place}`, 'muted'))
+    const status = !office && profile?.role === 'resident' && order.state === 'repaired' ? '待你确认' : statuses[order.state]
+    open.append(copy, node('span', status, `status ${order.state}`), node('span', '›', 'order-arrow'))
+    open.lastChild.setAttribute('aria-hidden', 'true')
+    entry.append(open)
+    return entry
+  }))
+  if (!visible.length) list.append(node('li', '暂无报修工单。', 'muted empty-list'))
+}
+
+async function refresh() {
+  const current = profile
+  const generationAtStart = generation
+  const result = await api('repairs')
+  if (!current || profile !== current || generationAtStart !== generation) return
+  orders = result.orders
+  renderOrders()
+}
+
+function showProfile(account) {
+  profile = account
+  orders = []
+  filter = 'all'
+  lastListView = undefined
+  document.body.dataset.role = account.role
+  byId('login').reset()
+  byId('login').hidden = true
+  byId('account').hidden = workspace.hidden = false
+  byId('username').textContent = account.name
+  byId('header-title').textContent = account.role === 'office' ? '滨和花园物业' : '公共设施报修'
+  byId('list-title').textContent = { resident: '我的报修', office: '物业报修工作台', worker: '我的维修任务' }[account.role]
+  byId('new-repair').hidden = account.role !== 'resident'
+  byId('repair-tip').hidden = account.role !== 'resident'
+  byId('office-filters').hidden = account.role !== 'office'
+  showList()
+  return refresh()
+}
+
+function field(form, label, name, element) {
+  const container = node('label', label)
+  element.name = name
+  container.append(element)
+  form.append(container)
+  return element
+}
+
+function option(select, value, label) {
+  const element = node('option', label)
+  element.value = value
+  select.append(element)
+}
+
+function photoField(form, label) {
+  const input = field(form, label + '（选填，最大 2 MB）', 'photo', node('input'))
+  input.type = 'file'
+  input.accept = 'image/jpeg,image/png,image/webp'
+}
+
+function textField(form, label, name, tag, length) {
+  const input = field(form, label, name, node(tag))
+  input.required = true
+  input.maxLength = length
+}
+
+function readImage(file) {
+  if (!file?.size) return Promise.resolve(undefined)
+  if (file.size > 2 * 1024 * 1024) throw new Error('图片超过 2 MB，请换一张再提交')
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('无法读取图片，请重新选择'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function back() {
+  return button('返回工单列表', () => { showList(); refresh().catch(error => message(error.message, true)) }, 'secondary mobile-back')
+}
+
+async function mutate(action, payload, requestId, trigger) {
+  if (busy) return
+  busy = true
+  trigger.disabled = true
+  try {
+    message()
+    const { id } = await api(action, { ...payload, requestId })
+    await openOrder(id)
+    message({ create: '报修已提交', assign: '已派单', start: '已开工', result: '维修结果已记录', confirm: '工单已完成', reopen: '已退回物业' }[action])
+  } catch (error) {
+    message(error.message, true)
+  } finally {
+    busy = false
+    trigger.disabled = false
+  }
+}
+
+function actionForm(action, id, title, build) {
+  const form = node('form')
+  build(form)
+  const submit = node('button', title)
+  submit.type = 'submit'
+  form.append(submit)
+  let key = crypto.randomUUID()
+  form.addEventListener('change', () => { key = crypto.randomUUID() })
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (busy) return
+    try {
+      const fields = Object.fromEntries(new FormData(form))
+      const requestId = key
+      fields.photo = await readImage(fields.photo)
+      await mutate(action, { id, ...fields }, requestId, submit)
+    } catch (error) { message(error.message, true) }
+  })
+  return form
+}
+
+async function openOrder(id) {
+  const current = ++generation
+  const { order } = await api('repair?id=' + id)
+  const workers = profile?.role === 'office' && order.state === 'waiting' ? await api('workers') : []
+  if (current !== generation) return
+  selected = id
+  workspace.classList.add('show-detail')
+  const heading = node('h2', `#${order.id}　${order.place}`)
+  heading.tabIndex = -1
+  const history = node('ol', '', 'timeline')
+  for (const step of order.steps) {
+    const event = node('li', step.summary)
+    event.append(node('time', new Date(step.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })))
+    if (step.photo_key) {
+      const picture = node('img')
+      picture.src = `/api/photo/${id}/${step.photo_key}`
+      picture.alt = '工单现场照片'
+      event.append(picture)
+    }
+    history.append(event)
+  }
+  detail.replaceChildren(back(), heading, node('p', `${statuses[order.state]}　·　${order.author}`, 'muted'),
+    node('p', order.body, 'description'), node('h2', '处理记录'), history)
+  if (profile.role === 'office' && order.state === 'waiting') {
+    if (!workers.length) detail.append(node('p', '暂时没有可派单的维修人员。'))
+    else detail.append(actionForm('assign', id, '确认派单', form => {
+      const select = field(form, '维修人员', 'workerId', node('select'))
+      select.required = true
+      option(select, '', '请选择维修人员')
+      for (const worker of workers) option(select, worker.id, worker.name)
+    }))
+  }
+  const actions = node('div', '', 'actions')
+  function addAction(action, label, style) {
+    const key = crypto.randomUUID()
+    actions.append(button(label, event => mutate(action, { id }, key, event.currentTarget), style))
+  }
+  if (profile.role === 'worker' && order.state === 'assigned') addAction('start', '开始维修')
+  if (profile.role === 'worker' && order.state === 'working') {
+    detail.append(actionForm('result', id, '提交维修结果', form => {
+      const select = field(form, '结果', 'outcome', node('select'))
+      option(select, 'fixed', '已修好')
+      option(select, 'unfixed', '未修好')
+      textField(form, '维修说明', 'body', 'textarea', 500)
+      photoField(form, '维修照片')
+    }))
+  }
+  if (profile.role === 'resident' && order.state === 'repaired') {
+    addAction('confirm', '确认完成')
+    addAction('reopen', '仍有问题', 'secondary')
+  }
+  if (actions.children.length) detail.append(actions)
+  detail.append(button('刷新进度', () => openOrder(id).catch(error => message(error.message, true)), 'secondary'))
+  heading.focus({ preventScroll: true })
+  await refresh()
+}
+
+byId('new-repair').addEventListener('click', () => {
+  generation++
+  selected = undefined
+  message()
+  workspace.classList.add('show-detail')
+  detail.replaceChildren(back(), node('h2', '提交公共设施报修'), actionForm('create', undefined, '提交报修', form => {
+    textField(form, '报修地点', 'place', 'input', 80)
+    textField(form, '问题描述', 'body', 'textarea', 500)
+    photoField(form, '现场照片')
+  }))
+})
+byId('login').addEventListener('submit', async event => {
+  event.preventDefault()
+  const trigger = event.submitter
+  trigger.disabled = true
+  try { message(); await showProfile(await api('login', Object.fromEntries(new FormData(event.currentTarget)))) }
+  catch (error) { message(error.message, true) }
+  finally { trigger.disabled = false }
+})
+byId('logout').addEventListener('click', async () => {
+  try { await api('logout', {}); message(); showLogin() }
+  catch (error) { message(error.message, true) }
+})
+byId('refresh').addEventListener('click', () => refresh().catch(error => message(error.message, true)))
+setInterval(() => {
+  if (profile && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
+}, 6000)
+api('session').then(showProfile).catch(() => showLogin())
