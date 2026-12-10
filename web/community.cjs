@@ -104,6 +104,12 @@ function createCommunity(db, secret) {
       if (req.method !== 'GET' || proof.mode !== 'read') { res.writeHead(405); res.end(); return }
       const value = await object(proof.key)
       if (!value) { res.writeHead(404); res.end(); return }
+      if (url.searchParams.get('view') === 'text' && /\.(docx|pdf)$/i.test(proof.key)) {
+        const { extractNoticeText } = require('../cloudfunctions/community/notice-document-text')
+        const text = await extractNoticeText(Buffer.from(value.bytes), proof.key.split('.').at(-1))
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private,no-store' })
+        res.end(JSON.stringify({ text })); return
+      }
       res.writeHead(200, { 'Content-Type': value.type, 'Cache-Control': 'private,no-store' })
       res.end(Buffer.from(value.bytes))
     },

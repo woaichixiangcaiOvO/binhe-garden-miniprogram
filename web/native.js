@@ -10,8 +10,9 @@ let page
 let scheduled = false
 let toastTimer
 let swiperTimer
-let sequence = 0
 let pullStart = null
+let historyReady = false
+let restoringHistory = false
 
 function evaluate(value, scope) {
   if (typeof value !== 'string') return value
@@ -30,7 +31,9 @@ function toast(title) {
 
 function dialog(options) {
   modal.close()
+  modal.oncancel = null
   modal.replaceChildren()
+  modal.setAttribute('aria-label', options.title || '提示')
   const heading = document.createElement('h2')
   heading.textContent = options.title || ''
   const content = document.createElement('p')
@@ -41,12 +44,17 @@ function dialog(options) {
   const finish = confirm => {
     const entered = modal.querySelector('textarea')?.value || ''
     modal.close()
-    options.success?.({ confirm, cancel: !confirm, content: entered })
-    options.complete?.({ confirm, cancel: !confirm, content: entered })
+    const result = { confirm, cancel: !confirm, content: entered }
+    try { Promise.resolve(options.success?.(result)).catch(error => toast(error.message)) }
+    catch (error) { toast(error.message) }
+    options.complete?.(result)
   }
   if (options.editable) {
     const input = document.createElement('textarea')
     input.placeholder = options.placeholderText || ''
+    input.ariaLabel = options.placeholderText || options.title || '填写内容'
+    input.maxLength = 160
+    input.rows = 4
     input.value = options.content || ''
     content.textContent = ''
     modal.append(input)
@@ -56,6 +64,7 @@ function dialog(options) {
   modal.append(actions)
   modal.oncancel = event => { event.preventDefault(); finish(false) }
   modal.showModal()
+  if (options.editable) modal.querySelector('textarea').focus()
 }
 
 function makeButton(text, action) {
@@ -176,21 +185,33 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
     }
   }
   if (item.tag === 'image') {
-    element.alt = attributes['aria-label'] || ''
+    element.alt = evaluate(attributes['aria-label'], scope) || ''
     element.style.objectFit = attributes.mode === 'aspectFit' ? 'contain' : 'cover'
     if (attributes.binderror) element.addEventListener('error', event => callHandler(attributes.binderror, element, {}, event))
   }
   if (item.tag === 'button') element.type = 'button'
+  if (item.tag === 'button' && evaluate(attributes.loading, scope)) {
+    element.setAttribute('aria-busy', 'true')
+  }
+  if (item.tag === 'scroll-view' && evaluate(attributes['scroll-y'], scope)) element.classList.add('native-scroll-y')
   if (item.tag === 'button' && attributes['open-type'] === 'getPhoneNumber') {
     element.addEventListener('click', () => toast('请在资料中填写联系电话'))
   }
   if (item.tag === 'input' || item.tag === 'textarea') {
+    if (['number', 'digit'].includes(attributes.type)) {
+      element.type = 'text'
+      element.inputMode = attributes.type === 'digit' ? 'decimal' : 'numeric'
+    }
     element.value = evaluate(attributes.value, scope) ?? ''
     element.addEventListener('input', event => callHandler(attributes.bindinput, element, { value: event.target.value }, event))
     if (attributes.bindconfirm) element.addEventListener('keydown', event => {
       if (event.key === 'Enter') callHandler(attributes.bindconfirm, element, { value: element.value }, event)
     })
     if (evaluate(attributes.focus, scope)) queueMicrotask(() => element.focus({ preventScroll: true }))
+    if (attributes.bindkeyboardheightchange) {
+      element.dataset.keyboardHandler = attributes.bindkeyboardheightchange
+      element.addEventListener('focus', () => updateKeyboard())
+    }
   }
   if (item.tag === 'switch') {
     element.type = 'checkbox'
@@ -225,6 +246,8 @@ function picker(element, item, scope, templates, id) {
     children(item.children, scope, element, templates, id)
     const trigger = makeButton('', () => {
       modal.close()
+      modal.oncancel = null
+      modal.setAttribute('aria-label', '选择房屋')
       modal.replaceChildren()
       const heading = document.createElement('h2'); heading.textContent = '选择房屋'
       const columns = document.createElement('div'); columns.className = 'native-picker multi'
@@ -261,6 +284,7 @@ function picker(element, item, scope, templates, id) {
     })
     trigger.className = 'native-picker-trigger'
     trigger.ariaLabel = '选择幢、单元和室号'
+    trigger.disabled = !!evaluate(attributes.disabled, scope)
     element.append(trigger)
     return
   }
@@ -317,12 +341,15 @@ async function visit(url, mode = 'push') {
   const normalized = new URL(url, 'https://local')
   const route = normalized.pathname.replace(/^\//, '')
   if (!source.pages[route]) { toast('页面路径无效'); return }
+  if (page) page.scrollTop = scrollY
   page?.onHide?.()
-  if (mode === 'tab') {
+  if (mode === 'tab' || mode === 'history') {
     for (const item of pageStack) item.onUnload?.()
     pageStack.length = 0
   } else if (mode === 'replace') pageStack.pop()?.onUnload?.()
   page = loadPage(route)
+  page.url = normalized.pathname + normalized.search
+  page.title = source.pages[route].config.navigationBarTitleText
   pageStack.push(page)
   document.getElementById('page-style').textContent = source.pages[route].css
   document.getElementById('native-title').textContent = source.pages[route].config.navigationBarTitleText
@@ -336,7 +363,10 @@ async function visit(url, mode = 'push') {
     const configuration = source.tabs.find(tab => tab.pagePath === element.dataset.path)
     element.querySelector('img').src = '/' + (selected ? configuration.selectedIconPath : configuration.iconPath)
   }
-  history.replaceState(null, '', '#' + normalized.pathname + normalized.search)
+  const historyMethod = historyReady && !['replace', 'history'].includes(mode) ? 'pushState' : 'replaceState'
+  const depth = (history.state?.binheDepth || 0) + (historyMethod === 'pushState' ? 1 : 0)
+  history[historyMethod]({ binhePage: page.url, binheDepth: depth }, '', '#' + page.url)
+  historyReady = true
   render()
   window.scrollTo(0, 0)
   const current = page
@@ -347,8 +377,9 @@ async function visit(url, mode = 'push') {
   catch (error) { toast(error.message) }
 }
 
-function back({ delta = 1, fail } = {}) {
+function back({ delta = 1, fail, fromHistory = false } = {}) {
   if (pageStack.length < 2) {
+    if (history.state?.binheDepth > 0) { history.go(-Math.min(delta, history.state.binheDepth)); return }
     if (fail) return fail()
     return visit('/pages/home/index', 'tab')
   }
@@ -359,15 +390,24 @@ function back({ delta = 1, fail } = {}) {
   // Retain the previous instance so form selections and tab state survive returning.
   pageStack.push(previous)
   document.getElementById('page-style').textContent = source.pages[page.route].css
-  document.getElementById('native-title').textContent = source.pages[page.route].config.navigationBarTitleText
+  document.getElementById('native-title').textContent = page.title || source.pages[page.route].config.navigationBarTitleText
   const tab = source.tabs.some(item => item.pagePath === page.route)
   document.getElementById('native-tabs').hidden = !tab
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
-  history.replaceState(null, '', '#/' + page.route)
+  if (!fromHistory) { restoringHistory = true; history.go(-count) }
   render()
-  page.onShow?.()
+  window.scrollTo(0, page.scrollTop || 0)
+  Promise.resolve(page.onShow?.()).catch(error => toast(error.message))
 }
+
+addEventListener('popstate', () => {
+  if (restoringHistory) { restoringHistory = false; return }
+  const target = location.hash.slice(1) || '/pages/home/index'
+  const index = pageStack.findLastIndex(item => item.url === target)
+  if (index >= 0 && index < pageStack.length - 1) back({ delta: pageStack.length - index - 1, fromHistory: true })
+  else if (page?.url !== target) visit(target, 'history').catch(error => toast(error.message))
+})
 
 async function chooseFiles(options, accept, image) {
   const input = document.createElement('input')
@@ -417,7 +457,7 @@ const wx = {
   redirectTo({ url }) { visit(url, 'replace') },
   switchTab({ url }) { visit(url, 'tab') },
   navigateBack(options) { back(options) },
-  setNavigationBarTitle({ title }) { document.getElementById('native-title').textContent = title },
+  setNavigationBarTitle({ title }) { if (page) page.title = title; document.getElementById('native-title').textContent = title },
   showToast({ title }) { toast(title) },
   showModal: dialog,
   stopPullDownRefresh() {},
@@ -463,7 +503,7 @@ const wx = {
   },
   env: { USER_DATA_PATH: 'web-files' },
   previewImage({ urls, current }) {
-    modal.close(); modal.replaceChildren()
+    modal.close(); modal.oncancel = null; modal.replaceChildren(); modal.setAttribute('aria-label', '查看照片')
     const list = document.createElement('div'); list.className = 'native-photo-list'
     for (const url of urls) { const image = document.createElement('img'); image.src = url; image.alt = '照片'; list.append(image) }
     modal.append(list, makeButton('关闭', () => modal.close())); modal.showModal()
@@ -477,7 +517,27 @@ const wx = {
     if (!result.ok) throw new Error('附件无法打开')
     success?.({ statusCode: result.status, tempFilePath: url })
   }).catch(fail) },
-  openDocument({ filePath }) { window.open(filePath, '_blank', 'noopener') },
+  async openDocument({ filePath, fileType, success, fail }) {
+    try {
+      modal.close(); modal.oncancel = null; modal.replaceChildren(); modal.setAttribute('aria-label', '查看文档附件')
+      const heading = document.createElement('h2'); heading.textContent = '文档附件'
+      modal.append(heading)
+      if (fileType === 'docx') {
+        const response = await fetch(filePath + (filePath.includes('?') ? '&' : '?') + 'view=text')
+        if (!response.ok) throw new Error('文档无法打开，请重试')
+        const { text } = await response.json()
+        const content = document.createElement('p'); content.className = 'native-document-text'
+        content.textContent = text || '此文档暂无可预览的文字，请下载原文查看。'
+        modal.append(content)
+      } else {
+        const frame = document.createElement('iframe'); frame.src = filePath; frame.title = 'PDF 文档'
+        frame.className = 'native-document-frame'; modal.append(frame)
+      }
+      const link = document.createElement('a'); link.href = filePath; link.target = '_blank'; link.rel = 'noopener'
+      link.textContent = '打开或下载原文'; link.className = 'native-document-link'
+      modal.append(link, makeButton('关闭', () => modal.close())); modal.showModal(); success?.({})
+    } catch (error) { fail?.({ errMsg: error.message }) }
+  },
   makePhoneCall({ phoneNumber }) { location.href = 'tel:' + phoneNumber },
   setClipboardData({ data, success, fail }) { navigator.clipboard.writeText(data).then(() => { toast('已复制'); success?.() }).catch(fail) },
   getNetworkType({ success }) { success({ networkType: navigator.onLine ? 'wifi' : 'none' }) },
@@ -486,7 +546,19 @@ const wx = {
     addEventListener('online', handler.webListener); addEventListener('offline', handler.webListener)
   },
   offNetworkStatusChange(handler) { removeEventListener('online', handler.webListener); removeEventListener('offline', handler.webListener) },
-  openPrivacyContract() { dialog({ title: '个人信息使用', content: '账号、房屋关系、联系电话和所提交的内容用于小区服务。工单及照片按账号角色授权访问。', showCancel: false }) },
+  openPrivacyContract() {
+    dialog({ title: '用户隐私保护指引', content: [
+      '本指引说明钱塘滨和花园 Web 版当前功能使用的数据。',
+      '账号与房屋\n登录账号、密码校验信息、姓名或昵称、角色和房屋绑定关系用于识别身份、展示本人记录和控制操作权限。居民通过物业邀请码绑定房屋，员工由管理员开通。',
+      '报修服务\n报修位置、问题描述、主动选择上传的照片和处理记录用于受理、派单、维修及确认。相关内容按居民、物业和维修人员的业务权限访问。',
+      '邻里与活动\n你发布的动态、求助、评论、昵称及所附图片会按相应发布状态展示给小区用户。报名、小组参与和互助状态用于显示名额与本人记录，举报原因交由物业处理。',
+      '联系电话\n资料中的联系电话选填。求助中的号码仅在你同意联系授权后，向符合该求助联系条件的当前接单人提供。取消授权或接单状态变化后，访问条件会重新检查。',
+      '图片和文档\n仅上传你主动选择的文件。通知附件按业务权限读取，访问链接有有效期。浏览器可能使用系统预览或下载能力打开原文件。',
+      '本机保存\n浏览器保存登录会话和大字号偏好。退出登录会结束当前会话；大字号设置保留在这台设备的浏览器中。',
+      '查看与更正\n你可以在「我的」查看个人记录、编辑昵称和联系电话。房屋、角色、账号停用及其他资料处理事项，请联系小区物业或管理员。',
+      '数据环境\nWeb 版使用独立服务环境，本次移植没有读取或迁移原微信小程序中的住户资料和业务记录。',
+    ].join('\n\n'), showCancel: false, confirmText: '知道了' })
+  },
 }
 
 for (const tab of source.tabs) {
@@ -500,6 +572,8 @@ for (const tab of source.tabs) {
 document.getElementById('native-back').onclick = () => back()
 document.getElementById('native-refresh').onclick = () => {
   modal.close()
+  modal.oncancel = null
+  modal.setAttribute('aria-label', '更多操作')
   modal.replaceChildren(
     makeButton('刷新当前页面', () => {
       modal.close()
@@ -516,9 +590,17 @@ document.getElementById('native-refresh').onclick = () => {
   modal.showModal()
 }
 addEventListener('touchstart', event => {
-  const enabled = page && source.pages[page.route].config.enablePullDownRefresh
+  const enabled = page && !modal.open && !pageRoot.querySelector('.mask') && source.pages[page.route].config.enablePullDownRefresh
   pullStart = enabled && scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null
 }, { passive: true })
+function updateKeyboard() {
+  const input = document.activeElement
+  if (!input?.dataset.keyboardHandler || !window.visualViewport) return
+  const gap = innerHeight - visualViewport.height - visualViewport.offsetTop
+  const height = gap > 120 ? Math.round(gap) : 0
+  if (page?.data.keyboard !== height) callHandler(input.dataset.keyboardHandler, input, { height })
+}
+window.visualViewport?.addEventListener('resize', updateKeyboard)
 addEventListener('touchend', event => {
   if (pullStart !== null && event.changedTouches[0]?.clientY - pullStart > 85) {
     Promise.resolve(page?.onPullDownRefresh?.()).catch(error => toast(error.message))

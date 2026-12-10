@@ -1,4 +1,5 @@
 const cloud = require('./formal')
+const ui = require('./ui')
 
 const reviewLabels = { pending: '待审核', published: '已发布', rejected: '未通过', hidden: '已下架' }
 const aidLabels = { open: '待接单', helping: '进行中', review: '待发布者确认', done: '已完成' }

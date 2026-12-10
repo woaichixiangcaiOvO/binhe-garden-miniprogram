@@ -42,7 +42,9 @@ function parse(source) {
 
 function convertCss(source) {
   return source.replace(/(-?\d*\.?\d+)rpx\b/g, 'calc($1 * var(--rpx))')
-    .replace(/\bimage\b/g, 'img').replace(/\bpage(?=\s*[{,])/g, 'body')
+    .replace(/(?<![\w.-])image\b/g, 'img')
+    .replace(/(?<![\w.-])picker\b/g, '.native-picker')
+    .replace(/(?<![\w.-])page(?=\s*[{,])/g, 'body')
 }
 
 function build() {
