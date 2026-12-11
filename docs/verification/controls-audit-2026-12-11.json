@@ -859,5 +859,11 @@
       "role": "office",
       "synthetic": false
     }
-  ]
+  ],
+  "dialogFollowup": {
+    "change": "Open long non-editable dialogs at heading instead of auto-scrolling to the last button",
+    "total": 184,
+    "failures": [],
+    "errors": []
+  }
 }

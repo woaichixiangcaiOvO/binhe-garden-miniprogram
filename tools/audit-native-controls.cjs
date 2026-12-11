@@ -258,6 +258,7 @@ module.exports = async function audit(ctx) {
       if (dialog) {
         const r = dialog.getBoundingClientRect()
         if (r.left < 0 || r.right > innerWidth || r.top < viewportTop - 1 || r.bottom > visibleBottom + 1) issues.push({ kind: 'dialog-overflow', x: r.x, right: r.right, top: r.top, bottom: r.bottom, visibleBottom })
+        if (dialog.getAttribute('aria-label') === '用户隐私保护指引' && dialog.scrollTop > 1) issues.push({ kind: 'dialog-opens-scrolled', scrollTop: dialog.scrollTop })
       }
       if (native && typeof page !== 'undefined' && page.data.keyboard > 0) for (const dock of native.querySelectorAll('.comment-bar,.publish-footer')) {
         if (dock.getBoundingClientRect().bottom > visibleBottom + 1) issues.push({ kind: 'keyboard-covers-action-bar', class: dock.className })
@@ -279,6 +280,7 @@ module.exports = async function audit(ctx) {
   // State-only fixtures are marked in the report. They do not assert backend behavior.
   for (const width of [320,390,600,1280]) for (const large of [false,true]) {
     for (const test of cases) {
+      if (process.env.BINHE_AUDIT_FILTER && !new RegExp(process.env.BINHE_AUDIT_FILTER).test(test.name)) continue
       if (test.legacy && large) continue
       const p = people[test.role]
       try {

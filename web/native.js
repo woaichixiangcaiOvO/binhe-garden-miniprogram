@@ -36,6 +36,8 @@ function dialog(options) {
   modal.setAttribute('aria-label', options.title || '提示')
   const heading = document.createElement('h2')
   heading.textContent = options.title || ''
+  heading.tabIndex = -1
+  heading.autofocus = !options.editable
   const content = document.createElement('p')
   content.textContent = options.content || ''
   modal.append(heading, content)
@@ -65,6 +67,7 @@ function dialog(options) {
   modal.oncancel = event => { event.preventDefault(); finish(false) }
   modal.showModal()
   if (options.editable) modal.querySelector('textarea').focus()
+  else { heading.focus({ preventScroll: true }); modal.scrollTop = 0 }
 }
 
 function makeButton(text, action) {
