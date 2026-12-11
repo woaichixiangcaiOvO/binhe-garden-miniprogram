@@ -7,13 +7,14 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 module.exports = async ({ resident, pageFor, repairId, base, output, errors }) => {
+  const overflow = process.env.BINHE_EMBED_OVERFLOW === 'hidden' ? 'hidden' : 'visible'
   const host = http.createServer((req, res) => {
     const query = new URL(req.url, 'http://localhost').searchParams
     const gap = Number(query.get('gap')) || 0
     const top = Number(query.get('top')) || 0
     const route = query.get('route') || 'pages/me/index'
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}header{height:${top}px}iframe{display:block;width:100%;height:calc(100vh + ${gap}px);border:0}</style><header>手机浏览器嵌入框架检查</header><iframe src="${base}/#/${route}"></iframe>`)
+    res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:${overflow}}header{height:${top}px}iframe{display:block;width:100%;height:calc(100vh + ${gap}px);border:0}</style><header>手机浏览器嵌入框架检查</header><iframe src="${base}/#/${route}"></iframe>`)
   })
   host.listen(0, '127.0.0.1'); await once(host, 'listening')
   const parent = `http://127.0.0.1:${host.address().port}`
@@ -82,7 +83,7 @@ module.exports = async ({ resident, pageFor, repairId, base, output, errors }) =
       }
       if (width === 390 && !large && gap === 84) await p.screenshot({path:path.join(directory,name+'.png')})
     }
-    fs.writeFileSync(path.join(directory,'audit.json'),JSON.stringify({cases:rows,failures,errors},null,2))
+    fs.writeFileSync(path.join(directory,'audit.json'),JSON.stringify({overflow,cases:rows,failures,errors},null,2))
     console.log('EMBEDDED VIEWPORT',rows.length,'checks',failures.length,'failures',JSON.stringify(failures.slice(0,4)))
     assert.equal(failures.length,0)
     assert.deepEqual(errors,[])

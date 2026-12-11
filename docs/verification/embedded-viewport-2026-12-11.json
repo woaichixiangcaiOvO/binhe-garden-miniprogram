@@ -69,7 +69,9 @@
   "after": {
     "cases": 360,
     "failures": [],
-    "errors": []
+    "errors": [],
+    "checksPerMode": 360,
+    "totalChecks": 720
   },
   "widths": [
     320,
@@ -102,5 +104,9 @@
     "workers",
     "toast"
   ],
-  "keyboard": "simulated visualViewport only; physical phone not available"
+  "keyboard": "simulated visualViewport only; physical phone not available",
+  "hostOverflowModes": [
+    "hidden",
+    "visible"
+  ]
 }
