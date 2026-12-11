@@ -7,6 +7,7 @@ text { white-space: pre-wrap; }
 button, input, textarea, select { font: inherit; }
 button { display: block; cursor: pointer; border: 0; }
 .btn { width: 100%; }
+.floating.btn { width: max-content; max-width: calc(min(100vw,500px) - 52 * var(--rpx)); }
 .between > .btn, .row > .btn, .activity-actions > .btn, .group-row > .btn { width: auto; }
 input, textarea { border: 0; color: inherit; background: transparent; min-width: 0; }
 #native-page textarea { resize: none; }

@@ -70,6 +70,45 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
   return page
  }
  const resident=await pageFor('resident')
+ async function checkAidCapsule(){
+  const measurements=[]
+  let emptyAid=false
+  const aidResponse=async route=>{
+   if(emptyAid && route.request().postDataJSON()?.action==='aidBoard')return route.fulfill({json:{ok:true,value:[]}})
+   return route.continue()
+  }
+  await resident.route('**/api/community',aidResponse)
+  for(const state of ['populated','empty'])for(const width of [320,390,500,1280])for(const large of [false,true]){
+   emptyAid=state==='empty'
+   await resident.setViewportSize({width,height:844})
+   await resident.evaluate(large=>localStorage.setItem('binhe.garden.formal.large',JSON.stringify(large)),large)
+   await resident.goto(base+'/#/pages/neighbors/index');await resident.reload()
+   await resident.getByRole('button',{name:'邻里互助',exact:true}).click()
+   await resident.getByText(emptyAid?'这里还没有互助记录':'借一把螺丝刀',{exact:true}).waitFor()
+   const capsule=resident.getByRole('button',{name:'＋ 发布无偿求助',exact:true})
+   const bounds=await capsule.evaluate(e=>{
+    const r=e.getBoundingClientRect(),main=document.querySelector('#native-page').getBoundingClientRect()
+    return {left:r.left,right:r.right,width:r.width,mainLeft:main.left,mainRight:main.right,mainWidth:main.width,radius:parseFloat(getComputedStyle(e).borderRadius)}
+   })
+   measurements.push({state,viewportWidth:width,large,...bounds})
+   assert.ok(bounds.left>=bounds.mainLeft,JSON.stringify(measurements.at(-1)))
+   assert.ok(bounds.right<=bounds.mainRight,JSON.stringify(measurements.at(-1)))
+   assert.ok(bounds.width<bounds.mainWidth*.8,JSON.stringify(measurements.at(-1)))
+   assert.ok(bounds.radius>20)
+   await resident.screenshot({path:path.join(output,'aid-capsule-'+state+'-'+width+'-'+large+'.png')})
+   await capsule.click()
+   await resident.locator('#native-title').filter({hasText:'发布无偿求助'}).waitFor()
+   await resident.locator('#native-back').click()
+   await capsule.waitFor()
+  }
+  await resident.unroute('**/api/community',aidResponse)
+  fs.writeFileSync(path.join(output,'aid-capsule-audit.json'),JSON.stringify(measurements,null,2))
+  console.log('AID CAPSULE WIDTH AND CLICK PASS',measurements.length)
+ }
+ await checkAidCapsule()
+ if(process.argv.includes('--capsule-only')){assert.deepEqual(errors,[]);return}
+ await resident.setViewportSize({width:390,height:844})
+ await resident.goto(base+'/#/pages/home/index');await resident.reload()
  await resident.screenshot({path:path.join(output,'home.png'),fullPage:true})
  assert.equal(await resident.getByText('常用服务',{exact:true}).count(),1)
  await resident.getByRole('button',{name:'公共设施报修',exact:true}).click()
