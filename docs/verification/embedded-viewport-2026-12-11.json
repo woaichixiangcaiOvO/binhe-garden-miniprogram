@@ -1,0 +1,106 @@
+{
+  "environment": "disposable local database, cross-origin test hosting iframe",
+  "baseline": {
+    "cases": 216,
+    "failures": 180,
+    "examples": [
+      {
+        "name": "me",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 844,
+        "frameTop": 24,
+        "top": 809,
+        "bottom": 868
+      },
+      {
+        "name": "me",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 650,
+        "frameTop": 24,
+        "top": 615,
+        "bottom": 674
+      },
+      {
+        "name": "me",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 844,
+        "frameTop": 24,
+        "top": 809,
+        "bottom": 868
+      },
+      {
+        "name": "repair",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 844,
+        "frameTop": 24,
+        "top": 818.109375,
+        "bottom": 868
+      },
+      {
+        "name": "repair",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 650,
+        "frameTop": 24,
+        "top": 624.109375,
+        "bottom": 674
+      },
+      {
+        "name": "repair",
+        "width": 320,
+        "large": false,
+        "gap": 0,
+        "height": 844,
+        "frameTop": 24,
+        "top": 818.109375,
+        "bottom": 868
+      }
+    ]
+  },
+  "after": {
+    "cases": 360,
+    "failures": [],
+    "errors": []
+  },
+  "widths": [
+    320,
+    390
+  ],
+  "fontSizes": [
+    "normal",
+    "large"
+  ],
+  "extraFrameHeights": [
+    0,
+    56,
+    84
+  ],
+  "parentHeights": [
+    844,
+    650,
+    844
+  ],
+  "hostHeader": 24,
+  "states": [
+    "me",
+    "repair",
+    "aid",
+    "post",
+    "activities",
+    "privacy",
+    "comments",
+    "comments-keyboard",
+    "workers",
+    "toast"
+  ],
+  "keyboard": "simulated visualViewport only; physical phone not available"
+}

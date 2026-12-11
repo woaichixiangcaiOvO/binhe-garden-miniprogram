@@ -605,10 +605,15 @@ addEventListener('touchstart', event => {
   const enabled = page && !modal.open && !pageRoot.querySelector('.mask') && source.pages[page.route].config.enablePullDownRefresh
   pullStart = enabled && scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null
 }, { passive: true })
+let embeddingViewport = null
 function updateKeyboard() {
   const viewport = window.visualViewport
-  document.documentElement.style.setProperty('--native-visible-height', (viewport?.height || innerHeight) + 'px')
-  document.documentElement.style.setProperty('--native-visible-top', (viewport?.offsetTop || 0) + 'px')
+  const top = Math.max(viewport?.offsetTop || 0, embeddingViewport?.top || 0)
+  const bottom = Math.min((viewport?.offsetTop || 0) + (viewport?.height || innerHeight), embeddingViewport?.bottom ?? innerHeight)
+  const inset = Math.max(0, innerHeight - bottom)
+  document.documentElement.style.setProperty('--native-visible-height', Math.max(1, bottom - top) + 'px')
+  document.documentElement.style.setProperty('--native-visible-top', top + 'px')
+  document.documentElement.style.setProperty('--native-bottom-inset', inset + 'px')
   const input = document.activeElement
   if (!input?.dataset.keyboardHandler || !window.visualViewport) return
   const gap = innerHeight - visualViewport.height - visualViewport.offsetTop
@@ -617,6 +622,23 @@ function updateKeyboard() {
 }
 window.visualViewport?.addEventListener('resize', updateKeyboard)
 window.visualViewport?.addEventListener('scroll', updateKeyboard)
+addEventListener('resize', updateKeyboard)
+// The hosting iframe can be taller than the phone's visible browser area.
+// Implicit-root observers include ancestor frame clipping across origins;
+// the iframe's own visualViewport cannot report that clipping.
+if (window.parent !== window && 'IntersectionObserver' in window) {
+  const probe = document.createElement('div')
+  probe.className = 'native-viewport-probe'
+  probe.setAttribute('aria-hidden', 'true')
+  probe.inert = true
+  document.body.append(probe)
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry?.isIntersecting || !entry.intersectionRect.height) return
+    embeddingViewport = { top: entry.intersectionRect.top, bottom: entry.intersectionRect.bottom }
+    updateKeyboard()
+  }, { threshold: Array.from({ length: 1001 }, (_, i) => i / 1000) })
+  observer.observe(probe)
+}
 updateKeyboard()
 addEventListener('touchend', event => {
   if (pullStart !== null && event.changedTouches[0]?.clientY - pullStart > 85) {

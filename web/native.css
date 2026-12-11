@@ -1,6 +1,7 @@
 :root { --rpx: min(.1333333333vw, .6666667px); }
 [hidden] { display: none !important; }
-body { margin: 0; font-size: 15px; overscroll-behavior-y: contain; }
+body { margin: 0; font-size: 15px; overscroll-behavior-y: contain; padding-bottom: var(--native-bottom-inset,0px); }
+.native-viewport-probe { position: fixed; inset: 0; pointer-events: none; opacity: 0; contain: strict; }
 body > main { max-width: 500px; margin: auto; }
 view, scroll-view, swiper, swiper-item { display: block; }
 text { white-space: pre-wrap; }
@@ -16,16 +17,16 @@ img { max-width: 100%; }
 .native-header { box-sizing: border-box; position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; align-items: center; min-height: 48px; max-width: 500px; margin: auto; background: #f8f3eb; padding: 0 12px; }
 .native-header strong { font-size: 16px; font-weight: 500; }
 .native-header button { width: 38px; height: 40px; font-size: 25px; }
-#native-tabs { position: fixed; z-index: 12; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%,500px); display: flex; justify-content: space-around; padding: 7px 0 calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid #cfc9bd; background: #faf6ef; }
+#native-tabs { position: fixed; z-index: 12; bottom: var(--native-bottom-inset,0px); left: 50%; transform: translateX(-50%); width: min(100%,500px); display: flex; justify-content: space-around; padding: 7px 0 calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid #cfc9bd; background: #faf6ef; }
 #native-tabs button { display: grid; justify-items: center; gap: 3px; color: #45594e; min-width: 64px; font-size: 12px; }
 #native-tabs button[aria-current=true] { color: #06704c; }
 #native-tabs img { height: 25px; width: 25px; object-fit: contain; }
-.native-has-tabs { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-.native-has-tabs .comment-bar { bottom: max(calc(60px + env(safe-area-inset-bottom)),var(--native-keyboard,0px)) !important; z-index: 14; }
-.native-has-tabs .floating { bottom: calc(86px + env(safe-area-inset-bottom)); }
-#native-page .page { min-height: calc(100dvh - 48px); }
-.native-has-tabs #native-page .page { min-height: calc(100dvh - 110px); }
-#native-page .fixed { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); }
+.native-has-tabs { padding-bottom: calc(68px + env(safe-area-inset-bottom) + var(--native-bottom-inset,0px)); }
+.native-has-tabs .comment-bar { bottom: max(calc(60px + env(safe-area-inset-bottom) + var(--native-bottom-inset,0px)),var(--native-keyboard,0px)) !important; z-index: 14; }
+.native-has-tabs .floating { bottom: calc(86px + env(safe-area-inset-bottom) + var(--native-bottom-inset,0px)); }
+#native-page .page { min-height: calc(var(--native-visible-height,100dvh) - 48px); }
+.native-has-tabs #native-page .page { min-height: calc(var(--native-visible-height,100dvh) - 110px); }
+#native-page .fixed { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); bottom: max(var(--native-bottom-inset,0px),var(--native-keyboard,0px)) !important; }
 .native-picker { display: block; position: relative; }
 .native-picker > select, .native-picker > input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .native-picker-trigger { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
@@ -34,12 +35,12 @@ img { max-width: 100%; }
 .native-picker.multi > button { flex: none; padding: 6px; color: #086447; }
 .native-has-tabs .comment-bar { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); }
 #native-page .floating { right: max(calc(26 * var(--rpx)),calc((100% - 500px)/2 + 26 * var(--rpx))); }
-#native-page .resident-activity-list .activity-create { right: max(calc(24 * var(--rpx)),calc((100% - 500px)/2 + 24 * var(--rpx))); }
+#native-page .resident-activity-list .activity-create { right: max(calc(24 * var(--rpx)),calc((100% - 500px)/2 + 24 * var(--rpx))); bottom: calc(24 * var(--rpx) + env(safe-area-inset-bottom) + var(--native-bottom-inset,0px)); }
 .native-swiper { display: flex; overflow: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .native-swiper > swiper-item { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
 .native-swiper.vertical { flex-direction: column; scroll-snap-type: y mandatory; }
 .native-swiper.vertical > swiper-item { height: 100%; }
-#native-toast { box-sizing: border-box; position: fixed; z-index: 50; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.5; text-align: center; }
+#native-toast { box-sizing: border-box; position: fixed; z-index: 50; left: 50%; bottom: calc(100px + var(--native-bottom-inset,0px)); transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.5; text-align: center; }
 #native-dialog { box-sizing: border-box; position: fixed; top: calc(var(--native-visible-top,0px) + var(--native-visible-height,100dvh) / 2); bottom: auto; left: 0; right: 0; margin: 0 auto; transform: translateY(-50%); border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(calc(100vw - 36px),450px); max-width: calc(100vw - 36px); max-height: calc(var(--native-visible-height,100dvh) - 48px); overflow: auto; color: #132b20; background: #fbf8f2; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 #native-dialog::backdrop { background: #0007; }
 #native-dialog h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.4; }
@@ -56,8 +57,8 @@ img { max-width: 100%; }
 .native-photo-list img { flex: 0 0 100%; min-width: 0; }
 .native-document-text { max-height: 55dvh; overflow: auto; }
 .native-document-link { display: block; padding: 12px 0; color: #086447; }
-#native-page .mask { z-index: 40; }
-#native-page .bottom-sheet { max-width: 500px; margin: 0 auto; max-height: calc(100dvh - 48px); overflow-y: auto; }
+#native-page .mask { z-index: 40; top: var(--native-visible-top,0px); bottom: var(--native-bottom-inset,0px); }
+#native-page .bottom-sheet { max-width: 500px; margin: 0 auto; max-height: calc(var(--native-visible-height,100dvh) - 48px); overflow-y: auto; }
 .native-scroll-y { overflow-y: auto; overscroll-behavior: contain; }
 body:has(#native-page .mask), body:has(#native-dialog[open]) { overflow: hidden; }
 .native-map { position: relative; display: block; overflow: hidden; background: #e8eee0; border-radius: 12px; }

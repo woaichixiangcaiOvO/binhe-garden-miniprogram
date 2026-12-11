@@ -79,6 +79,10 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
   return page
  }
  const resident=await pageFor('resident')
+ if(process.argv.includes('--viewport-audit')){
+  await require('./audit-embedded-viewport.cjs')({browser,resident,pageFor,repairId,base,output,errors})
+  return
+ }
  if(process.argv.includes('--controls-audit')){
   await require('./audit-native-controls.cjs')({browser,resident,pageFor,call,client,account,admin,invite,repairId,aidId,base,password,output,errors})
   return
