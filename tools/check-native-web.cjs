@@ -75,10 +75,26 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
   await page.locator('#login [name=password]').fill(password)
   await page.locator('#login button[type=submit]').click()
   await page.waitForURL(base+'/')
-  await page.getByText('你好，邻居',{exact:true}).waitFor()
+  await page.locator('.welcome-title').filter({hasText:'钱塘滨和花园'}).waitFor()
   return page
  }
  const resident=await pageFor('resident')
+ const headings=resident.locator('.home-display-title')
+ await headings.nth(2).waitFor()
+ assert.deepEqual(await headings.allTextContents(),['钱塘滨和花园','我正在办','近期活动'])
+ const renderedFont=await headings.evaluateAll(async elements=>{
+  const faces=await document.fonts.load('600 20px "Binhe Display"',elements.map(element=>element.textContent).join(''))
+  return {loaded:faces.some(face=>face.status==='loaded'),styles:elements.map(element=>{
+   const style=getComputedStyle(element)
+   return [style.fontFamily.split(',')[0].replaceAll('"',''),style.fontWeight,style.color]
+  })}
+ })
+ assert.deepEqual(renderedFont,{loaded:true,styles:[
+  ['Binhe Display','600','rgb(32, 74, 54)'],
+  ['Binhe Display','600','rgb(19, 43, 32)'],
+  ['Binhe Display','600','rgb(19, 43, 32)']
+ ]})
+ console.log('HOME TYPOGRAPHY LOADED WITH ORIGINAL COLORS')
  if(process.argv.includes('--viewport-audit')){
   await require('./audit-embedded-viewport.cjs')({browser,resident,pageFor,repairId,base,output,errors})
   return
@@ -354,7 +370,7 @@ console.log('POST PHOTO PUBLICATION PASS')
 
  await resident.setViewportSize({width:1280,height:900})
  await resident.goto(base+'/#/pages/home/index');await resident.reload()
- await resident.getByText('你好，邻居',{exact:true}).waitFor()
+ await resident.locator('.welcome-title').filter({hasText:'钱塘滨和花园'}).waitFor()
  const residentDesktop=await resident.locator('#native-page').boundingBox()
  const residentHeader=await resident.locator('.native-header').boundingBox()
  assert.equal(residentDesktop.width,500);assert.equal(residentHeader.width,500)

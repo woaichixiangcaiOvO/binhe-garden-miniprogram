@@ -3,7 +3,7 @@
     <image class="welcome-art" src="/assets/binbin-river.jpg" mode="aspectFill" aria-label="滨滨" />
     <view class="welcome-shade" aria-hidden="true" />
     <view class="welcome-copy">
-      <text class="welcome-title">你好，邻居</text>
+      <text class="welcome-title home-display-title">钱塘滨和花园</text>
       <text class="small welcome-place">杭州 · 滨江</text>
     </view>
   </view>
@@ -51,7 +51,7 @@
   </view>
 
   <block wx:if="{{current}}">
-    <view class="h2 home-section">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
+    <view class="h2 home-section {{role === 'office' || role === 'worker' ? '' : 'home-display-title'}}">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
     <button class="between current-order" bindtap="showCurrent" hover-class="community-pressed">
       <image class="current-icon" src="/assets/service-repair.png" mode="aspectFit" aria-hidden="true" />
       <text class="grow">{{current.place}}</text>
@@ -61,7 +61,7 @@
   </block>
 
   <view class="between home-section">
-    <text class="h2">近期活动</text>
+    <text class="h2 home-display-title">近期活动</text>
     <button wx:if="{{activity}}" class="activity-link" data-page="activities" bindtap="navigate" hover-class="community-pressed">全部活动 ›</button>
   </view>
   <button class="recent-activity" data-page="activities" bindtap="navigate" hover-class="community-pressed">

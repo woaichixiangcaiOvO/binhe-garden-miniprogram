@@ -34,6 +34,8 @@ pwsh -File ./tools/verify-wechat.ps1 -CompileOnly
 
 ## 代码与设计资料
 
+- [UI 规范](DESIGN.md)　微信小程序与 Web 版的视觉、组件、报修状态和适配规则
+
 - [miniprogram/](miniprogram/)　微信原生小程序页面和交互
 - [cloudfunctions/community/](cloudfunctions/community/)　Node.js 云函数，负责身份、权限与业务请求
 - [database/](database/)　PostgreSQL 数据库迁移。业务照片和附件采用私有云存储
