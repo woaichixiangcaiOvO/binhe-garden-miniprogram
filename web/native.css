@@ -4,11 +4,12 @@ body { margin: 0; font-size: 15px; overscroll-behavior-y: contain; }
 body > main { max-width: 500px; margin: auto; }
 view, scroll-view, swiper, swiper-item { display: block; }
 text { white-space: pre-wrap; }
+#native-page .grow, #native-page .strong { overflow-wrap: anywhere; }
 button, input, textarea, select { font: inherit; }
 button { display: block; cursor: pointer; border: 0; }
 .btn { width: 100%; }
 .floating.btn { width: max-content; max-width: calc(min(100vw,500px) - 52 * var(--rpx)); }
-.between > .btn, .row > .btn, .activity-actions > .btn, .group-row > .btn { width: auto; }
+.between > .btn, .row > .btn, .activity-actions > .btn, .group-row > .btn, .joined-group-row > .btn { width: auto; }
 input, textarea { border: 0; color: inherit; background: transparent; min-width: 0; }
 #native-page textarea { resize: none; }
 img { max-width: 100%; }
@@ -20,7 +21,7 @@ img { max-width: 100%; }
 #native-tabs button[aria-current=true] { color: #06704c; }
 #native-tabs img { height: 25px; width: 25px; object-fit: contain; }
 .native-has-tabs { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-.native-has-tabs .comment-bar { bottom: calc(60px + env(safe-area-inset-bottom)) !important; z-index: 14; }
+.native-has-tabs .comment-bar { bottom: max(calc(60px + env(safe-area-inset-bottom)),var(--native-keyboard,0px)) !important; z-index: 14; }
 .native-has-tabs .floating { bottom: calc(86px + env(safe-area-inset-bottom)); }
 #native-page .page { min-height: calc(100dvh - 48px); }
 .native-has-tabs #native-page .page { min-height: calc(100dvh - 110px); }
@@ -32,13 +33,14 @@ img { max-width: 100%; }
 .native-picker.multi select { position: static; opacity: 1; background: #faf6ef; border: 1px solid #ddd7cc; border-radius: 8px; padding: 8px 2px; min-width: 0; flex: 1; color: inherit; }
 .native-picker.multi > button { flex: none; padding: 6px; color: #086447; }
 .native-has-tabs .comment-bar { box-sizing: border-box; width: min(100%,500px); left: 50%; right: auto; transform: translateX(-50%); }
-@media(min-width: 760px) { .floating { right: calc((100% - 500px)/2 + 14px) !important; } }
+#native-page .floating { right: max(calc(26 * var(--rpx)),calc((100% - 500px)/2 + 26 * var(--rpx))); }
+#native-page .resident-activity-list .activity-create { right: max(calc(24 * var(--rpx)),calc((100% - 500px)/2 + 24 * var(--rpx))); }
 .native-swiper { display: flex; overflow: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .native-swiper > swiper-item { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
 .native-swiper.vertical { flex-direction: column; scroll-snap-type: y mandatory; }
 .native-swiper.vertical > swiper-item { height: 100%; }
-#native-toast { position: fixed; z-index: 50; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: 90%; padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; }
-#native-dialog { box-sizing: border-box; border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(calc(100vw - 36px),450px); max-width: calc(100vw - 36px); max-height: calc(100dvh - 48px); overflow: auto; color: #132b20; background: #fbf8f2; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+#native-toast { box-sizing: border-box; position: fixed; z-index: 50; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.5; text-align: center; }
+#native-dialog { box-sizing: border-box; position: fixed; top: calc(var(--native-visible-top,0px) + var(--native-visible-height,100dvh) / 2); bottom: auto; left: 0; right: 0; margin: 0 auto; transform: translateY(-50%); border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(calc(100vw - 36px),450px); max-width: calc(100vw - 36px); max-height: calc(var(--native-visible-height,100dvh) - 48px); overflow: auto; color: #132b20; background: #fbf8f2; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 #native-dialog::backdrop { background: #0007; }
 #native-dialog h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.4; }
 #native-dialog p { margin: 0; white-space: pre-wrap; }

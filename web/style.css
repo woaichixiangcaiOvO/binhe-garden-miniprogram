@@ -13,7 +13,11 @@ body { margin: 0; }
 header { border-bottom: 1px solid var(--line); background: #fbf8f0; }
 .header-inner, main { max-width: 72rem; margin: auto; padding: 0 1.25rem; }
 .header-inner, .section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.header-inner { min-height: 4rem; }
+.header-inner { min-height: 4rem; flex-wrap: wrap; padding-block: .6rem; }
+.header-inner > * { min-width: 0; overflow-wrap: anywhere; }
+#account { display: flex; align-items: center; gap: .6rem; max-width: 100%; margin-left: auto; }
+#username { min-width: 0; overflow-wrap: anywhere; }
+#logout { flex: none; }
 main { padding-bottom: 2rem; }
 .hero {
   min-height: 12rem;
@@ -35,7 +39,7 @@ h2 { font-size: 1.25rem; }
 #resident-invitations > summary { cursor: pointer; font-weight: 700; }
 #resident-invitations form, .admin-form { max-width: 30rem; }
 #administration h2 + form, #administration form + form { margin-bottom: 1.25rem; }
-.staff-row { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.staff-row { padding: .6rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 output { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
 #feedback { min-height: 1.6rem; margin: .6rem 0; color: var(--green); }
 #feedback.error { color: #a52e24; }

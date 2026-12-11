@@ -11,7 +11,16 @@ const {randomUUID}=require('node:crypto')
 const base='http://127.0.0.1:43183'
 const password=randomUUID()
 const child=spawn(process.execPath,['web/server.cjs'],{env:{...process.env,PORT:'43183',BINHE_WEB_DATA:'memory://',BINHE_ADMIN_LOGIN:'admin',BINHE_ADMIN_PASSWORD:password},stdio:['ignore','pipe','inherit']})
-function client(){let cookie='';return async(action,data)=>{const r=await fetch(base+'/api/'+action,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',Cookie:cookie},body:data&&JSON.stringify(data)}); const next=r.headers.getSetCookie();if(next.length)cookie=next.map(c=>c.split(';')[0]).join('; ');const result=await r.json();assert.equal(r.status,200,JSON.stringify({action,result}));return result}}
+function client(){
+ let cookie=''
+ const request=async(action,data)=>{
+  const r=await fetch(base+'/api/'+action,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',Cookie:cookie},body:data&&JSON.stringify(data)})
+  const next=r.headers.getSetCookie();if(next.length)cookie=next.map(c=>c.split(';')[0]).join('; ')
+  const result=await r.json();assert.equal(r.status,200,JSON.stringify({action,result}));return result
+ }
+ request.cookie=()=>cookie
+ return request
+}
 ;(async()=>{
  let browser
  try{
@@ -70,6 +79,10 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
   return page
  }
  const resident=await pageFor('resident')
+ if(process.argv.includes('--controls-audit')){
+  await require('./audit-native-controls.cjs')({browser,resident,pageFor,call,client,account,admin,invite,repairId,aidId,base,password,output,errors})
+  return
+ }
  async function checkAidCapsule(){
   const measurements=[]
   let emptyAid=false

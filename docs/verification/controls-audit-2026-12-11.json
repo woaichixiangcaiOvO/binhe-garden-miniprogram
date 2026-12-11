@@ -1,0 +1,863 @@
+{
+  "environment": "disposable local memory database, Edge",
+  "viewports": {
+    "320px / normal": 169,
+    "320px / large": 152,
+    "390px / normal": 169,
+    "390px / large": 152,
+    "600px / normal": 169,
+    "600px / large": 152,
+    "1280px / normal": 169,
+    "1280px / large": 152
+  },
+  "total": 1284,
+  "failures": [],
+  "errors": [],
+  "states": [
+    {
+      "name": "home",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "photo-preview-dialog",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "map-list",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-search-empty",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-expand-充电桩",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-expand-健身区",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-expand-垃圾投放点",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-expand-非机动车停放点",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "map-expand-公共洗手间",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "home-empty",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "home-error-retry",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "home-message-dialog",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "me-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "privacy-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "more-menu-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-empty-resident",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "me-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "privacy-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "more-menu-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-empty-office",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "me-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "privacy-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "more-menu-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-list-empty-worker",
+      "role": "worker",
+      "synthetic": true
+    },
+    {
+      "name": "me-long-name-address",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "me-long-actual",
+      "role": "residentLong",
+      "synthetic": false
+    },
+    {
+      "name": "me-guest",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-resident-邻里动态",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-resident-邻里动态",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-office-邻里动态",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-office-邻里动态",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-resident-邻里互助",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-resident-邻里互助",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-office-邻里互助",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-office-邻里互助",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-resident-兴趣小组",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-resident-兴趣小组",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "neighbors-office-兴趣小组",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "neighbors-empty-office-兴趣小组",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "aid-mine-filter",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "comment-bar",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "comment-bar-keyboard",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "post-report-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "post-hide-dialog",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "reason-dialog-keyboard",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "toast-long-message",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "activities",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "activities?view=groups",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "activities?view=mine",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "activities?view=registered",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "activities?category=chess",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "activities-empty?view=mine",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "activities-empty?view=registered",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "activities-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notices",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "notices-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notices-empty",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "notice-long-title",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "post-publish",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "post-publish-error",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "post-publish-busy",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "post-publish-keyboard",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "repair-form",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-form-other",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "profile-form",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "join-form",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "event-form",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "event-form-other",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-form",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-form-contact",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-form-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notice-form-maintenance",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notice-form-daily",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notice-form-expiry",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "notice-form-attachment",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "form-retry",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "form-loading-button",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "form-keyboard",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "moderation-已发布动态",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-empty-已发布动态",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "moderation-待审核",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-empty-待审核",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "moderation-待处理举报",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-empty-待处理举报",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "moderation-approve-dialog",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-reject-dialog",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-report-保留",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "moderation-report-下架",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "house-picker",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "house-selected",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "house-invite-result",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "aid-owner",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-open",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-report-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-take-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-records",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-records-empty",
+      "role": "resident",
+      "synthetic": true
+    },
+    {
+      "name": "repair-resident-waiting",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-waiting",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "worker-sheet",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "worker-confirm",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-retry",
+      "role": "office",
+      "synthetic": true
+    },
+    {
+      "name": "result-form",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "result-form-unfixed",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-assigned",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-assigned",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-assigned",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-working",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-working",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-working",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-repaired",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-repaired",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-repaired",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-confirm-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-reopen-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-unfixed",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-unfixed",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-unfixed",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-closed",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-closed",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-closed",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "repair-resident-reopened",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "repair-office-reopened",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "repair-worker-reopened",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "office-repairs-待受理",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "office-repairs-已派单",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "worker-repairs-已派单",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "worker-repairs-维修中",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "worker-repairs-待确认",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident-helping",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident2-helping",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-office-helping",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "aid-contact-dialog",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-giveup-dialog",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-helped-dialog",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident-review",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident2-review",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-office-review",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "aid-confirm-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident-done",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident2-done",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-office-done",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "aid-thank-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident-thanked",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-resident2-thanked",
+      "role": "resident2",
+      "synthetic": false
+    },
+    {
+      "name": "aid-office-thanked",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "word-document-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "pdf-document-dialog",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "aid-pending",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "web-login",
+      "role": "anonymous",
+      "synthetic": false
+    },
+    {
+      "name": "web-registration",
+      "role": "anonymous",
+      "synthetic": false
+    },
+    {
+      "name": "admin-house-and-staff",
+      "role": "admin",
+      "synthetic": false
+    },
+    {
+      "name": "admin-long-staff-row",
+      "role": "admin",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-detail-office",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-detail-worker",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-officeLong",
+      "role": "officeLong",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-detail-officeLong",
+      "role": "officeLong",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-detail-resident",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-create-form",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-dispatch-form",
+      "role": "office",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-result-form",
+      "role": "worker",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-confirm-actions",
+      "role": "resident",
+      "synthetic": false
+    },
+    {
+      "name": "workbench-house-lookup",
+      "role": "office",
+      "synthetic": false
+    }
+  ]
+}

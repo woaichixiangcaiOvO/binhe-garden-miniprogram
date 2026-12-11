@@ -320,6 +320,7 @@ function renderMap(element, attributes, scope) {
 
 function render() {
   if (!page) return
+  document.body.style.setProperty('--native-keyboard', Math.max(0, Number(page.data.keyboard) || 0) + 'px')
   const current = source.pages[page.route]
   const active = document.activeElement
   const focusId = pageRoot.contains(active) ? active.dataset.nativeId : null
@@ -602,6 +603,9 @@ addEventListener('touchstart', event => {
   pullStart = enabled && scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null
 }, { passive: true })
 function updateKeyboard() {
+  const viewport = window.visualViewport
+  document.documentElement.style.setProperty('--native-visible-height', (viewport?.height || innerHeight) + 'px')
+  document.documentElement.style.setProperty('--native-visible-top', (viewport?.offsetTop || 0) + 'px')
   const input = document.activeElement
   if (!input?.dataset.keyboardHandler || !window.visualViewport) return
   const gap = innerHeight - visualViewport.height - visualViewport.offsetTop
@@ -609,6 +613,8 @@ function updateKeyboard() {
   if (page?.data.keyboard !== height) callHandler(input.dataset.keyboardHandler, input, { height })
 }
 window.visualViewport?.addEventListener('resize', updateKeyboard)
+window.visualViewport?.addEventListener('scroll', updateKeyboard)
+updateKeyboard()
 addEventListener('touchend', event => {
   if (pullStart !== null && event.changedTouches[0]?.clientY - pullStart > 85) {
     Promise.resolve(page?.onPullDownRefresh?.()).catch(error => toast(error.message))
