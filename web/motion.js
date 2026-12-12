@@ -8,7 +8,7 @@ document.addEventListener('input', event => {
     if (!current?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     current.getAnimations().find(animation => animation.id === 'typing')?.cancel()
     current.animate(
-      [{ outlineColor: '#42a77d' }, { outlineColor: '#087052' }],
+      [{ outlineColor: '#168bff' }, { outlineColor: '#006edb' }],
       { id: 'typing', duration: 280, easing: 'ease-out' }
     )
   })

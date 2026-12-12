@@ -1,9 +1,9 @@
-button:focus-visible { outline: 3px solid #086447; outline-offset: -3px; }
+button:focus-visible { outline: 3px solid #006edb; outline-offset: -3px; }
 input:not([type=checkbox]):focus, textarea:focus, select:focus {
-  outline: 2px solid #087052;
+  outline: 2px solid #006edb;
   outline-offset: 2px;
-  caret-color: #086447;
-  box-shadow: 0 0 0 5px #08644716;
+  caret-color: #006edb;
+  box-shadow: 0 0 0 5px #006edb16;
 }
 @keyframes glass-appear {
   from { opacity: .25; scale: .975; }
@@ -15,8 +15,8 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   to { scale: 1; }
 }
 @keyframes input-feedback {
-  from { box-shadow: 0 0 0 3px #08644738; }
-  to { box-shadow: 0 0 0 5px #08644716; }
+  from { box-shadow: 0 0 0 3px #006edb38; }
+  to { box-shadow: 0 0 0 5px #006edb16; }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, [role=button] {

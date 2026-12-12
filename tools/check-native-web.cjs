@@ -92,7 +92,10 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
  assert.deepEqual(renderedFont,Array(3).fill([true,'600','rgb(29, 29, 31)']))
  const accents=await resident.locator('.service-icon').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).backgroundColor))
  assert.deepEqual(accents,['rgb(0, 122, 255)','rgb(255, 149, 0)','rgb(255, 69, 58)','rgb(52, 199, 89)'])
- console.log('HOME TYPOGRAPHY AND SERVICE PALETTE PASS')
+ const selectedTab=resident.locator('#native-tabs button[aria-current=true] img')
+ assert.equal(await selectedTab.evaluate(img=>getComputedStyle(img).backgroundColor),'rgb(22, 139, 255)')
+ assert.equal(await resident.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 247, 250)')
+ console.log('HOME TYPOGRAPHY, BLUE NAVIGATION AND SERVICE PALETTE PASS')
  if(process.argv.includes('--viewport-audit')){
   await require('./audit-embedded-viewport.cjs')({browser,resident,pageFor,repairId,base,output,errors})
   return
