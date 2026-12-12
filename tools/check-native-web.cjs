@@ -82,18 +82,14 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
  const headings=resident.locator('.home-display-title')
  await headings.nth(2).waitFor()
  assert.deepEqual(await headings.allTextContents(),['钱塘滨和花园','我正在办','近期活动'])
- const renderedFont=await headings.evaluateAll(async elements=>{
-  const faces=await document.fonts.load('600 20px "Binhe Display"',elements.map(element=>element.textContent).join(''))
-  return {loaded:faces.some(face=>face.status==='loaded'),styles:elements.map(element=>{
+ const renderedFont=await headings.evaluateAll(elements=>{
+  const family=getComputedStyle(document.body).fontFamily
+  return elements.map(element=>{
    const style=getComputedStyle(element)
-   return [style.fontFamily.split(',')[0].replaceAll('"',''),style.fontWeight,style.color]
-  })}
+   return [style.fontFamily===family,style.fontWeight,style.color]
+  })
  })
- assert.deepEqual(renderedFont,{loaded:true,styles:[
-  ['Binhe Display','600','rgb(29, 29, 31)'],
-  ['Binhe Display','600','rgb(29, 29, 31)'],
-  ['Binhe Display','600','rgb(29, 29, 31)']
- ]})
+ assert.deepEqual(renderedFont,Array(3).fill([true,'600','rgb(29, 29, 31)']))
  const accents=await resident.locator('.service-icon').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).backgroundColor))
  assert.deepEqual(accents,['rgb(0, 122, 255)','rgb(255, 149, 0)','rgb(255, 69, 58)','rgb(52, 199, 89)'])
  console.log('HOME TYPOGRAPHY AND SERVICE PALETTE PASS')

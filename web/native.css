@@ -500,7 +500,7 @@ body:not(.native-has-tabs) .native-header button {
   #native-page .neighbor-tab::before { position: absolute; top: auto; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; margin: 0; }
 }
 
-/* Preserve the three Binhe Display titles in the home template. */
+#native-page .home-display-title { font-family: inherit; }
 #native-page :is(.h2, .strong, .btn, .badge, .me-section-title), #native-dialog :is(h2, button) { font-weight: 600; }
 #native-page .h2 { line-height: 1.35; }
 #native-page .small { font-size: max(.8125rem, .83em); }
