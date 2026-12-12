@@ -1,5 +1,15 @@
 /* Browser adapter for the repository's unchanged Page modules and WXML trees. */
 const source = window.NativeSource
+// Resolve the Web illustrations before assigning src to avoid downloading both versions.
+const scenery = new Map([
+  ['/assets/binbin-river.jpg', '/assets/binhe-river.webp'],
+  ['/assets/river-clear.jpg', '/assets/binhe-river.webp'],
+  ['/assets/river-aid.jpg', '/assets/binhe-river.webp'],
+  ['/assets/river-neighbors.jpg', '/assets/binhe-garden.webp'],
+  ['/assets/club-river-pavilion.jpg', '/assets/binhe-pavilion.webp'],
+  ['/assets/pavilion.jpg', '/assets/binhe-pavilion.webp'],
+  ['/assets/plants-notices.jpg', '/assets/binhe-garden.webp']
+])
 const pageRoot = document.getElementById('native-page')
 const modal = document.getElementById('native-dialog')
 const globals = { globalData: { neighborEntry: null } }
@@ -197,7 +207,8 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
     const value = evaluate(raw, scope)
     if (name.startsWith('data-')) originalDataset.get(element)[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value
     if (value === undefined || value === null || (value === false && !name.startsWith('aria-'))) continue
-    if (name === 'disabled' && value) element.disabled = true
+    if (name === 'src' && item.tag === 'image' && scenery.has(value)) element.src = scenery.get(value)
+    else if (name === 'disabled' && value) element.disabled = true
     else if (['class', 'style', 'src', 'id', 'placeholder', 'maxlength', 'type', 'name', 'role'].includes(name)
       || name.startsWith('aria-') || name.startsWith('data-')) {
       element.setAttribute(name, String(value).replace(/(-?\d*\.?\d+)rpx\b/g, 'calc($1 * var(--rpx))'))

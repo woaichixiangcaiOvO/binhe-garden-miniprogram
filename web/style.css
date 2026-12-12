@@ -143,13 +143,14 @@ header, body[data-role="office"] header {
 body:not([data-role]) header { display: none; }
 body:not([data-role]) main { max-width: 33rem; padding-top: clamp(0rem, 5vh, 4rem); }
 body:not([data-role]) .hero {
+  position: relative;
   margin: 0;
   padding: 1.4rem;
   min-height: 13rem;
   border-radius: 26px 26px 0 0;
   background: linear-gradient(0deg, #f5f5f7, transparent 30%),
     linear-gradient(90deg, #f8f6ef 4%, #f8f6efbb 36%, transparent 72%),
-    url(/assets/binbin-river.jpg) 52% center / cover;
+    url(/assets/binhe-river.webp) 70% center / cover;
 }
 body:not([data-role]) .hero > div { padding: 0; background: transparent; }
 body:not([data-role]) .hero p { font-size: 1.1rem; font-weight: 600; color: #365949; }
@@ -191,7 +192,7 @@ button.secondary { border: 0; background: #e3faef; color: #00663e; }
 }
 @media (min-width: 681px) {
   body[data-role] {
-    background: linear-gradient(#f5f5f764, #f5f5f7 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
+    background: linear-gradient(#f5f5f764, #f5f5f7 310px), url(/assets/binhe-river.webp) center top / 100% 320px no-repeat;
   }
   body[data-role] header { position: sticky; top: 0; z-index: 3; }
   #resident-invitations { background: #ffffffdf; backdrop-filter: blur(16px); }
@@ -233,3 +234,10 @@ button.secondary { border: 0; background: #e3faef; color: #00663e; }
 h2, strong, button { font-weight: 600; }
 #orders button, .filter-button { font-weight: 500; }
 .timeline time, .status { font-variant-numeric: tabular-nums; }
+
+body:not([data-role]) .hero::after {
+  content: ""; position: absolute; pointer-events: none;
+  inset: 4% 1% 0 auto; width: 43%;
+  background: url(/assets/binhe-binbin.webp) center / contain no-repeat;
+  transform-origin: 50% 88%;
+}

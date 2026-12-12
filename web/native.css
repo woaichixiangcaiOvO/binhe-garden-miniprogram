@@ -107,8 +107,8 @@ body.native-has-tabs { background: #f5f5f7; color: #1d1d1f; }
   transform: translateX(-50%);
   width: min(100%, 500px);
   height: 174px;
-  background: linear-gradient(#f5f5f7, transparent 66%), url(/assets/river-footer.jpg) center 62% / cover;
-  opacity: .88;
+  background: linear-gradient(#f5f5f7, transparent 66%), url(/assets/binhe-river.webp) center bottom / auto 340%;
+  opacity: .54;
   z-index: -1;
 }
 .native-has-tabs .native-header {
@@ -137,15 +137,15 @@ body.native-has-tabs { background: #f5f5f7; color: #1d1d1f; }
   background: #f5f5f7;
 }
 #native-page .welcome-copy { padding: 30px 0 0 22px; min-height: 189px; width: 62%; }
-#native-page .welcome-art { object-position: center 54%; }
+#native-page .welcome-art { object-position: 70% center; }
 #native-page .welcome-shade {
-  background: linear-gradient(0deg, #f5f5f7, transparent 24%), linear-gradient(90deg, #f5f5f7 2%, #f5f5f7a6 38%, transparent 68%);
+  background: linear-gradient(0deg, #f5f5f7, transparent 28%), linear-gradient(90deg, #ffffff91, transparent 75%);
 }
 #native-page .welcome-title { font-size: clamp(22px, 6.67vw, 26px); }
 #native-page .large .welcome-title { font-size: clamp(25px, 7.6vw, 30px); }
 #native-page .welcome-place { font-size: max(14px, .83em); }
 #native-page .notice-hero { border-radius: 23px; box-shadow: 0 3px 14px #173b3010; }
-#native-page .notice-hero:not(.notice-important) .notice-shade { background: linear-gradient(90deg, white 20%, #ffffffea 57%, #ffffff30); }
+#native-page .notice-hero:not(.notice-important) .notice-shade { background: linear-gradient(90deg, white 35%, #fffffff5 65%, #ffffffbc 79%, #ffffff38); }
 #native-page .notice-copy { padding: 15px 34px 15px 16px; }
 #native-page .notice-excerpt { font-size: max(.86em, 13px); }
 #native-page .home-section { margin: 17px 4px 9px; }
@@ -217,7 +217,7 @@ body:not(.native-has-tabs) #native-page {
 body:not(.native-has-tabs) .native-header {
   min-height: 64px;
   isolation: isolate;
-  background: linear-gradient(90deg, #edf5ecbd, #fffefa8a), url(/assets/river-clear.jpg) center 53% / cover;
+  background: linear-gradient(90deg, #edf5ecbd, #fffefa8a), url(/assets/binhe-river.webp) center 53% / cover;
   border-bottom: 1px solid #ffffffa6;
 }
 body:not(.native-has-tabs) .native-header strong {
@@ -346,7 +346,7 @@ body:not(.native-has-tabs) .native-header button {
   padding: 20px 18px;
   border: 0;
   border-radius: 22px;
-  background: linear-gradient(90deg, #f5f5f7 10%, #f5f5f7ed 56%, #f5f5f767), url(/assets/plants-notices.jpg) center / cover;
+  background: linear-gradient(90deg, #f5f5f7 10%, #f5f5f7ed 56%, #f5f5f767), url(/assets/binhe-garden.webp) center / cover;
 }
 #native-page .resident-status .badge { color: #00663e; background: #ffffffe0; }
 #native-page .resident-status .h1 { font-size: max(22px, 1.28em); margin-top: 10px; }
@@ -414,7 +414,7 @@ body:not(.native-has-tabs) .native-header button {
 #native-page .notice-entry .notice-body { line-height: 1.7; margin-bottom: 0; }
 #native-page .office-detail-heading {
   padding: 18px;
-  background: linear-gradient(90deg, #f5f5f7 30%, #f5f5f7b0), url(/assets/plants-notices.jpg) center / cover;
+  background: linear-gradient(90deg, #f5f5f7 30%, #f5f5f7b0), url(/assets/binhe-garden.webp) center / cover;
   border: 0;
   border-radius: 22px;
   margin-bottom: 14px;
@@ -510,3 +510,27 @@ body:not(.native-has-tabs) .native-header button {
 
 #native-page .service-label { text-wrap: balance; }
 #native-page .large .service { font-size: .9em; }
+
+/* Keep the mascot independent of both the river and the text. */
+#native-page .home-welcome::after {
+  content: ""; position: absolute; pointer-events: none;
+  width: min(45%, 178px); aspect-ratio: 1; bottom: 4%; right: 4%;
+  background: url(/assets/binhe-binbin.webp) center / contain no-repeat;
+  transform-origin: 50% 88%;
+}
+#native-page .profile-art { object-position: 88% 40%; }
+#native-page .neighbor-banner img { object-position: 62% center; }
+#native-page .neighbor-banner.clubs-banner img { inset: 0; width: 100%; height: 100%; object-position: 91% center; }
+#native-page .neighbor-banner .banner-fade {
+  background: linear-gradient(transparent 50%, #f5f5f7 98%), linear-gradient(115deg, #ffffffb8, transparent 52%);
+}
+#native-page .notice-art { object-position: center 85%; }
+
+#native-page .welcome-shade::after {
+  content: ""; position: absolute; pointer-events: none;
+  right: calc(4% + min(22.5%, 89px)); bottom: calc(4% + min(5vw, 20px));
+  transform: translate(50%, 50%); width: 19%; height: 6%;
+  border: 1px solid #ffffffde; border-radius: 50%;
+  background: radial-gradient(ellipse, #20869e45, transparent 68%);
+  box-shadow: 0 0 0 3px #ffffff52;
+}
