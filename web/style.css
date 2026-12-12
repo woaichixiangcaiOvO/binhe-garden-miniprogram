@@ -1,4 +1,4 @@
-:root {
+:root { --binhe-action: #00816c;
   color-scheme: light;
   font: 16px/1.55 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   color: #15352a;
@@ -60,7 +60,7 @@ button {
   border: 1px solid transparent;
   border-radius: .55rem;
   padding: .45rem .85rem;
-  background: var(--green);
+  background: var(--binhe-action);
   color: white;
   cursor: pointer;
 }
@@ -129,7 +129,7 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 
 /* Login, invitation management and desktop workbench */
-:root { background: #f3f6f3; color: #132b20; --green: #086447; --line: #dfe8e3; }
+:root { background: #f6faf9; color: #132b20; --green: #006e5b; --line: #dfe8e3; }
 body { min-height: 100dvh; }
 header, body[data-role="office"] header {
   background: #f9fcf9db;
@@ -139,7 +139,7 @@ header, body[data-role="office"] header {
   box-shadow: 0 1px 12px #1535290a;
 }
 .header-inner > strong { font-size: 1.15rem; }
-#community-entry { color: #07583f; font-weight: 600; text-decoration: none; }
+#community-entry { color: #066957; font-weight: 600; text-decoration: none; }
 body:not([data-role]) header { display: none; }
 body:not([data-role]) main { max-width: 33rem; padding-top: clamp(0rem, 5vh, 4rem); }
 body:not([data-role]) .hero {
@@ -147,7 +147,7 @@ body:not([data-role]) .hero {
   padding: 1.4rem;
   min-height: 13rem;
   border-radius: 26px 26px 0 0;
-  background: linear-gradient(0deg, #f3f6f3, transparent 30%),
+  background: linear-gradient(0deg, #f6faf9, transparent 30%),
     linear-gradient(90deg, #f8f6ef 4%, #f8f6efbb 36%, transparent 72%),
     url(/assets/binbin-river.jpg) 52% center / cover;
 }
@@ -166,15 +166,15 @@ body[data-role] .hero { display: none; }
 #login .actions, #register .actions { flex-direction: column; }
 input, select, textarea { background: #f4f7f5; border-radius: 14px; min-height: 48px; padding-inline: 14px; }
 button, .status { border-radius: 32px; }
-button.secondary { border: 0; background: #e7f1eb; color: #08533d; }
+button.secondary { border: 0; background: #e4f7f1; color: #066957; }
 #login button, #register button { min-height: 48px; font-weight: 600; }
 #orders button { border-radius: 15px; padding: 14px 12px; }
-#orders button[aria-current="true"], .filter-button[aria-pressed="true"] { background: #e0f1e8; color: #07583f; }
+#orders button[aria-current="true"], .filter-button[aria-pressed="true"] { background: #daf6ed; color: #066957; }
 #orders li + li { border-color: #edf1ee; }
 #office-filters { padding: 4px; border-radius: 22px; background: #edf2ef; gap: 3px; }
 #office-filters button { border: 0; min-height: 40px; }
 #office-filters button[aria-pressed="true"] { background: white; box-shadow: 0 2px 6px #173f3015; }
-#resident-invitations summary { color: #07583f; }
+#resident-invitations summary { color: #066957; }
 #detail > form + button, #detail > button + button, #detail > .actions { margin-top: 12px; }
 .timeline { list-style: none; border-color: #d3e4da; margin-left: 6px; }
 .timeline li { position: relative; padding-bottom: 18px; }
@@ -185,13 +185,13 @@ button.secondary { border: 0; background: #e7f1eb; color: #08533d; }
   top: .5rem;
   width: 10px;
   height: 10px;
-  background: #086447;
+  background: var(--binhe-action);
   border-radius: 50%;
   box-shadow: 0 0 0 4px #e4f2ea;
 }
 @media (min-width: 681px) {
   body[data-role] {
-    background: linear-gradient(#f3f6f364, #f3f6f3 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
+    background: linear-gradient(#f6faf964, #f6faf9 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
   }
   body[data-role] header { position: sticky; top: 0; z-index: 3; }
   #resident-invitations { background: #ffffffdf; backdrop-filter: blur(16px); }
@@ -223,7 +223,7 @@ button.secondary { border: 0; background: #e7f1eb; color: #08533d; }
 #administration > ul { list-style: none; display: grid; gap: 12px; padding: 0; }
 #administration .staff-row p { font-weight: 600; margin: 0; }
 #administration .staff-row form { max-width: none; }
-#administration .staff-row button { background: #e7f1eb; color: #08533d; }
+#administration .staff-row button { background: #e4f7f1; color: #066957; }
 @media (min-width: 760px) {
   #administration:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #administration .staff-row form { display: flex; align-items: end; gap: 16px; margin-top: 12px; }
