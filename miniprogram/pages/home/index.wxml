@@ -42,14 +42,6 @@
     <text class="arrow notice-arrow" aria-hidden="true">›</text>
   </button>
 
-  <view class="h2 home-section">常用服务</view>
-  <view class="service-grid">
-    <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate" hover-class="community-pressed">
-      <view class="service-icon-wrap"><image class="service-icon" src="{{item.icon}}" mode="aspectFit" aria-hidden="true" /></view>
-      <text class="service-label">{{item.key === 'repairs' ? repairLabel : item.name}}</text>
-    </button>
-  </view>
-
   <block wx:if="{{current}}">
     <view class="h2 home-section {{role === 'office' || role === 'worker' ? '' : 'home-display-title'}}">{{role === 'office' ? '待处理工单' : role === 'worker' ? '我的维修任务' : '我正在办'}}</view>
     <button class="between current-order" bindtap="showCurrent" hover-class="community-pressed">
@@ -59,6 +51,14 @@
       <text class="arrow" aria-hidden="true">›</text>
     </button>
   </block>
+
+  <view class="h2 home-section">常用服务</view>
+  <view class="service-grid">
+    <button wx:for="{{services}}" wx:key="key" class="service {{item.key}}" data-page="{{item.key}}" bindtap="navigate" hover-class="community-pressed">
+      <view class="service-icon-wrap"><image class="service-icon" src="{{item.icon}}" mode="aspectFit" aria-hidden="true" /></view>
+      <text class="service-label">{{item.key === 'repairs' ? repairLabel : item.name}}</text>
+    </button>
+  </view>
 
   <view class="between home-section">
     <text class="h2 home-display-title">近期活动</text>
