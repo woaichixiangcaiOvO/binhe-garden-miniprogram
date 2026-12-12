@@ -1,4 +1,4 @@
-:root { --binhe-action: #00816c; --rpx: min(.1333333333vw, .6666667px); }
+:root { --binhe-action: #00c875; --rpx: min(.1333333333vw, .6666667px); }
 [hidden] { display: none !important; }
 body { margin: 0; font-size: 15px; overscroll-behavior-y: contain; padding-bottom: var(--native-bottom-inset,0px); }
 .native-viewport-probe { position: fixed; inset: 0; pointer-events: none; opacity: 0; contain: strict; }
@@ -14,7 +14,7 @@ button { display: block; cursor: pointer; border: 0; }
 input, textarea { border: 0; color: inherit; background: transparent; min-width: 0; }
 #native-page textarea { resize: none; }
 img { max-width: 100%; }
-.native-header { box-sizing: border-box; position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; align-items: center; min-height: 48px; max-width: 500px; margin: auto; background: #f8f3eb; padding: 0 12px; }
+.native-header { box-sizing: border-box; position: sticky; top: 0; z-index: 15; display: flex; justify-content: space-between; align-items: center; min-height: 48px; max-width: 500px; margin: auto; background: #f5f5f7; padding: 0 12px; }
 .native-header strong { font-size: 16px; font-weight: 500; }
 .native-header button { width: 38px; height: 40px; font-size: 25px; }
 .native-has-tabs {
@@ -65,15 +65,15 @@ img { max-width: 100%; }
 .native-swiper > swiper-item { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
 .native-swiper.vertical { flex-direction: column; scroll-snap-type: y mandatory; }
 .native-swiper.vertical > swiper-item { height: 100%; }
-#native-toast { box-sizing: border-box; position: fixed; z-index: 50; left: 50%; bottom: calc(100px + var(--native-bottom-inset,0px)); transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; color: white; background: #15352aeb; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.5; text-align: center; }
-#native-dialog { box-sizing: border-box; position: fixed; top: calc(var(--native-visible-top,0px) + var(--native-visible-height,100dvh) / 2); bottom: auto; left: 0; right: 0; margin: 0 auto; transform: translateY(-50%); border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(calc(100vw - 36px),450px); max-width: calc(100vw - 36px); max-height: calc(var(--native-visible-height,100dvh) - 48px); overflow: auto; color: #132b20; background: #fbf8f2; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+#native-toast { box-sizing: border-box; position: fixed; z-index: 50; left: 50%; bottom: calc(100px + var(--native-bottom-inset,0px)); transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; color: white; background: #1d1d1feb; border-radius: 10px; overflow-wrap: anywhere; line-height: 1.5; text-align: center; }
+#native-dialog { box-sizing: border-box; position: fixed; top: calc(var(--native-visible-top,0px) + var(--native-visible-height,100dvh) / 2); bottom: auto; left: 0; right: 0; margin: 0 auto; transform: translateY(-50%); border: 1px solid #d5dcd0; border-radius: 14px; padding: 22px; width: min(calc(100vw - 36px),450px); max-width: calc(100vw - 36px); max-height: calc(var(--native-visible-height,100dvh) - 48px); overflow: auto; color: #1d1d1f; background: #ffffff; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 #native-dialog::backdrop { background: #0007; }
 #native-dialog h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.4; }
 #native-dialog p { margin: 0; white-space: pre-wrap; }
 #native-dialog p:empty { display: none; }
 #native-dialog textarea { box-sizing: border-box; display: block; width: 100%; min-height: 116px; margin-top: 12px; padding: 12px; border: 1px solid #b9c4b4; border-radius: 8px; background: #fffdf8; font-size: 16px; line-height: 1.6; resize: vertical; }
 .native-dialog-actions { display: flex; gap: 12px; justify-content: end; margin-top: 20px; flex-wrap: wrap; }
-#native-dialog button { min-height: 44px; padding: 10px 14px; border-radius: 8px; background: var(--binhe-action); color: white; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+#native-dialog button { min-height: 44px; padding: 10px 14px; border-radius: 8px; background: var(--binhe-action); color: #002e20; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 #native-dialog > button { display: block; width: 100%; margin-top: 12px; }
 .native-dialog-actions > button { flex: 1; min-width: 0; }
 #native-dialog .native-dialog-actions > button:first-child:not(:only-child) { background: #e5ebdf; color: #214b39; }
@@ -93,10 +93,10 @@ input[type=checkbox]::before { content: ''; position: absolute; top: 1px; left: 
 input[type=checkbox]:checked { background: var(--binhe-action); border-color: var(--binhe-action); }
 input[type=checkbox]:checked::before { transform: translateX(20px); }
 button[aria-busy=true] { opacity: .65; cursor: progress; }
-@media(min-width: 760px) { body { background: #eceee5; } #native-page { background: #f8f3eb; min-height: 100dvh; } .native-header { max-width: 500px; margin: auto; } }
+@media(min-width: 760px) { body { background: #f5f5f7; } #native-page { background: #f5f5f7; min-height: 100dvh; } .native-header { max-width: 500px; margin: auto; } }
 
 /* Keep the scenic background aligned to the mobile column on desktop. */
-body.native-has-tabs { background: #f6faf9; color: #132b20; }
+body.native-has-tabs { background: #f5f5f7; color: #1d1d1f; }
 .native-has-tabs #native-page { background: transparent; }
 .native-has-tabs::before {
   content: "";
@@ -107,7 +107,7 @@ body.native-has-tabs { background: #f6faf9; color: #132b20; }
   transform: translateX(-50%);
   width: min(100%, 500px);
   height: 174px;
-  background: linear-gradient(#f6faf9, transparent 66%), url(/assets/river-footer.jpg) center 62% / cover;
+  background: linear-gradient(#f5f5f7, transparent 66%), url(/assets/river-footer.jpg) center 62% / cover;
   opacity: .88;
   z-index: -1;
 }
@@ -134,12 +134,12 @@ body.native-has-tabs { background: #f6faf9; color: #132b20; }
 #native-page :is(.home-welcome, .profile-head, .neighbor-banner) {
   margin: 0 -17px 14px;
   border-radius: 0;
-  background: #f6faf9;
+  background: #f5f5f7;
 }
 #native-page .welcome-copy { padding: 30px 0 0 22px; min-height: 189px; width: 62%; }
 #native-page .welcome-art { object-position: center 54%; }
 #native-page .welcome-shade {
-  background: linear-gradient(0deg, #f6faf9, transparent 24%), linear-gradient(90deg, #f5f2e8 2%, #f7f4e8a6 38%, transparent 68%);
+  background: linear-gradient(0deg, #f5f5f7, transparent 24%), linear-gradient(90deg, #f5f5f7 2%, #f5f5f7a6 38%, transparent 68%);
 }
 #native-page .welcome-title { font-size: clamp(22px, 6.67vw, 26px); }
 #native-page .large .welcome-title { font-size: clamp(25px, 7.6vw, 30px); }
@@ -161,7 +161,7 @@ body.native-has-tabs { background: #f6faf9; color: #132b20; }
 #native-page .order-status { color: #86500b; background: #fff1d6; border-radius: 15px; padding: 5px 10px; font-weight: 500; }
 #native-page .recent-activity img { width: 78px; height: 58px; border-radius: 12px; }
 #native-page .service-icon-wrap { width: 52px; height: 52px; background: white; box-shadow: 0 2px 7px #28473b12; }
-#native-page .service:not(.aid) .service-icon-wrap { background: #e5f7f1; }
+#native-page .service:not(.aid) .service-icon-wrap { background: #edf4ff; }
 #native-page .service { font-weight: 600; font-size: max(.86em, 13px); gap: 8px; padding: 3px 0; }
 #native-page .service-icon { width: 30px; height: 30px; }
 #native-page .neighbors { position: relative; }
@@ -176,20 +176,19 @@ body.native-has-tabs { background: #f6faf9; color: #132b20; }
   text-shadow: 0 0 12px white;
 }
 #native-page .neighbor-banner { height: 227px; margin-bottom: 8px; }
-#native-page .neighbors .banner-fade { background: linear-gradient(transparent 55%, #f6faf9); }
+#native-page .neighbors .banner-fade { background: linear-gradient(transparent 55%, #f5f5f7); }
 #native-page .neighbor-tabs { position: absolute; top: 142px; left: 21px; right: 21px; z-index: 2; margin: 0; border-radius: 30px; padding: 5px; }
 #native-page .neighbor-tab { border-radius: 25px; min-height: 44px; padding: 6px 0; font-size: max(.97em, 15px); font-weight: 600; color: #223a31; }
-#native-page .neighbor-tab.active { background: #ffffffbc; box-shadow: inset 0 1px 2px white, 0 2px 6px #09292020; color: #00694a; }
-#native-page .neighbor-tab.active::before { content: none; }
+#native-page .neighbor-tab.active { background: #ffffffbc; box-shadow: inset 0 1px 2px white, 0 2px 6px #09292020; color: #1d1d1f; }
 #native-page .feed .card { padding: 17px; border-radius: 24px; }
 #native-page .post-body { font-size: max(16px, 1em); line-height: 1.55; margin: 13px 0; }
 #native-page .post-avatar { width: 42px; height: 42px; }
 #native-page .neighbors .fab { color: #075d43; width: 54px; height: 54px; }
 #native-page .profile-head { min-height: 222px; display: flex; flex-direction: column; justify-content: end; padding: 62px 22px 30px; }
-#native-page .profile-shade { background: linear-gradient(0deg, #f6faf9, #f6faf9a1 32%, transparent 72%); }
+#native-page .profile-shade { background: linear-gradient(0deg, #f5f5f7, #f5f5f7a1 32%, transparent 72%); }
 #native-page .me .avatar-lg { width: 68px; height: 68px; border: 3px solid white; }
 #native-page .me .h1 { font-size: max(25px, 1.3em); }
-#native-page .me-section-title { font-size: max(17px, 1em); color: #253e32; margin: 16px 12px 8px; }
+#native-page .me-section-title { font-size: max(17px, 1em); color: #1d1d1f; margin: 16px 12px 8px; }
 #native-page .me-links { padding: 0 16px; overflow: hidden; border-radius: 24px; }
 #native-page .me-links .menu-row { min-height: 57px; font-size: max(1em, 16px); font-weight: 500; }
 #native-page .me-links .menu-row:last-child { border-bottom: 0; }
@@ -210,9 +209,9 @@ body.native-has-tabs { background: #f6faf9; color: #132b20; }
 }
 
 /* Secondary screens use the same river artwork behind the navigation layer. */
-body:not(.native-has-tabs) { background: #eff6f5; }
+body:not(.native-has-tabs) { background: #f5f5f7; }
 body:not(.native-has-tabs) #native-page {
-  background: #f6faf9;
+  background: #f5f5f7;
   min-height: calc(100dvh - 64px);
 }
 body:not(.native-has-tabs) .native-header {
@@ -232,7 +231,7 @@ body:not(.native-has-tabs) .native-header button {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  color: #123f31;
+  color: #1d1d1f;
   background: linear-gradient(140deg, #ffffffcf, #ffffff68);
   box-shadow: inset 0 1px 2px white, inset 0 -1px 2px #fff9, 0 2px 10px #153a2821;
   backdrop-filter: blur(12px) saturate(150%);
@@ -254,10 +253,10 @@ body:not(.native-has-tabs) .native-header button {
 #native-page :is(.resident-order-focus, .aid-record-highlight) { background: #e1f8ef; }
 #native-page .badge { font-size: max(.75em, 12px); border-radius: 20px; padding: 4px 9px; }
 #native-page :is(.btn, .segment, .aid-filter, .activity-filter) { border-radius: 99px; min-height: 44px; }
-#native-page .btn-main { background: var(--binhe-action); color: white; }
-#native-page :is(.btn-outline, .btn-subtle) { background: #e4f7f1; color: #066957; border-color: transparent; }
+#native-page .btn-main { background: var(--binhe-action); color: #002e20; }
+#native-page :is(.btn-outline, .btn-subtle) { background: #e3faef; color: #00663e; border-color: transparent; }
 #native-page .fixed, #native-page .comment-bar {
-  background: #f6faf9e6;
+  background: #f5f5f7e6;
   backdrop-filter: blur(18px) saturate(145%);
   border-top: 1px solid #ffffffcd;
   box-shadow: 0 -5px 20px #16352a08;
@@ -284,7 +283,7 @@ body:not(.native-has-tabs) .native-header button {
   background: white;
   border: 1px solid #dde8e2;
   border-radius: 16px;
-  color: #132b20;
+  color: #1d1d1f;
   padding: 12px 14px;
   font-size: max(16px, 1em);
   min-height: 50px;
@@ -293,7 +292,7 @@ body:not(.native-has-tabs) .native-header button {
 #native-page textarea.field-control, #native-page .publish-text { min-height: 128px; }
 #native-page .field-control .strong { font-weight: 500; }
 #native-page .repair-field-help { margin: 8px 5px; font-size: max(13px, .83em); }
-#native-page .tip { background: #eaf8f4; color: #285640; border-radius: 16px; padding: 14px; }
+#native-page .tip { background: #f2f4f8; color: #394150; border-radius: 16px; padding: 14px; }
 #native-page .upload { border-radius: 18px; border: 1px dashed #87aa97; color: #006e5b; background: #fff; }
 #native-page .repair-fields .upload-tile { width: 100%; min-height: 114px; }
 #native-page :is(.photo-cell, .notice-photo, .facility-map, .publish-art, .important-notices, .notice-banner, .office-banner, .activity-intro) { border-radius: 20px; }
@@ -305,20 +304,20 @@ body:not(.native-has-tabs) .native-header button {
   gap: 4px;
   border: 0;
   border-radius: 24px;
-  background: #edf4f3;
+  background: #ededf1;
   flex-wrap: wrap;
 }
 #native-page :is(.segment, .activity-filter, .aid-filter, .office-repair-tabs button) {
   border: 0;
   background: transparent;
-  color: #365245;
+  color: #444449;
   padding: 8px 12px;
   border-radius: 22px;
   min-height: 44px;
   white-space: normal;
 }
 #native-page :is(.segment.active, .activity-filter.selected, .aid-filter.active, .office-repair-tabs button.active) {
-  color: #066957;
+  color: #00663e;
   background: white;
   box-shadow: 0 2px 6px #123d2814;
   font-weight: 650;
@@ -328,8 +327,8 @@ body:not(.native-has-tabs) .native-header button {
 #native-page .resident-notice-attachment { min-height: 44px; }
 #native-page .resident-aid-copy { background: white; border-radius: 22px; padding: 18px; margin-block: 14px; }
 #native-page .resident-aid-hint, #native-page .map-unavailable {
-  background: #e5f7f1;
-  color: #285640;
+  background: #edf4ff;
+  color: #394150;
   border-radius: 16px;
   padding: 14px;
 }
@@ -340,16 +339,16 @@ body:not(.native-has-tabs) .native-header button {
 #native-page .resident-activity-list .activity-row { margin-bottom: 12px; padding: 14px; }
 #native-page .event-group { border: 1px solid #d9e6df; background: white; border-radius: 15px; }
 #native-page .event-group.chosen { background: #d5f5eb; border-color: #006e5b; }
-#native-page .native-picker.multi select { background: #f0f7f5; border-radius: 13px; }
+#native-page .native-picker.multi select { background: #f5f5f7; border-radius: 13px; }
 
 /* Repair status, detail and timeline */
 #native-page .resident-status {
   padding: 20px 18px;
   border: 0;
   border-radius: 22px;
-  background: linear-gradient(90deg, #edf8f3 10%, #edf8f3ed 56%, #edf8f367), url(/assets/plants-notices.jpg) center / cover;
+  background: linear-gradient(90deg, #f5f5f7 10%, #f5f5f7ed 56%, #f5f5f767), url(/assets/plants-notices.jpg) center / cover;
 }
-#native-page .resident-status .badge { color: #066957; background: #ffffffe0; }
+#native-page .resident-status .badge { color: #00663e; background: #ffffffe0; }
 #native-page .resident-status .h1 { font-size: max(22px, 1.28em); margin-top: 10px; }
 #native-page .resident-detail-section, #native-page .office-detail-progress {
   margin-top: 18px;
@@ -370,14 +369,14 @@ body:not(.native-has-tabs) .native-header button {
   body:not(.native-has-tabs) .native-header button, #native-page .fixed,
   #native-page .comment-bar, #native-page .bottom-sheet, #native-dialog, #native-toast {
     background: #fff;
-    color: #132b20;
+    color: #1d1d1f;
     backdrop-filter: none;
   }
 }
 
 /* Role-specific controls must take precedence over the shared button variants. */
 #native-page .result-choice {
-  background: #edf4f3;
+  background: #ededf1;
   padding: 4px;
   gap: 4px;
   border-radius: 26px;
@@ -386,12 +385,12 @@ body:not(.native-has-tabs) .native-header button {
   padding-inline: 10px;
   background: transparent;
   font-weight: 500;
-  color: #365245;
+  color: #444449;
 }
 #native-page .result-choice .chosen {
   background: white;
   font-weight: 700;
-  color: #066957;
+  color: #00663e;
   box-shadow: 0 2px 6px #123d2814, inset 0 0 0 1px #006e5b;
 }
 #native-page .result-choice .chosen.unfixed { color: #8e4a06; box-shadow: inset 0 0 0 1px #d38e25; }
@@ -415,7 +414,7 @@ body:not(.native-has-tabs) .native-header button {
 #native-page .notice-entry .notice-body { line-height: 1.7; margin-bottom: 0; }
 #native-page .office-detail-heading {
   padding: 18px;
-  background: linear-gradient(90deg, #edf8f3 30%, #edf8f3b0), url(/assets/plants-notices.jpg) center / cover;
+  background: linear-gradient(90deg, #f5f5f7 30%, #f5f5f7b0), url(/assets/plants-notices.jpg) center / cover;
   border: 0;
   border-radius: 22px;
   margin-bottom: 14px;
@@ -432,11 +431,71 @@ body:not(.native-has-tabs) .native-header button {
 #native-page .office-detail-heading + .office-detail-row { border-radius: 20px 20px 0 0; }
 #native-page .office-detail-row:not(:has(+ .office-detail-row)) { border: 0; border-radius: 0 0 20px 20px; }
 #native-page .office-worker-heading { border: 0; margin-bottom: 12px; }
-#native-page .office-worker-heading .close { width: 44px; height: 44px; background: #e4f7f1; border-radius: 50%; }
+#native-page .office-worker-heading .close { width: 44px; height: 44px; background: #e3faef; border-radius: 50%; }
 #native-page .office-worker-list { background: white; border-radius: 18px; padding-inline: 14px; }
 #native-page .office-worker-list .sheet-row { min-height: 52px; padding: 10px 4px; border-color: #e7ede9; }
 #native-page .office-worker-list .sheet-row:last-child { border: 0; }
 #native-dialog[aria-label="更多操作"] > button { margin: 0; min-height: 50px; }
 #native-dialog[aria-label="更多操作"] > button:nth-child(2) { background: transparent; color: #a82422; margin-block: 6px; }
-#native-dialog[aria-label="更多操作"] > button:last-child { background: #e4f7f1; color: #066957; }
+#native-dialog[aria-label="更多操作"] > button:last-child { background: #e3faef; color: #00663e; }
 #native-page .activity-create, #native-page .result-check, #native-page .resident-step-latest::before { background: var(--binhe-action); }
+
+/* Community palette. Keep functional colors on symbols, darker inks on text. */
+:root {
+  --repair: #007aff;
+  --aid: #ff9500;
+  --notice: #ff453a;
+  --activity: #af52de;
+  --map: #34c759;
+  --clubs: #00c7e6;
+  --feed: #ff2d55;
+}
+#native-page .page, #native-page :is(.home-display-title, .home-section, .menu-row, .service, .current-order, .recent-activity, .h1, .h2) { color: #1d1d1f; }
+#native-page :is(.me-links .menu-row, .line) { border-color: #e5e5ea; }
+#native-page :is(.recent-activity, .me-links, .current-order, .feed) .small { color: #6e6e73; }
+#native-page .activity-link { color: #8734af; }
+#native-page .recent-activity .arrow { color: var(--activity); }
+#native-page .notice-hero:not(.notice-important) .notice-kicker { color: #ba3027; }
+#native-page .order-status { background: #e6f2ff; color: #0055b3; }
+#native-page .service.repairs, [data-name="repairs"], .current-icon { --accent: var(--repair); --glyph: url(/assets/service-repair.png); }
+#native-page .service.aid, [data-name="aid"], [data-tab="aid"] { --accent: var(--aid); --glyph: url(/assets/service-help.png); }
+#native-page .service.notices, [data-name="notice"] { --accent: var(--notice); --glyph: url(/assets/service-notices.png); }
+#native-page .service.map { --accent: var(--map); --glyph: url(/assets/service-map.png); }
+[data-name="clubs"], [data-tab="clubs"] { --accent: var(--clubs); --glyph: url(/assets/tab-neighbors-on.png); }
+[data-name="moderation"], [data-tab="feed"] { --accent: var(--feed); --glyph: url(/assets/tab-neighbors-on.png); }
+[data-name="resident-invites"] { --accent: var(--binhe-action); --glyph: url(/assets/tab-me-on.png); }
+#native-page .home .service .service-icon-wrap { background: color-mix(in srgb, var(--accent) 12%, white); }
+#native-page .menu-calendar, #native-page .menu-calendar::before { border-color: var(--activity); }
+#native-tabs button { color: #505055; --accent: #66666b; }
+#native-tabs button[aria-current=true] { --accent: var(--binhe-action); background: #d0ffe7c9; color: #00633d; }
+#native-tabs button[data-path="pages/home/index"] { --glyph: url(/assets/tab-home.png); }
+#native-tabs button[data-path="pages/neighbors/index"] { --glyph: url(/assets/tab-neighbors.png); }
+#native-tabs button[data-path="pages/me/index"] { --glyph: url(/assets/tab-me.png); }
+#native-tabs button[aria-current=true][data-path="pages/home/index"] { --glyph: url(/assets/tab-home-on.png); }
+#native-tabs button[aria-current=true][data-path="pages/neighbors/index"] { --glyph: url(/assets/tab-neighbors-on.png); }
+#native-tabs button[aria-current=true][data-path="pages/me/index"] { --glyph: url(/assets/tab-me-on.png); }
+@supports (mask-image: url("")) {
+  #native-page :is(.service-icon, .menu-icon, .current-icon), #native-tabs img {
+    object-position: 100px 100px;
+    background: var(--accent);
+    mask: var(--glyph) center / contain no-repeat;
+  }
+}
+#native-page .neighbor-tab { color: #353539; }
+#native-page .neighbor-tab::before {
+  content: ""; position: static; display: inline-block; vertical-align: middle;
+  width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--accent);
+}
+#native-page .neighbor-tab.active { background: white; }
+#native-page .neighbors .fab { background: #00c875ed; color: #002e20; }
+#native-page :is(.activity-create, .result-check) { color: #002e20; }
+#native-page .resident-step-latest::before { background: var(--repair); box-shadow: 0 0 0 4px #e1efff; }
+#native-page .aid-record-highlight { background: #fff3e0; }
+#native-page .resident-order-focus { background: #eaf4ff; }
+
+
+#native-page :is(.me-links, .current-order, .notice-hero) .arrow { color: #77777d; }
+#native-page .neighbors .post-actions .liked { color: #ba1842; }
+@media (max-width: 360px) {
+  #native-page .neighbor-tab::before { position: absolute; top: auto; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; margin: 0; }
+}

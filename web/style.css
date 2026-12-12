@@ -1,11 +1,11 @@
-:root { --binhe-action: #00816c;
+:root { --binhe-action: #00c875;
   color-scheme: light;
   font: 16px/1.55 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-  color: #15352a;
-  background: #f5f1e8;
+  color: #1d1d1f;
+  background: #f5f5f7;
   --green: #0b634b;
   --line: #e0dbcc;
-  --muted: #53675b;
+  --muted: #6e6e73;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -61,7 +61,7 @@ button {
   border-radius: .55rem;
   padding: .45rem .85rem;
   background: var(--binhe-action);
-  color: white;
+  color: #002e20;
   cursor: pointer;
 }
 button.secondary { background: #edf0e6; color: #15533f; border-color: #d5ddce; }
@@ -109,7 +109,7 @@ button:disabled { opacity: .65; cursor: wait; }
     position: fixed;
     inset: auto 0 0;
     padding: .6rem .85rem calc(.65rem + env(safe-area-inset-bottom));
-    background: #f5f1e8;
+    background: #f5f5f7;
     border-top: 1px solid var(--line);
   }
   .create-repair #new-repair { margin: 0; }
@@ -117,7 +117,7 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 @media (min-width: 681px) {
   .mobile-back { display: none; }
-  body[data-role="office"] { background: #edf2ef; }
+  body[data-role="office"] { background: #ededf1; }
   body[data-role="office"] header { background: #173d30; color: white; border-color: transparent; }
   body[data-role="office"] .header-inner,
   body[data-role="office"] main { max-width: 90rem; padding-inline: clamp(1.25rem, 3vw, 3rem); }
@@ -129,17 +129,17 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 
 /* Login, invitation management and desktop workbench */
-:root { background: #f6faf9; color: #132b20; --green: #006e5b; --line: #dfe8e3; }
+:root { background: #f5f5f7; color: #1d1d1f; --green: #006e5b; --line: #e5e5ea; }
 body { min-height: 100dvh; }
 header, body[data-role="office"] header {
-  background: #f9fcf9db;
+  background: #ffffffdb;
   color: #143b2c;
   border-color: #ffffffca;
   backdrop-filter: blur(18px) saturate(150%);
   box-shadow: 0 1px 12px #1535290a;
 }
 .header-inner > strong { font-size: 1.15rem; }
-#community-entry { color: #066957; font-weight: 600; text-decoration: none; }
+#community-entry { color: #00663e; font-weight: 600; text-decoration: none; }
 body:not([data-role]) header { display: none; }
 body:not([data-role]) main { max-width: 33rem; padding-top: clamp(0rem, 5vh, 4rem); }
 body:not([data-role]) .hero {
@@ -147,7 +147,7 @@ body:not([data-role]) .hero {
   padding: 1.4rem;
   min-height: 13rem;
   border-radius: 26px 26px 0 0;
-  background: linear-gradient(0deg, #f6faf9, transparent 30%),
+  background: linear-gradient(0deg, #f5f5f7, transparent 30%),
     linear-gradient(90deg, #f8f6ef 4%, #f8f6efbb 36%, transparent 72%),
     url(/assets/binbin-river.jpg) 52% center / cover;
 }
@@ -164,17 +164,17 @@ body[data-role] .hero { display: none; }
 }
 #login, #register { margin: auto; padding: clamp(18px, 5vw, 30px); }
 #login .actions, #register .actions { flex-direction: column; }
-input, select, textarea { background: #f4f7f5; border-radius: 14px; min-height: 48px; padding-inline: 14px; }
+input, select, textarea { background: #f5f5f7; border-radius: 14px; min-height: 48px; padding-inline: 14px; }
 button, .status { border-radius: 32px; }
-button.secondary { border: 0; background: #e4f7f1; color: #066957; }
+button.secondary { border: 0; background: #e3faef; color: #00663e; }
 #login button, #register button { min-height: 48px; font-weight: 600; }
 #orders button { border-radius: 15px; padding: 14px 12px; }
-#orders button[aria-current="true"], .filter-button[aria-pressed="true"] { background: #daf6ed; color: #066957; }
+#orders button[aria-current="true"], .filter-button[aria-pressed="true"] { background: #daf6ed; color: #00663e; }
 #orders li + li { border-color: #edf1ee; }
-#office-filters { padding: 4px; border-radius: 22px; background: #edf2ef; gap: 3px; }
+#office-filters { padding: 4px; border-radius: 22px; background: #ededf1; gap: 3px; }
 #office-filters button { border: 0; min-height: 40px; }
 #office-filters button[aria-pressed="true"] { background: white; box-shadow: 0 2px 6px #173f3015; }
-#resident-invitations summary { color: #066957; }
+#resident-invitations summary { color: #00663e; }
 #detail > form + button, #detail > button + button, #detail > .actions { margin-top: 12px; }
 .timeline { list-style: none; border-color: #d3e4da; margin-left: 6px; }
 .timeline li { position: relative; padding-bottom: 18px; }
@@ -191,7 +191,7 @@ button.secondary { border: 0; background: #e4f7f1; color: #066957; }
 }
 @media (min-width: 681px) {
   body[data-role] {
-    background: linear-gradient(#f6faf964, #f6faf9 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
+    background: linear-gradient(#f5f5f764, #f5f5f7 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
   }
   body[data-role] header { position: sticky; top: 0; z-index: 3; }
   #resident-invitations { background: #ffffffdf; backdrop-filter: blur(16px); }
@@ -223,7 +223,7 @@ button.secondary { border: 0; background: #e4f7f1; color: #066957; }
 #administration > ul { list-style: none; display: grid; gap: 12px; padding: 0; }
 #administration .staff-row p { font-weight: 600; margin: 0; }
 #administration .staff-row form { max-width: none; }
-#administration .staff-row button { background: #e4f7f1; color: #066957; }
+#administration .staff-row button { background: #e3faef; color: #00663e; }
 @media (min-width: 760px) {
   #administration:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #administration .staff-row form { display: flex; align-items: end; gap: 16px; margin-top: 12px; }

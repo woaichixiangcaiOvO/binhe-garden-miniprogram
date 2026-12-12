@@ -90,11 +90,13 @@ console.log('HOME',await call('resident','home',{includeMessages:true}))
   })}
  })
  assert.deepEqual(renderedFont,{loaded:true,styles:[
-  ['Binhe Display','600','rgb(32, 74, 54)'],
-  ['Binhe Display','600','rgb(19, 43, 32)'],
-  ['Binhe Display','600','rgb(19, 43, 32)']
+  ['Binhe Display','600','rgb(29, 29, 31)'],
+  ['Binhe Display','600','rgb(29, 29, 31)'],
+  ['Binhe Display','600','rgb(29, 29, 31)']
  ]})
- console.log('HOME TYPOGRAPHY LOADED WITH ORIGINAL COLORS')
+ const accents=await resident.locator('.service-icon').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).backgroundColor))
+ assert.deepEqual(accents,['rgb(0, 122, 255)','rgb(255, 149, 0)','rgb(255, 69, 58)','rgb(52, 199, 89)'])
+ console.log('HOME TYPOGRAPHY AND SERVICE PALETTE PASS')
  if(process.argv.includes('--viewport-audit')){
   await require('./audit-embedded-viewport.cjs')({browser,resident,pageFor,repairId,base,output,errors})
   return
