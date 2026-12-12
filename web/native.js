@@ -410,10 +410,52 @@ function animateChanges(before) {
 }
 
 let renderedPage
+// Keep the highlight alive when the neighbors template rebuilds its buttons.
+function capsuleController() {
+  const pill = document.createElement('span')
+  pill.className = 'selection-capsule'
+  pill.setAttribute('aria-hidden', 'true')
+  let index = -1
+  let flight
+  reducedMotion.addEventListener('change', () => flight?.cancel())
+  return (button, previousTransform) => {
+    if (!button) {
+      flight?.cancel()
+      pill.remove()
+      index = -1
+      return
+    }
+    if (pill.parentElement === button) return
+    const next = Array.from(button.parentElement.children).indexOf(button)
+    const move = index >= 0 && next !== index && !reducedMotion.matches && pill.animate
+    const current = move ? (previousTransform || getComputedStyle(pill).transform) : 'none'
+    button.append(pill)
+    if (move) {
+      const width = button.offsetWidth
+      const matrix = new DOMMatrixReadOnly(current === 'none' ? undefined : current)
+      const dx = (index - next) * width + matrix.e
+      const frame = (offset, x, sx, sy) => ({
+        offset, transform: 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')',
+        easing: offset === 0 ? 'cubic-bezier(.32,0,.65,.43)' : 'cubic-bezier(.2,.55,.32,1)'
+      })
+      flight?.cancel()
+      flight = pill.animate([
+        frame(0, dx, matrix.a, matrix.d),
+        frame(.34, dx * .54, 1.22, .90),
+        frame(.65, -Math.sign(dx) * 3, .94, 1.045),
+        frame(.84, Math.sign(dx), 1.025, .988),
+        frame(1, 0, 1, 1)
+      ], { duration: Math.abs(dx) > width * 1.4 ? 490 : 420 })
+    }
+    index = next
+  }
+}
+const selectMainCapsule = capsuleController()
+const selectNeighborCapsule = capsuleController()
+
 function render() {
   if (!page) return
   if (composingField && document.activeElement === composingField) return
-  const previousTab = pageRoot.querySelector('.neighbor-tab.active')?.textContent
   const before = renderedPage === page && !reducedMotion.matches && pageRoot.animate ? captureChanges() : null
   renderedPage = page
   document.body.style.setProperty('--native-keyboard', Math.max(0, Number(page.data.keyboard) || 0) + 'px')
@@ -423,14 +465,13 @@ function render() {
   const selection = focusId && (active.tagName === 'TEXTAREA' || ['text', 'search', 'url', 'tel', 'password'].includes(active.type))
     ? [active.selectionStart, active.selectionEnd] : null
   const scrollPositions = Array.from(pageRoot.querySelectorAll('.native-swiper')).map(element => [element.scrollLeft, element.scrollTop])
+  const oldPill = pageRoot.querySelector('.neighbor-tab .selection-capsule')
+  const previousTransform = oldPill?.getAnimations?.().length ? getComputedStyle(oldPill).transform : null
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.empty')?.setAttribute('aria-busy', 'true')
-  const activeTab = pageRoot.querySelector('.neighbor-tab.active')
-  if (previousTab && activeTab && previousTab !== activeTab.textContent && !reducedMotion.matches) {
-    activeTab.animate?.([{ scale: .92, opacity: .55 }, { scale: 1, opacity: 1 }], { duration: 200 })
-  }
+  selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
   if (focusId) {
     const target = pageRoot.querySelector('[data-native-id="' + CSS.escape(focusId) + '"]')
     target?.focus({ preventScroll: true })
@@ -469,6 +510,7 @@ async function visit(url, mode = 'push') {
     const configuration = source.tabs.find(tab => tab.pagePath === element.dataset.path)
     element.querySelector('img').src = '/' + (selected ? configuration.selectedIconPath : configuration.iconPath)
   }
+  selectMainCapsule(tab ? document.querySelector('#native-tabs [aria-current=true]') : null)
   const historyMethod = historyReady && !['replace', 'history'].includes(mode) ? 'pushState' : 'replaceState'
   const depth = (history.state?.binheDepth || 0) + (historyMethod === 'pushState' ? 1 : 0)
   history[historyMethod]({ binhePage: page.url, binheDepth: depth }, '', '#' + page.url)
@@ -502,6 +544,7 @@ function back({ delta = 1, fail, fromHistory = false } = {}) {
   document.getElementById('native-tabs').hidden = !tab
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
+  selectMainCapsule(tab ? document.querySelector('#native-tabs [aria-current=true]') : null)
   if (!fromHistory) { restoringHistory = true; history.go(-count) }
   composingField = null
   render()

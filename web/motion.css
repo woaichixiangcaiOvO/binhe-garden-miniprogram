@@ -9,11 +9,6 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   from { opacity: .25; scale: .975; }
   to { opacity: 1; scale: 1; }
 }
-@keyframes selection-pop {
-  from { scale: .92; }
-  65% { scale: 1.06; }
-  to { scale: 1; }
-}
 @keyframes input-feedback {
   from { box-shadow: 0 0 0 3px #006edb38; }
   to { box-shadow: 0 0 0 5px #006edb16; }
@@ -29,7 +24,6 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   }
   input, textarea, select { transition: box-shadow 180ms, outline-color 160ms, background-color 160ms; }
   input:not([type=checkbox]):focus, textarea:focus { animation: input-feedback 240ms ease-out; }
-  #native-tabs [aria-current=true] img { animation: selection-pop 260ms ease-out; }
   dialog[open], #native-toast:not([hidden]), main > .panel:not([hidden]) {
     animation: glass-appear 210ms ease-out;
   }
@@ -143,3 +137,24 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
     75% { opacity: .78; }
   }
 }
+
+/* Only the glass stretches. The button remains a stationary hit target. */
+#native-tabs button, #native-page .neighbor-tab {
+  position: relative; overflow: visible;
+  transition: color 150ms ease;
+}
+#native-tabs button:active, #native-page .neighbor-tab:active { scale: none; opacity: 1; }
+#native-tabs button[aria-current=true], #native-page .neighbor-tab.active {
+  background: transparent; box-shadow: none;
+}
+.selection-capsule {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(140deg, #f0faffeb, #cce8ffcf);
+  box-shadow: inset 0 1px 2px white, 0 1px 4px #173c6713;
+}
+.neighbor-tab .selection-capsule {
+  background: white;
+  box-shadow: inset 0 1px 2px white, 0 2px 6px #173c6720;
+}
+#native-tabs [aria-current=true] img { animation: none; }
