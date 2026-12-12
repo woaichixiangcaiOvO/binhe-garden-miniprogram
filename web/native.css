@@ -208,3 +208,169 @@ body.native-has-tabs { background: #f3f6f3; color: #132b20; }
   .native-has-tabs #native-tabs, #native-page .neighbor-tabs, #native-page .profile-link,
   .native-has-tabs #native-refresh, #native-page .neighbors .fab { background: white; backdrop-filter: none; }
 }
+
+/* Secondary screens use the same river artwork behind the navigation layer. */
+body:not(.native-has-tabs) { background: #e8eeeb; }
+body:not(.native-has-tabs) #native-page {
+  background: #f3f6f3;
+  min-height: calc(100dvh - 64px);
+}
+body:not(.native-has-tabs) .native-header {
+  min-height: 64px;
+  isolation: isolate;
+  background: linear-gradient(90deg, #edf5ecbd, #fffefa8a), url(/assets/river-clear.jpg) center 53% / cover;
+  border-bottom: 1px solid #ffffffa6;
+}
+body:not(.native-has-tabs) .native-header strong {
+  font-size: 17px;
+  font-weight: 650;
+  text-align: center;
+  text-shadow: 0 1px 5px white;
+}
+body:not(.native-has-tabs) .native-header button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #123f31;
+  background: linear-gradient(140deg, #ffffffcf, #ffffff68);
+  box-shadow: inset 0 1px 2px white, inset 0 -1px 2px #fff9, 0 2px 10px #153a2821;
+  backdrop-filter: blur(12px) saturate(150%);
+}
+#native-back { font-size: 30px; line-height: 1; }
+#native-refresh { font-size: 16px; letter-spacing: 1px; }
+#native-page .page:not(.flush, .home, .neighbors, .me) { padding-inline: min(4.6vw, 18px); }
+#native-page .page:not(.home, .neighbors, .me) { font-size: max(16px, calc(29 * var(--rpx))); }
+#native-page .page.large:not(.home, .neighbors, .me) { font-size: max(19px, calc(34 * var(--rpx))); }
+#native-page :is(.card, .sheet, .group-row, .joined-group-row, .regular-notice, .aid-record, .aid-row, .club-activity, .activity-row, .resident-order, .office-order-row, .facility) {
+  border: 0;
+  border-radius: 20px;
+  background: white;
+}
+#native-page :is(.regular-notice, .aid-record, .aid-row, .joined-group-row, .resident-order, .office-order-row, .facility) {
+  padding: 15px;
+  margin-block: 10px;
+}
+#native-page :is(.resident-order-focus, .aid-record-highlight) { background: #e1f1e7; }
+#native-page .badge { font-size: max(.75em, 12px); border-radius: 20px; padding: 4px 9px; }
+#native-page :is(.btn, .segment, .aid-filter, .activity-filter) { border-radius: 99px; min-height: 44px; }
+#native-page .btn-main { background: #086447; color: white; }
+#native-page :is(.btn-outline, .btn-subtle) { background: #e4efe9; color: #07583f; border-color: transparent; }
+#native-page .fixed, #native-page .comment-bar {
+  background: #f3f6f3e6;
+  backdrop-filter: blur(18px) saturate(145%);
+  border-top: 1px solid #ffffffcd;
+  box-shadow: 0 -5px 20px #16352a08;
+}
+#native-page .fixed .btn { min-height: 50px; font-size: max(17px, 1em); }
+#native-page .pad-bottom { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+#native-page .pad-double { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }
+#native-page .bottom-sheet, #native-dialog {
+  background: #fafdfbec;
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: inset 0 1px 2px white, 0 16px 52px #142d2430;
+  border: 1px solid #ffffffcb;
+}
+#native-page .bottom-sheet { border-radius: 28px 28px 0 0; }
+#native-dialog { border-radius: 26px; }
+#native-dialog button { border-radius: 24px; }
+#native-dialog::backdrop, #native-page .mask { background: #102a214f; }
+#native-toast { border-radius: 22px; backdrop-filter: blur(15px); }
+
+/* Forms, filters and attachments */
+#native-page .field { margin-bottom: 20px; }
+#native-page .field-label { margin: 0 0 8px 4px; }
+#native-page :is(.field-control, .publish-text, .comment-input), #native-dialog textarea {
+  background: white;
+  border: 1px solid #dde8e2;
+  border-radius: 16px;
+  color: #132b20;
+  padding: 12px 14px;
+  font-size: max(16px, 1em);
+  min-height: 50px;
+  height: auto;
+}
+#native-page textarea.field-control, #native-page .publish-text { min-height: 128px; }
+#native-page .field-control .strong { font-weight: 500; }
+#native-page .repair-field-help { margin: 8px 5px; font-size: max(13px, .83em); }
+#native-page .tip { background: #e5eee6; color: #285640; border-radius: 16px; padding: 14px; }
+#native-page .upload { border-radius: 18px; border: 1px dashed #87aa97; color: #086447; background: #fff; }
+#native-page .repair-fields .upload-tile { width: 100%; min-height: 114px; }
+#native-page :is(.photo-cell, .notice-photo, .facility-map, .publish-art, .important-notices, .notice-banner, .office-banner, .activity-intro) { border-radius: 20px; }
+#native-page :is(.map-search, .comment-input) { border-radius: 26px; }
+#native-page .map-search:focus-within { box-shadow: 0 0 0 2px #086447; }
+#native-page .map-search input:focus { outline: none; box-shadow: none; }
+#native-page :is(.office-repair-tabs, .segmented, .activity-filters, .aid-filters) {
+  padding: 4px;
+  gap: 4px;
+  border: 0;
+  border-radius: 24px;
+  background: #e5ebe7;
+  flex-wrap: wrap;
+}
+#native-page :is(.segment, .activity-filter, .aid-filter, .office-repair-tabs button) {
+  border: 0;
+  background: transparent;
+  color: #365245;
+  padding: 8px 12px;
+  border-radius: 22px;
+  min-height: 44px;
+  white-space: normal;
+}
+#native-page :is(.segment.active, .activity-filter.selected, .aid-filter.active, .office-repair-tabs button.active) {
+  color: #07583f;
+  background: white;
+  box-shadow: 0 2px 6px #123d2814;
+  font-weight: 650;
+}
+#native-page :is(.activity-create, .floating.btn) { box-shadow: inset 0 1px 2px #fff8, 0 6px 16px #113e2b30; }
+#native-page .resident-notice-body { line-height: 1.7; }
+#native-page .resident-notice-attachment { min-height: 44px; }
+#native-page .resident-aid-copy { background: white; border-radius: 22px; padding: 18px; margin-block: 14px; }
+#native-page .resident-aid-hint, #native-page .map-unavailable {
+  background: #e3eee7;
+  color: #285640;
+  border-radius: 16px;
+  padding: 14px;
+}
+#native-page .map-unavailable .btn { background: white; }
+#native-page .resident-activity-list .activity-filters { margin-bottom: 14px; }
+#native-page .resident-activity-list .activity-filter { padding-inline: 2px; }
+#native-page .resident-activity-list.large .activity-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#native-page .resident-activity-list .activity-row { margin-bottom: 12px; padding: 14px; }
+#native-page .event-group { border: 1px solid #d9e6df; background: white; border-radius: 15px; }
+#native-page .event-group.chosen { background: #dcefe4; border-color: #086447; }
+#native-page .native-picker.multi select { background: #f1f5f2; border-radius: 13px; }
+
+/* Repair status, detail and timeline */
+#native-page .resident-status {
+  padding: 20px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(90deg, #e6eee5 10%, #e6eee5ed 56%, #e6eee567), url(/assets/plants-notices.jpg) center / cover;
+}
+#native-page .resident-status .badge { color: #07583f; background: #ffffffe0; }
+#native-page .resident-status .h1 { font-size: max(22px, 1.28em); margin-top: 10px; }
+#native-page .resident-detail-section, #native-page .office-detail-progress {
+  margin-top: 18px;
+  border: 0;
+  border-radius: 22px;
+  padding: 17px;
+  background: white;
+}
+#native-page .resident-detail-section .h2 { margin-bottom: 12px; }
+#native-page .resident-fault { padding-bottom: 12px; border-bottom: 1px solid #e7ede9; font-weight: 500; }
+#native-page .resident-detail-line { justify-content: space-between; font-size: .94em; margin-top: 12px; }
+#native-page .resident-detail-line > :last-child { min-width: 0; overflow-wrap: anywhere; }
+#native-page .resident-step { margin-left: 6px; padding-left: 18px; }
+#native-page .resident-step::before { width: 9px; height: 9px; left: -5px; }
+#native-page .resident-step-latest::before { box-shadow: 0 0 0 4px #e1f1e8; }
+#native-page .resident-confirm-actions { gap: 12px; }
+@media (prefers-reduced-transparency: reduce) {
+  body:not(.native-has-tabs) .native-header button, #native-page .fixed,
+  #native-page .comment-bar, #native-page .bottom-sheet, #native-dialog, #native-toast {
+    background: #fff;
+    color: #132b20;
+    backdrop-filter: none;
+  }
+}

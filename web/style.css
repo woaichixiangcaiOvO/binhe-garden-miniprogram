@@ -127,3 +127,83 @@ button:disabled { opacity: .65; cursor: wait; }
   body[data-role="office"] #detail { min-height: 21rem; padding: 1.5rem; }
   body[data-role="office"] #orders { max-height: calc(100dvh - 16rem); min-height: 9rem; overflow: auto; }
 }
+
+/* Login, invitation management and desktop workbench */
+:root { background: #f3f6f3; color: #132b20; --green: #086447; --line: #dfe8e3; }
+body { min-height: 100dvh; }
+header, body[data-role="office"] header {
+  background: #f9fcf9db;
+  color: #143b2c;
+  border-color: #ffffffca;
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 1px 12px #1535290a;
+}
+.header-inner > strong { font-size: 1.15rem; }
+#community-entry { color: #07583f; font-weight: 600; text-decoration: none; }
+body:not([data-role]) header { display: none; }
+body:not([data-role]) main { max-width: 33rem; padding-top: clamp(0rem, 5vh, 4rem); }
+body:not([data-role]) .hero {
+  margin: 0;
+  padding: 1.4rem;
+  min-height: 13rem;
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(0deg, #f3f6f3, transparent 30%),
+    linear-gradient(90deg, #f8f6ef 4%, #f8f6efbb 36%, transparent 72%),
+    url(/assets/binbin-river.jpg) 52% center / cover;
+}
+body:not([data-role]) .hero > div { padding: 0; background: transparent; }
+body:not([data-role]) .hero p { font-size: 1.1rem; font-weight: 600; color: #365949; }
+body:not([data-role]) h1 { font-size: clamp(1.35rem, 5vw, 1.7rem); }
+body:not([data-role]) #feedback:empty { min-height: 0; margin: 0; }
+body[data-role] .hero { display: none; }
+.panel, body[data-role="office"] .panel {
+  background: white;
+  border-radius: 23px;
+  border: 1px solid #ffffffd1;
+  box-shadow: 0 5px 24px #16392c09;
+}
+#login, #register { margin: auto; padding: clamp(18px, 5vw, 30px); }
+#login .actions, #register .actions { flex-direction: column; }
+input, select, textarea { background: #f4f7f5; border-radius: 14px; min-height: 48px; padding-inline: 14px; }
+button, .status { border-radius: 32px; }
+button.secondary { border: 0; background: #e7f1eb; color: #08533d; }
+#login button, #register button { min-height: 48px; font-weight: 600; }
+#orders button { border-radius: 15px; padding: 14px 12px; }
+#orders button[aria-current="true"], .filter-button[aria-pressed="true"] { background: #e0f1e8; color: #07583f; }
+#orders li + li { border-color: #edf1ee; }
+#office-filters { padding: 4px; border-radius: 22px; background: #edf2ef; gap: 3px; }
+#office-filters button { border: 0; min-height: 40px; }
+#office-filters button[aria-pressed="true"] { background: white; box-shadow: 0 2px 6px #173f3015; }
+#resident-invitations summary { color: #07583f; }
+#detail > form + button, #detail > button + button, #detail > .actions { margin-top: 12px; }
+.timeline { list-style: none; border-color: #d3e4da; margin-left: 6px; }
+.timeline li { position: relative; padding-bottom: 18px; }
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: calc(-1rem - 6px);
+  top: .5rem;
+  width: 10px;
+  height: 10px;
+  background: #086447;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #e4f2ea;
+}
+@media (min-width: 681px) {
+  body[data-role] {
+    background: linear-gradient(#f3f6f364, #f3f6f3 310px), url(/assets/river-clear.jpg) center top / 100% 320px no-repeat;
+  }
+  body[data-role] header { position: sticky; top: 0; z-index: 3; }
+  #resident-invitations { background: #ffffffdf; backdrop-filter: blur(16px); }
+  #administration { max-width: 58rem; margin: auto; }
+  .staff-row { padding: 1rem 0; }
+}
+@media (max-width: 680px) {
+  body:not([data-role]) main { padding-top: 0; }
+  body:not([data-role]) .hero { margin-inline: -.85rem; border-radius: 0; min-height: 11rem; }
+  .workspace .panel { padding: 16px; }
+  .workspace .section-head { flex-wrap: wrap; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  header, body[data-role="office"] header, #resident-invitations { background: white; backdrop-filter: none; }
+}
