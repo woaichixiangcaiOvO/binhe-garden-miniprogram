@@ -18,6 +18,8 @@ const files = {
   '/workbench': ['web/index.html', 'text/html; charset=utf-8'],
   '/native.js': ['web/native.js', 'text/javascript; charset=utf-8'],
   '/native.css': ['web/native.css', 'text/css; charset=utf-8'],
+  '/motion.css': ['web/motion.css', 'text/css; charset=utf-8'],
+  '/motion.js': ['web/motion.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['web/style.css', 'text/css; charset=utf-8'],
   '/app.js': ['web/app.js', 'text/javascript; charset=utf-8'],
   '/welcome.jpg': ['miniprogram/assets/binbin-welcome.jpg', 'image/jpeg'],

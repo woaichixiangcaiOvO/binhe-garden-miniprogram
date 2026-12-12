@@ -13,6 +13,22 @@ let swiperTimer
 let pullStart = null
 let historyReady = false
 let restoringHistory = false
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let composingField = null
+
+function animateNavigation(direction) {
+  if (reducedMotion.matches || !pageRoot.animate) return
+  pageRoot.getAnimations().forEach(animation => animation.cancel())
+  // Only fade the root. A transformed root would also move fixed action bars.
+  pageRoot.animate([{ opacity: .38 }, { opacity: 1 }], { duration: 190, easing: 'ease-out' })
+  for (const item of pageRoot.querySelectorAll('.page > :not(.fixed, .floating, .mask, .comment-bar, .neighbor-tabs)')) {
+    if (item.getBoundingClientRect().top > innerHeight) break
+    const offset = direction === 'tab' ? '0 7px' : direction === 'back' ? '-12px 0' : '16px 0'
+    item.animate([{ translate: offset }, { translate: '0 0' }], {
+      duration: 245, easing: 'cubic-bezier(.2,.8,.25,1)'
+    })
+  }
+}
 
 function evaluate(value, scope) {
   if (typeof value !== 'string') return value
@@ -206,9 +222,14 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
       element.inputMode = attributes.type === 'digit' ? 'decimal' : 'numeric'
     }
     element.value = evaluate(attributes.value, scope) ?? ''
+    element.addEventListener('compositionstart', () => { composingField = element })
+    element.addEventListener('compositionend', () => {
+      composingField = null
+      queueRender()
+    })
     element.addEventListener('input', event => callHandler(attributes.bindinput, element, { value: event.target.value }, event))
     if (attributes.bindconfirm) element.addEventListener('keydown', event => {
-      if (event.key === 'Enter') callHandler(attributes.bindconfirm, element, { value: element.value }, event)
+      if (event.key === 'Enter' && !event.isComposing) callHandler(attributes.bindconfirm, element, { value: element.value }, event)
     })
     if (evaluate(attributes.focus, scope)) queueMicrotask(() => element.focus({ preventScroll: true }))
     if (attributes.bindkeyboardheightchange) {
@@ -323,6 +344,8 @@ function renderMap(element, attributes, scope) {
 
 function render() {
   if (!page) return
+  if (composingField && document.activeElement === composingField) return
+  const previousTab = pageRoot.querySelector('.neighbor-tab.active')?.textContent
   document.body.style.setProperty('--native-keyboard', Math.max(0, Number(page.data.keyboard) || 0) + 'px')
   const current = source.pages[page.route]
   const active = document.activeElement
@@ -332,6 +355,10 @@ function render() {
   const scrollPositions = Array.from(pageRoot.querySelectorAll('.native-swiper')).map(element => [element.scrollLeft, element.scrollTop])
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
+  const activeTab = pageRoot.querySelector('.neighbor-tab.active')
+  if (previousTab && activeTab && previousTab !== activeTab.textContent && !reducedMotion.matches) {
+    activeTab.animate?.([{ scale: .92, opacity: .55 }, { scale: 1, opacity: 1 }], { duration: 200 })
+  }
   if (focusId) {
     const target = pageRoot.querySelector('[data-native-id="' + CSS.escape(focusId) + '"]')
     target?.focus({ preventScroll: true })
@@ -347,6 +374,7 @@ async function visit(url, mode = 'push') {
   const normalized = new URL(url, 'https://local')
   const route = normalized.pathname.replace(/^\//, '')
   if (!source.pages[route]) { toast('页面路径无效'); return }
+  composingField = null
   if (page) page.scrollTop = scrollY
   page?.onHide?.()
   if (mode === 'tab' || mode === 'history') {
@@ -375,6 +403,7 @@ async function visit(url, mode = 'push') {
   historyReady = true
   render()
   window.scrollTo(0, 0)
+  animateNavigation(tab ? 'tab' : 'forward')
   const current = page
   try {
     await current.onLoad?.(Object.fromEntries(normalized.searchParams))
@@ -402,8 +431,10 @@ function back({ delta = 1, fail, fromHistory = false } = {}) {
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
   if (!fromHistory) { restoringHistory = true; history.go(-count) }
+  composingField = null
   render()
   window.scrollTo(0, page.scrollTop || 0)
+  animateNavigation('back')
   Promise.resolve(page.onShow?.()).catch(error => toast(error.message))
 }
 
