@@ -78,3 +78,68 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   details[open]::details-content { height: auto; }
   .timeline li:last-child { animation: glass-appear 210ms ease-out; }
 }
+
+/* Ambient river scene. The pivot is the egret’s standing foot. */
+@media (prefers-reduced-motion: no-preference) {
+  #native-page .home-welcome::after, body:not([data-role]) .hero::after {
+    transform-origin: 48% 88%;
+    animation: egret-balance 8.8s cubic-bezier(.42,0,.35,1) infinite;
+  }
+  @keyframes egret-balance {
+    0%, 100% { transform: rotate(.35deg); }
+    24% { transform: rotate(-1.25deg); }
+    47% { transform: rotate(.55deg); }
+    62% { transform: rotate(-.38deg); }
+    82% { transform: rotate(.85deg); }
+  }
+
+  /* The contact shadow stays beneath the feet while a separate ring travels. */
+  #native-page .welcome-shade::after {
+    animation: river-contact 4.4s ease-in-out infinite;
+  }
+  #native-page .welcome-shade::before {
+    content: ""; position: absolute; pointer-events: none;
+    right: calc(4% + min(22.5%, 89px)); bottom: calc(4% + min(5vw, 20px));
+    width: 19%; height: 6%; border-radius: 50%;
+    border: 1px solid white;
+    animation: river-ring 4.4s cubic-bezier(.21,.52,.43,.91) -.55s infinite;
+  }
+  @keyframes river-contact {
+    0%, 100% { transform: translate(50%,50%) scale(.84,.88); opacity: .72; }
+    48% { transform: translate(50%,50%) scale(1.04,1); opacity: 1; }
+  }
+  @keyframes river-ring {
+    0% { transform: translate(50%,50%) scale(.78,.75); opacity: 0; }
+    18% { opacity: .85; }
+    100% { transform: translate(50%,50%) scale(1.95,1.72); opacity: 0; }
+  }
+
+  /* Fine horizontal reflections move independently of the shoreline. */
+  #native-page .welcome-copy::before,
+  #native-page .profile-shade::before,
+  body:not([data-role]) .hero::before,
+  body.native-has-tabs::after {
+    content: ""; position: absolute; pointer-events: none;
+    left: 3%; right: 3%; bottom: 4%; height: 23%;
+    background:
+      radial-gradient(ellipse 6% 1.6px at 17% 42%, white, transparent),
+      radial-gradient(ellipse 3% 1px at 22% 51%, white, transparent),
+      radial-gradient(ellipse 8% 1.5px at 47% 27%, white, transparent),
+      radial-gradient(ellipse 4% 1.2px at 54% 37%, white, transparent),
+      radial-gradient(ellipse 7% 1.5px at 79% 69%, white, transparent),
+      radial-gradient(ellipse 2% 1px at 87% 60%, white, transparent);
+    animation: river-light 5.7s ease-in-out infinite;
+  }
+  #native-page .profile-shade::before { bottom: 22%; animation-delay: -2s; }
+  body.native-has-tabs::after {
+    position: fixed; z-index: -1; width: min(90%,450px); margin: auto;
+    height: 96px; bottom: var(--native-bottom-inset,0px);
+    animation-duration: 7.3s; animation-delay: -3.2s;
+  }
+  @keyframes river-light {
+    0%, 100% { transform: translateX(-2%); opacity: .18; }
+    32% { opacity: .92; }
+    54% { transform: translateX(2.5%); opacity: .4; }
+    75% { opacity: .78; }
+  }
+}
