@@ -37,3 +37,44 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.leaving-sheet {
+  position: fixed;
+  bottom: var(--native-bottom-inset, 0px);
+  max-width: 500px;
+  margin-inline: auto;
+  max-height: calc(var(--native-visible-height, 100dvh) - 48px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40;
+}
+@keyframes progress-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: no-preference) {
+  #native-dialog {
+    transition: opacity 150ms, scale 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+  #native-dialog:not([open]) { opacity: 0; scale: .96; pointer-events: none; }
+  #native-dialog::backdrop {
+    transition: opacity 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+  #native-dialog:not([open])::backdrop { opacity: 0; }
+  .empty[aria-busy=true]::before, button[aria-busy=true]::before {
+    content: "";
+    display: inline-block;
+    width: .85em;
+    height: .85em;
+    margin-right: .5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: progress-spin .8s linear infinite;
+  }
+  details::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    transition: height 220ms ease, content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content { height: auto; }
+  .timeline li:last-child { animation: glass-appear 210ms ease-out; }
+}

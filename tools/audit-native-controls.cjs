@@ -225,6 +225,10 @@ module.exports = async function audit(ctx) {
     await p.waitForFunction(() => !/正在加载|正在连接社区服务/.test(document.querySelector('#native-page')?.innerText || ''))
   }
   async function check(p, test, width, large) {
+    // Capture settled visuals, not the translucent first frame of a transition.
+    await p.evaluate(() => Promise.allSettled(document.getAnimations()
+      .filter(animation => animation.effect.getComputedTiming().endTime < 1000)
+      .map(animation => animation.finished)))
     const metrics = await p.evaluate(() => {
       const native = document.querySelector('#native-page')
       const main = (native || document.querySelector('main')).getBoundingClientRect()
@@ -232,6 +236,15 @@ module.exports = async function audit(ctx) {
       const mask = document.querySelector('#native-page .mask')
       const root = dialog || mask || native || document.body
       const issues = []
+      const choices = [...root.querySelectorAll('.result-choice .result-option')]
+      if (choices.length) {
+        const selected = choices.filter(choice => choice.getAttribute('aria-pressed') === 'true')
+        const backgrounds = new Set(choices.map(choice => getComputedStyle(choice).backgroundColor))
+        if (selected.length !== 1 || backgrounds.size < 2) issues.push({ kind: 'indistinct-selection' })
+      }
+      for (const row of root.querySelectorAll('.native-picker .menu-row')) {
+        if (row.offsetHeight < 44) issues.push({ kind: 'small-invitation-picker' })
+      }
       if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) issues.push({ kind: 'document-overflow', scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth })
       const visible = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'
       const controls = [...root.querySelectorAll('button,input,textarea,select')].filter(visible)

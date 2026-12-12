@@ -374,3 +374,68 @@ body:not(.native-has-tabs) .native-header button {
     backdrop-filter: none;
   }
 }
+
+/* Role-specific controls must take precedence over the shared button variants. */
+#native-page .result-choice {
+  background: #e5ebe7;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 26px;
+}
+#native-page .result-choice .result-option {
+  padding-inline: 10px;
+  background: transparent;
+  font-weight: 500;
+  color: #365245;
+}
+#native-page .result-choice .chosen {
+  background: white;
+  font-weight: 700;
+  color: #07583f;
+  box-shadow: 0 2px 6px #123d2814, inset 0 0 0 1px #086447;
+}
+#native-page .result-choice .chosen.unfixed { color: #8e4a06; box-shadow: inset 0 0 0 1px #d38e25; }
+#native-page .result-check { position: static; flex: none; margin-left: 6px; }
+#native-page .native-picker .menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-bottom: 1px solid #e7ede9;
+}
+#native-page .native-picker:focus-within .menu-row { outline: 2px solid #086447; border-radius: 12px; }
+#native-page .notice-entry {
+  margin: 0 0 14px;
+  padding: 16px 16px 16px 32px;
+  border: 0;
+  border-radius: 20px;
+  background: white;
+}
+#native-page .notice-entry .notice-dot { left: 14px; top: 26px; width: 8px; height: 8px; }
+#native-page .notice-entry .notice-body { line-height: 1.7; margin-bottom: 0; }
+#native-page .office-detail-heading {
+  padding: 18px;
+  background: linear-gradient(90deg, #e6eee5 30%, #e6eee5b0), url(/assets/plants-notices.jpg) center / cover;
+  border: 0;
+  border-radius: 22px;
+  margin-bottom: 14px;
+}
+#native-page .office-detail-heading .h1 { display: block; margin-top: 10px; }
+#native-page .office-detail-row {
+  padding: 14px 16px;
+  gap: 14px;
+  background: white;
+  border-color: #e7ede9;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+#native-page .office-detail-heading + .office-detail-row { border-radius: 20px 20px 0 0; }
+#native-page .office-detail-row:not(:has(+ .office-detail-row)) { border: 0; border-radius: 0 0 20px 20px; }
+#native-page .office-worker-heading { border: 0; margin-bottom: 12px; }
+#native-page .office-worker-heading .close { width: 44px; height: 44px; background: #e4efe9; border-radius: 50%; }
+#native-page .office-worker-list { background: white; border-radius: 18px; padding-inline: 14px; }
+#native-page .office-worker-list .sheet-row { min-height: 52px; padding: 10px 4px; border-color: #e7ede9; }
+#native-page .office-worker-list .sheet-row:last-child { border: 0; }
+#native-dialog[aria-label="更多操作"] > button { margin: 0; min-height: 50px; }
+#native-dialog[aria-label="更多操作"] > button:nth-child(2) { background: transparent; color: #a82422; margin-block: 6px; }
+#native-dialog[aria-label="更多操作"] > button:last-child { background: #e4efe9; color: #07583f; }

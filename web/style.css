@@ -207,3 +207,25 @@ button.secondary { border: 0; background: #e7f1eb; color: #08533d; }
 @media (prefers-reduced-transparency: reduce) {
   header, body[data-role="office"] header, #resident-invitations { background: white; backdrop-filter: none; }
 }
+
+/* Administration shares the invitation and account form layout at compact widths. */
+#administration:not([hidden]) { display: grid; gap: 16px; background: transparent; box-shadow: none; border: 0; padding: 0; }
+#administration > .admin-form, #administration .staff-row {
+  background: white;
+  padding: 20px;
+  border-radius: 22px;
+  border: 0;
+  margin: 0;
+  max-width: none;
+  min-width: 0;
+}
+#administration > h2, #administration > ul { grid-column: 1 / -1; margin: 0; }
+#administration > ul { list-style: none; display: grid; gap: 12px; padding: 0; }
+#administration .staff-row p { font-weight: 600; margin: 0; }
+#administration .staff-row form { max-width: none; }
+#administration .staff-row button { background: #e7f1eb; color: #08533d; }
+@media (min-width: 760px) {
+  #administration:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #administration .staff-row form { display: flex; align-items: end; gap: 16px; margin-top: 12px; }
+  #administration .staff-row label { flex: 1; margin: 0; min-width: 0; }
+}

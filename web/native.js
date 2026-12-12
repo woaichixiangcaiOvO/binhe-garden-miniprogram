@@ -196,7 +196,7 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
     if (/^(wx:|bind|catch)/.test(name) || ['range', 'range-key', 'mode', 'value', 'checked', 'markers'].includes(name)) continue
     const value = evaluate(raw, scope)
     if (name.startsWith('data-')) originalDataset.get(element)[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value
-    if (value === undefined || value === null || value === false) continue
+    if (value === undefined || value === null || (value === false && !name.startsWith('aria-'))) continue
     if (name === 'disabled' && value) element.disabled = true
     else if (['class', 'style', 'src', 'id', 'placeholder', 'maxlength', 'type', 'name', 'role'].includes(name)
       || name.startsWith('aria-') || name.startsWith('data-')) {
@@ -208,7 +208,12 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
     element.style.objectFit = attributes.mode === 'aspectFit' ? 'contain' : 'cover'
     if (attributes.binderror) element.addEventListener('error', event => callHandler(attributes.binderror, element, {}, event))
   }
-  if (item.tag === 'button') element.type = 'button'
+  if (item.tag === 'button') {
+    element.type = 'button'
+    if (element.classList.contains('result-option')) {
+      element.setAttribute('aria-pressed', String(element.classList.contains('chosen')))
+    }
+  }
   if (item.tag === 'button' && evaluate(attributes.loading, scope)) {
     element.setAttribute('aria-busy', 'true')
   }
@@ -342,10 +347,64 @@ function renderMap(element, attributes, scope) {
   queueMicrotask(() => { if (page === current) callHandler(attributes.binderror, element, {}) })
 }
 
+// The adapter replaces page nodes on each data update. Compare stable keys so
+// typing or polling doesn't replay animations for unchanged content.
+function captureChanges() {
+  const photos = new Map()
+  for (const cell of pageRoot.querySelectorAll('.photo-cell:has(.remove-photo)')) {
+    photos.set(cell.querySelector('img')?.src, { cell, rect: cell.getBoundingClientRect() })
+  }
+  return {
+    sheet: pageRoot.querySelector('.bottom-sheet'),
+    choice: pageRoot.querySelector('.result-option.chosen')?.dataset.value,
+    latest: pageRoot.querySelector('.resident-step-latest, .timeline-row.last')?.textContent,
+    heights: new Map([...pageRoot.querySelectorAll('.facility')].map(row => [row.dataset.id, row.offsetHeight])),
+    photos
+  }
+}
+
+function animateChanges(before) {
+  const enter = [{ opacity: .4, scale: .96 }, { opacity: 1, scale: 1 }]
+  const timing = { duration: 210, easing: 'ease-out' }
+  const sheet = pageRoot.querySelector('.bottom-sheet')
+  const slide = [{ translate: '0 100%' }, { translate: '0 0' }]
+  if (sheet && !before.sheet) sheet.animate(slide, timing)
+  if (!sheet && before.sheet) {
+    const outgoing = before.sheet
+    outgoing.inert = true
+    outgoing.classList.add('leaving-sheet')
+    document.body.append(outgoing)
+    outgoing.animate(slide, { ...timing, direction: 'reverse' }).finished.finally(() => outgoing.remove())
+  }
+  const choice = pageRoot.querySelector('.result-option.chosen')
+  if (choice && before.choice && choice.dataset.value !== before.choice) choice.animate(enter, timing)
+  const latest = pageRoot.querySelector('.resident-step-latest, .timeline-row.last')
+  if (latest && latest.textContent !== before.latest) latest.animate([{ opacity: .3, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], timing)
+  for (const row of pageRoot.querySelectorAll('.facility')) {
+    const height = before.heights.get(row.dataset.id)
+    if (height && height !== row.offsetHeight) {
+      row.animate([{ height: height + 'px', overflow: 'hidden' }, { height: row.offsetHeight + 'px', overflow: 'hidden' }], timing)
+    }
+  }
+  for (const cell of pageRoot.querySelectorAll('.photo-cell:has(.remove-photo)')) {
+    if (!before.photos.delete(cell.querySelector('img')?.src)) cell.animate(enter, timing)
+  }
+  for (const { cell, rect } of before.photos.values()) {
+    cell.inert = true
+    Object.assign(cell.style, { position: 'fixed', left: rect.left + 'px', top: rect.top + 'px',
+      width: rect.width + 'px', height: rect.height + 'px', pointerEvents: 'none' })
+    document.body.append(cell)
+    cell.animate([{ opacity: 1 }, { opacity: 0, scale: .78 }], timing).finished.finally(() => cell.remove())
+  }
+}
+
+let renderedPage
 function render() {
   if (!page) return
   if (composingField && document.activeElement === composingField) return
   const previousTab = pageRoot.querySelector('.neighbor-tab.active')?.textContent
+  const before = renderedPage === page && !reducedMotion.matches && pageRoot.animate ? captureChanges() : null
+  renderedPage = page
   document.body.style.setProperty('--native-keyboard', Math.max(0, Number(page.data.keyboard) || 0) + 'px')
   const current = source.pages[page.route]
   const active = document.activeElement
@@ -355,6 +414,8 @@ function render() {
   const scrollPositions = Array.from(pageRoot.querySelectorAll('.native-swiper')).map(element => [element.scrollLeft, element.scrollTop])
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
+  if (before) animateChanges(before)
+  if (page.data.loading) pageRoot.querySelector('.empty')?.setAttribute('aria-busy', 'true')
   const activeTab = pageRoot.querySelector('.neighbor-tab.active')
   if (previousTab && activeTab && previousTab !== activeTab.textContent && !reducedMotion.matches) {
     activeTab.animate?.([{ scale: .92, opacity: .55 }, { scale: 1, opacity: 1 }], { duration: 200 })

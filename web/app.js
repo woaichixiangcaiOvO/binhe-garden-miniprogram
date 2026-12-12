@@ -177,7 +177,7 @@ function handleForm(form, callback) {
 
 function adminForm(title, submit, build, callback) {
   const form = node('form', '', 'admin-form')
-  form.append(node('h2', title))
+  if (title) form.append(node('h2', title))
   build(form)
   const action = node('button', submit)
   action.type = 'submit'
