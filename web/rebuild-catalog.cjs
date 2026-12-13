@@ -96,4 +96,4 @@ async function rebuild(source, target, install) {
   console.log('Verified logical copy after reopening')
   return target
 }
-module.exports = { rebuild }
+module.exports = { rebuild, copyTree }

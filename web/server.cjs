@@ -207,6 +207,10 @@ async function main() {
   const { rows: settings } = await db.query("SELECT value FROM binhe.web_settings WHERE key='invite-key'")
   const inviteKey = settings[0].value
   const community = createCommunity(db, inviteKey)
+  const original = { db, community }
+  const classroom = require('./classroom.cjs')
+  const ready = classroom.open(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'), installSchema)
+  ready.catch(error => console.error('Classroom unavailable:', error.message))
   const native = build()
   const attempts = new Map()
   const duration = 8 * 60 * 60
@@ -229,6 +233,9 @@ async function main() {
         res.writeHead(200, { 'Content-Type': type })
         return res.end(asset)
       }
+      const token = /(?:^|;\s*)binhe_session=([a-f0-9]+)(?:;|$)/.exec(req.headers.cookie || '')?.[1]
+      let demo = token?.length === 66
+      let { db, community } = demo ? await ready : original
       if (url.pathname.startsWith('/api/attachment/')) return await community.attachment(req, res, url)
       const file = Object.hasOwn(files, url.pathname) && files[url.pathname]
       if (req.method === 'GET' && file) {
@@ -236,7 +243,6 @@ async function main() {
         res.writeHead(200, { 'Content-Type': file[1] })
         return res.end(bytes)
       }
-      const token = /(?:^|;\s*)binhe_session=([a-f0-9]+)(?:;|$)/.exec(req.headers.cookie || '')?.[1]
       const tokenHash = token && digest(token).toString('hex')
       const sessionResult = tokenHash && await db.query(`
         SELECT u.* FROM binhe.web_sessions s JOIN binhe.web_users u USING(login)
@@ -246,39 +252,60 @@ async function main() {
       const profile = account => account.admin ? { role: 'admin', name: '运营管理员' } : rpc(db, 'session', account.identity)
       async function signIn(account, login) {
         const accountProfile = await profile(account)
-        const next = randomBytes(32).toString('hex')
+        const next = randomBytes(demo ? 33 : 32).toString('hex')
         await db.query('DELETE FROM binhe.web_sessions WHERE token_hash=$1 OR expires_at<=now()', [tokenHash ?? null])
         await db.query('INSERT INTO binhe.web_sessions VALUES ($1,$2,now()+make_interval(secs=>$3))',
           [digest(next).toString('hex'), login, duration])
         res.setHeader('Set-Cookie', cookie(next, duration))
-        return json(res, 200, accountProfile)
+        return json(res, 200, demo ? { ...accountProfile, classroom: true } : accountProfile)
       }
-      if (req.method === 'POST' && ['/api/login', '/api/register'].includes(url.pathname)) {
-        const key = req.socket.remoteAddress
+      if (req.method === 'POST' && ['/api/login', '/api/register', '/api/classroom'].includes(url.pathname)) {
+        const key = url.pathname + req.socket.remoteAddress
         const now = Date.now()
         for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address)
         const attempt = attempts.get(key) || { count: 0, until: now + 60_000 }
-        if (attempt.count >= 25 || (attempts.size >= 10000 && !attempts.has(key))) fail(429, '操作过于频繁，请稍后再试')
+        if (attempt.count >= (url.pathname === '/api/classroom' ? 90 : 25) || (attempts.size >= 10000 && !attempts.has(key))) fail(429, '操作过于频繁，请稍后再试')
         attempt.count++
         attempts.set(key, attempt)
       }
       if (req.method === 'POST' && url.pathname === '/api/login') {
         const { login, password } = await body(req)
         const normalized = username(login)
-        const { rows } = await db.query('SELECT * FROM binhe.web_users WHERE login=$1', [normalized])
-        const account = rows[0]
-        const hash = await derivePassword(passwordValue(password), account?.salt ?? inviteKey, 64)
+        const query = 'SELECT * FROM binhe.web_users WHERE login=$1'
+        let account = (await original.db.query(query, [normalized])).rows[0]
+        demo = !account
+        db = demo ? (await ready).db : original.db
+        if (demo) account = (await db.query(query, [normalized])).rows[0]
+        const hash = await derivePassword(demo ? classroom.password(password) : passwordValue(password), account?.salt ?? inviteKey, 64)
         if (!account || !timingSafeEqual(hash, Buffer.from(account.password_hash, 'hex'))) {
           fail(401, '账号或密码不正确')
         }
         return await signIn(account, normalized)
       }
+      if (req.method === 'POST' && url.pathname === '/api/classroom') {
+        const input = await body(req)
+        const name = username(input.login)
+        if ((await original.db.query('SELECT 1 FROM binhe.web_users WHERE login=$1', [name])).rows.length) fail(422, '用户名已被使用，请换一个')
+        demo = true
+        db = (await ready).db
+        return await signIn(await classroom.signup(db, name, input), name)
+      }
       if (req.method === 'POST' && url.pathname === '/api/register') {
         const data = await body(req)
+        demo = false
+        db = original.db
+        if ((await (await ready).db.query('SELECT 1 FROM binhe.web_users WHERE login=$1', [username(data.login)])).rows.length) fail(422, '用户名已被使用，请换一个')
         return await signIn(await register(db, data), username(data.login))
       }
       if (!url.pathname.startsWith('/api/')) fail(404, '页面不存在')
       if (!session) fail(401, '请先登录')
+      if (req.method === 'POST' && url.pathname === '/api/experience-role') {
+        if (!demo) fail(403, '仅限课堂体验账号')
+        const { role } = await body(req)
+        const switched = await db.transaction(tx => classroom.activate(tx, session.login, role))
+        return await signIn(switched, session.login)
+      }
+      if (demo && ['/api/resident-invite','/api/invite-homes'].includes(url.pathname)) fail(403, '课堂体验无需邀请码')
       const login = session.identity
       if (req.method === 'POST' && url.pathname === '/api/logout') {
         await body(req)
@@ -286,11 +313,12 @@ async function main() {
         res.setHeader('Set-Cookie', cookie('', 0))
         return json(res, 200, {})
       }
-      if (req.method === 'GET' && url.pathname === '/api/session') return json(res, 200, await profile(session))
+      if (req.method === 'GET' && url.pathname === '/api/session') return json(res, 200, { ...await profile(session), ...(demo ? { classroom: true } : {}) })
       if (req.method === 'POST' && url.pathname === '/api/community') {
         if (session.admin) fail(403, '请使用社区业务账号')
         const { action, data } = await body(req)
         if (typeof action !== 'string' || action.length > 80) fail(422, '操作无效')
+        if (demo && ['inviteHomes','inviteHousePicker','inviteIssue','join'].includes(action)) fail(403, '课堂体验无需邀请码')
         return json(res, 200, await community.call(login, action, data || {}))
       }
       if (session.admin) {
@@ -362,7 +390,7 @@ async function main() {
   })
   process.once('SIGTERM', () => {
     server.close(async () => {
-      await db.close()
+      await Promise.all([db.close(), ready.then(room => room.db.close()).catch(() => {})])
       process.exit(0)
     })
   })
