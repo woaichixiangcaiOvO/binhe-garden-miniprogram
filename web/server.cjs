@@ -147,8 +147,12 @@ async function update(db, login, action, data) {
 }
 
 async function initialize() {
+  const source = process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data')
+  const data = source === '/mnt/workspace/binhe-web'
+    ? await require('./recover-20261213.cjs').recover(source)
+    : source
   let starting = true
-  const db = new PGlite(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'), {
+  const db = new PGlite(data, {
     onStderr(line) {
       if (starting && /FATAL|PANIC|ERROR|could not|invalid|denied/i.test(line)) {
         console.error('Database startup:', line.slice(0, 240))
@@ -350,6 +354,12 @@ async function main() {
       if (status === 500) console.error(error.code || error.name)
       if (!res.headersSent && !res.destroyed) json(res, status, { error: status === 500 ? '服务暂时无法处理，请稍后重试' : error.message })
     }
+  })
+  process.once('SIGTERM', () => {
+    server.close(async () => {
+      await db.close()
+      process.exit(0)
+    })
   })
   server.listen(Number(process.env.PORT || 4173), process.env.HOST || '127.0.0.1', () => {
     console.log(`滨和花园 Web · 端口 ${server.address().port}`)
