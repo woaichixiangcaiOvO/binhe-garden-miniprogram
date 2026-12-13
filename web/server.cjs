@@ -147,7 +147,17 @@ async function update(db, login, action, data) {
 }
 
 async function initialize() {
-  const db = new PGlite(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'))
+  let starting = true
+  const db = new PGlite(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'), {
+    onStderr(line) {
+      if (starting && /FATAL|PANIC|ERROR|could not|invalid|denied/i.test(line)) {
+        console.error('Database startup:', line.slice(0, 240))
+      }
+      return false
+    }
+  })
+  await db.waitReady
+  starting = false
   await db.exec(`
     DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
