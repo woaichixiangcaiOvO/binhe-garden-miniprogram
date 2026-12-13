@@ -163,14 +163,23 @@ function handleForm(form, callback) {
     event.preventDefault()
     const submit = event.submitter
     if (submit?.disabled) return
-    if (submit) submit.disabled = true
+    if (submit) {
+      submit.disabled = true
+      submit.classList.add('submit-motion')
+      submit.setAttribute('aria-busy','true')
+    }
     try {
       message()
-      await callback(Object.fromEntries(new FormData(form)))
+      const next = await callback(Object.fromEntries(new FormData(form)))
+      await buttonMotion.success(submit)
+      if (typeof next === 'function') await next()
     } catch (error) {
       message(error.message, true)
     } finally {
-      if (submit) submit.disabled = false
+      if (submit) {
+        submit.disabled = false
+        submit.removeAttribute('aria-busy')
+      }
     }
   })
 }
@@ -259,15 +268,19 @@ async function mutate(action, payload, requestId, trigger) {
   if (busy) return
   busy = true
   trigger.disabled = true
+  trigger.classList.add("submit-motion")
+  trigger.setAttribute("aria-busy","true")
   try {
     message()
     const { id } = await api(action, { ...payload, requestId })
+    await buttonMotion.success(trigger)
     await openOrder(id)
     message({ create: '报修已提交', assign: '已派单', start: '已开工', result: '维修结果已记录', confirm: '工单已完成', reopen: '已退回物业' }[action])
   } catch (error) {
     message(error.message, true)
   } finally {
     busy = false
+    trigger.removeAttribute("aria-busy")
     trigger.disabled = false
   }
 }
@@ -361,8 +374,14 @@ byId('new-repair').addEventListener('click', () => {
     photoField(form, '现场照片')
   }))
 })
-handleForm(byId('login'), async fields => showProfile(await api('login', fields)))
-handleForm(byId('register'), async fields => showProfile(await api('register', fields)))
+handleForm(byId('login'), async fields => {
+  const account = await api('login', fields)
+  return () => showProfile(account)
+})
+handleForm(byId('register'), async fields => {
+  const account = await api('register', fields)
+  return () => showProfile(account)
+})
 byId('show-register').addEventListener('click', () => {
   message()
   byId('login').hidden = true

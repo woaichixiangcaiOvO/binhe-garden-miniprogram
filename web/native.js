@@ -158,7 +158,13 @@ function eventFor(element, detail = {}, native) {
 function callHandler(name, element, detail, native) {
   const handler = page?.[name]
   if (!handler) return
-  try { Promise.resolve(handler.call(page, eventFor(element, detail, native))).catch(error => toast(error.message)) }
+  const owner = page
+  const likedId = name === 'like' && !page.data.pending && !element.classList.contains('liked') && element.dataset.id
+  try {
+    Promise.resolve(handler.call(page, eventFor(element, detail, native))).then(() => {
+      if (likedId && page === owner) buttonMotion.burst(pageRoot.querySelector('.post-action.liked[data-id="' + CSS.escape(likedId) + '"]'))
+    }).catch(error => toast(error.message))
+  }
   catch (error) { toast(error.message) }
 }
 
@@ -180,6 +186,8 @@ function children(nodes, scope, parent, templates, prefix = '') {
     renderNode(item, scope, parent, templates, prefix + '.' + index)
   }
 }
+
+const switchStarts = new WeakMap()
 
 function renderNode(item, scope, parent, templates, id, inLoop = false) {
   if ('text' in item) { parent.append(document.createTextNode(evaluate(item.text, scope) ?? '')); return }
@@ -221,6 +229,7 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
   }
   if (item.tag === 'button') {
     element.type = 'button'
+    if (attributes.loading && ['save','retryPending','issue','publish'].includes(attributes.bindtap)) element.classList.add('submit-motion')
     if (element.classList.contains('result-option')) {
       element.setAttribute('aria-pressed', String(element.classList.contains('chosen')))
     }
@@ -256,11 +265,29 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
   if (item.tag === 'switch') {
     element.type = 'checkbox'
     element.checked = !!evaluate(attributes.checked, scope)
-    element.addEventListener('change', () => callHandler(attributes.bindchange, element, { value: element.checked }))
+    // Continue from the same instant across asynchronous page refreshes.
+    const starts = switchStarts.get(page) || new Map()
+    switchStarts.set(page, starts)
+    const elapsed = performance.now() - starts.get(id)
+    if (elapsed < 350 && !reducedMotion.matches) {
+      element.classList.add('jelly')
+      element.style.setProperty('--jelly-delay', -elapsed + 'ms')
+    }
+    element.addEventListener('change', () => {
+      starts.set(id, performance.now())
+      callHandler(attributes.bindchange, element, { value: element.checked })
+    })
   }
   if (item.tag === 'picker') picker(element, item, scope, templates, id)
   else if (item.tag === 'map') renderMap(element, attributes, scope)
   else children(item.children, scope, element, templates, id)
+  if (element.classList.contains('post-action') && attributes.bindtap === 'like') {
+    const label = element.lastElementChild
+    const count = document.createElement('span')
+    count.className = 'like-count'
+    count.textContent = String(scope.post.likesCount)
+    label.replaceChildren('点赞 ', count)
+  }
   if (item.tag === 'swiper') {
     element.classList.add('native-swiper')
     if (evaluate(attributes.vertical, scope)) element.classList.add('vertical')
@@ -600,9 +627,14 @@ const wx = {
   cloud: {
     init() {},
     async callFunction({ data }) {
+      const owner = page
       const response = await fetch('/api/community', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       if (response.status === 401) { location.href = '/login'; throw new Error('请先登录') }
-      return { result: await response.json() }
+      const result = await response.json()
+      if (owner === page && result?.ok && ['create','result','join','profile','activityCreate','noticePublish','aidCreate','postPublish','inviteIssue'].includes(data.action)) {
+        await buttonMotion.success(pageRoot.querySelector('.submit-motion[aria-busy=true]'))
+      }
+      return { result }
     },
   },
   getAccountInfoSync: () => ({ miniProgram: { envVersion: 'develop' } }),
