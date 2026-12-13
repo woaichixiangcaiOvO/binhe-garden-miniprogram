@@ -1132,7 +1132,7 @@ function refinePage(owner){
   })
   if(d.kind==='repair'&&find('.repair-picker')){
     const f=d.fields||{}
-    find('.ui-form').prepend(note(!f.place?'1 / 3　先选择设施所在区域':!f.body?.trim()?'2 / 3　描述故障和具体位置':'3 / 3　核对信息后提交，可附现场照片'))
+    find('.ui-form').prepend(note(!f.place?'1 / 3　先选择设施所在区域':!f.customPlace?.trim() || !f.issue || (f.issue==='其他问题' && !f.customIssue?.trim())?'2 / 3　填写具体位置，选择故障类型':'3 / 3　核对信息后提交，可附现场照片'))
   }
   if(owner.route==='pages/repair-detail/index'&&d.order){
     const steps={waiting:'物业派单',assigned:'维修人员接手',working:'维修人员提交结果',repaired:'住户确认',confirmed:'已完成',closed:'已结束'}
@@ -1175,7 +1175,7 @@ function showLiveFeedback(owner){
       window.scrollTo(0,0)
     }
   }
-  if(d.loading||d.error)return
+  if(d.loading||d.error||!d.role)return
   const key=d.order?orderKey([d.order]):owner.orders?orderKey(owner.orders):d.messages?JSON.stringify([d.current?.state,d.current?.id,d.messages.map(m=>m.key)]):null
   if(key!==null && owner.liveKey!==undefined && owner.liveKey!==key){
     if(owner.orders){
