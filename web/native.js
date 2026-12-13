@@ -663,6 +663,7 @@ function render() {
   if (classroomSession && page.route === 'pages/me/index') classroomProfile()
   pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
+  showLiveFeedback(page)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
   selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
@@ -842,7 +843,12 @@ const wx = {
   switchTab({ url }) { visit(url, 'tab') },
   navigateBack(options) { back(options) },
   setNavigationBarTitle({ title }) { if (page) page.title = title; document.getElementById('native-title').textContent = title },
-  showToast({ title }) { toast(title) },
+  showToast({ title }) {
+    if(title==='已确认完成' && page?.route==='pages/repair-detail/index' && page.data.order?.state==='closed'){
+      page.thanked=true
+      queueRender()
+    }else toast(title)
+  },
   showModal: dialog,
   stopPullDownRefresh() {},
   hideKeyboard() { document.activeElement?.blur() },
@@ -1073,6 +1079,7 @@ function refinePage(owner){
   pageRoot.dataset.role=role
   if(find('.home-welcome')){
     const hour=new Date().getHours()
+    setLight(hour)
     find('.welcome-place').textContent=(hour<6?'夜深了':hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好')+' · '+roleNames[role]
     const order=find('.current-order'), notice=find('.notice-hero')
     if(order && notice && order.previousElementSibling?.classList.contains('home-section')) notice.before(order.previousElementSibling,order)
@@ -1085,9 +1092,11 @@ function refinePage(owner){
         box.replaceChildren(...Object.entries(states).map(([key,name])=>note(orders.filter(o=>o.state===key).length+'\n'+name,'count')))
       }
       if(owner.totals) paint(owner.totals)
-      if(!owner.countRequest){
+      if(!owner.countRequest && (!owner.countTime || Date.now()-owner.countTime>9000)){
         owner.countRequest=wx.cloud.callFunction({data:{action:'repairs',data:{}}}).then(({result})=>{
           if(result.ok && page===owner){
+            owner.countTime=Date.now()
+            if(owner.totals && orderKey(owner.totals)!==orderKey(result.value.orders))highlightUpdate('.work-count')
             owner.totals=result.value.orders
             const live=find('.work-count')
             if(live){paint(owner.totals);live.replaceChildren(...box.children)}
@@ -1140,3 +1149,74 @@ function refinePage(owner){
     if(find('.neighbors .floating'))empty.setAttribute('aria-description','点击下方按钮发布求助')
   }
 }
+
+function setLight(hour){
+  pageRoot.dataset.light=hour<6||hour>=19?'night':hour<10?'dawn':hour<16?'day':'dusk'
+}
+function highlightUpdate(selector){
+  const target=pageRoot.querySelector(selector)
+  if(!target)return
+  target.dataset.updated='true'
+  if(!reducedMotion.matches)target.animate([{boxShadow:'0 0 0 3px #168bff8c'},{boxShadow:'0 0 0 0 #168bff00'}],{duration:850,easing:'ease-out'})
+}
+function orderKey(orders=[]){
+  return orders.map(o=>[o.id,o.state,o.steps?.length].join(':')).join('|')
+}
+function showLiveFeedback(owner){
+  const d=owner.data
+  if(owner.thanked && d.order?.state==='closed'){
+    const thanks=note('谢谢你，和邻居一起守护家园','repair-thanks')
+    thanks.setAttribute('role','status')
+    thanks.append(makeButton('返回首页',()=>visit('/pages/home/index','tab')))
+    pageRoot.querySelector('.page')?.prepend(thanks)
+    if(!owner.celebrated){
+      owner.celebrated=true
+      if(!reducedMotion.matches)thanks.animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:270})
+      window.scrollTo(0,0)
+    }
+  }
+  if(d.loading||d.error)return
+  const key=d.order?orderKey([d.order]):owner.orders?orderKey(owner.orders):d.messages?JSON.stringify([d.current?.state,d.current?.id,d.messages.map(m=>m.key)]):null
+  if(key!==null && owner.liveKey!==undefined && owner.liveKey!==key){
+    if(owner.orders){
+      const previous=new Set(owner.liveKey.split('|'))
+      for(const order of owner.orders){
+        if(!previous.has(orderKey([order])))highlightUpdate('button[data-id="'+CSS.escape(String(order.id))+'"]')
+      }
+    }
+    for(const selector of ['.context-note','.resident-step-latest','.timeline-row.last','.home-messages','.current-order','.repair-filters','.office-repair-tabs'])highlightUpdate(selector)
+  }
+  owner.liveKey=key
+}
+function canSync(owner){
+  return owner && page===owner && !document.hidden && navigator.onLine && !owner.data.loading &&
+    !owner.data.saving && !owner.data.pending && !owner.data.retryAction && !owner.data.error &&
+    !owner.openingMessage && !owner.messageSwipeActive &&
+    !document.querySelector('dialog[open],.bottom-sheet,.mask,input:focus,textarea:focus,select:focus')
+}
+async function syncOrders(){
+  const owner=page
+  if(!canSync(owner)||owner.syncing||Date.now()-(owner.lastSync||0)<5000)return
+  const section=owner.route.split('/')[1]
+  if(!['home','repairs','repair-detail'].includes(section))return
+  owner.syncing=true
+  owner.lastSync=Date.now()
+  try{
+    if(section==='home'){
+      setLight(new Date().getHours())
+      return await owner.refresh(true)
+    }
+    const single=section==='repair-detail'
+    if(single && (!owner.data.order || owner.data.order.state==='closed'))return
+    const old=single?[owner.data.order]:owner.orders
+    if(!old)return
+    const {result}=await wx.cloud.callFunction({data:{action:single?'repair':'repairs',data:single?{id:owner.id}:{}}})
+    if(!result.ok||!canSync(owner))return
+    const incoming=single?[result.value.order]:result.value.orders
+    if(orderKey(old)!==orderKey(incoming))await owner.refresh()
+  }catch{
+    // Leave the last successful view intact during a transient failure.
+  }finally{owner.syncing=false}
+}
+setInterval(syncOrders,12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOrders()})

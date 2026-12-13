@@ -721,3 +721,18 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 #native-page[data-section=feed] .neighbors>.empty[aria-busy=true]::before{content:"";position:absolute;inset:16px auto auto 12px;width:36px;height:36px;border-radius:50%;background:#edf2f7;border:0;animation:none}
 #native-page:is([data-section=repairs],[data-section=activities],[data-section=clubs]) :is(.empty,.clubs-status)[aria-busy=true]{border-radius:18px;color:transparent;padding:0;height:112px;background:linear-gradient(#e7edf3 0 0) 14px center/22% 80px no-repeat,linear-gradient(#e8edf3 0 0) 46% 26px/34% 14px no-repeat,linear-gradient(#eff3f7 0 0) 64% 60px/52% 12px no-repeat,white}
 @media(prefers-reduced-motion:reduce){#native-page *,#native-tabs *,#native-dialog *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+#native-page[data-light=dawn] .welcome-shade{background:linear-gradient(0deg,#f5f7fa,transparent 24%),linear-gradient(120deg,#fff6dded,#ffd4ac36 65%,transparent)}
+#native-page[data-light=dusk] .welcome-art{filter:sepia(.28) saturate(1.3)}
+#native-page[data-light=dusk] .welcome-shade{background:linear-gradient(0deg,#f5f7fa,transparent 24%),linear-gradient(135deg,#ffecd9f5,#ffb37866 55%,#88437544)}
+#native-page[data-light=night] .welcome-art{filter:brightness(.58) saturate(.8)}
+#native-page[data-light=night] .welcome-shade{background:radial-gradient(circle at 63% 19%,#fffbda 0 8px,#fff5c533 9px,transparent 32px),linear-gradient(0deg,#f5f7fa,transparent 20%),linear-gradient(115deg,#132c52ed,#213c68a8 60%,#19385b22)}
+#native-page[data-light=night] :is(.welcome-title,.welcome-place){color:#fff;text-shadow:0 1px 4px #132c52}
+#native-page[data-light=night] .home-welcome::after{rotate:-5deg;filter:brightness(.93)}
+#native-page[data-light=dawn] .home-welcome::after{rotate:4deg}
+#native-page[data-light=dusk] .home-welcome::after{rotate:-3deg}
+#native-page .repair-thanks{display:flex;flex-direction:column;align-items:center;background:#e2f7ee;color:#12573e;padding:16px;border-radius:24px;margin-bottom:12px;font-weight:600;text-align:center}
+.repair-thanks:before{content:'✓';text-align:right;color:#087451;font-size:24px;width:112px;height:92px;background:url(/assets/binhe-binbin.webp) center/contain no-repeat}
+#native-page .repair-thanks button{padding:10px 20px;margin-top:12px;border-radius:24px;background:#087451;color:white;min-height:44px}
+
+#native-page .current-order + .notice-hero{margin-top:12px}

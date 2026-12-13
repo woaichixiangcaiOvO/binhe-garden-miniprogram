@@ -47,10 +47,10 @@ function createCommunity(db, secret) {
         const { rows } = await db.query(`SELECT public.${key}($1,$2,$3::jsonb) AS value`, [operation, caller, input])
         const value = rows[0].value
         if (key === 'binhe_activity' && value?.rows?.length) {
-          const counts = await db.query('SELECT activity_id, count(*)::int AS n FROM binhe.activity_signups WHERE activity_id = ANY($1::int[]) GROUP BY activity_id', [value.rows.map(row => row.id)])
+          const counts = await db.query('SELECT e.id AS activity_id, coalesce(o.capacity, e.remaining + (SELECT count(*)::int FROM binhe.activity_signups s WHERE s.activity_id=e.id)) AS capacity FROM binhe.activities e LEFT JOIN binhe.activity_organizers o ON o.activity_id=e.id WHERE e.id = ANY($1::int[])', [value.rows.map(row => row.id)])
           for (const row of value.rows) {
-            const joined = counts.rows.find(c => c.activity_id === row.id)?.n || 0
-            if (Number.isInteger(row.remaining)) row.capacity = joined + row.remaining
+            const capacity = counts.rows.find(c => c.activity_id === row.id)?.capacity
+            if (Number.isInteger(row.remaining) && capacity >= row.remaining) row.capacity = capacity
           }
         }
         return Response.json(value)
