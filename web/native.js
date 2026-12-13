@@ -511,6 +511,7 @@ function animateChanges(before) {
   }
 }
 
+let sessionRole
 let renderedPage
 // Keep the highlight alive when the neighbors template rebuilds its buttons.
 function capsuleController() {
@@ -535,18 +536,22 @@ function capsuleController() {
     if (move) {
       const width = button.offsetWidth
       const matrix = new DOMMatrixReadOnly(current === 'none' ? undefined : current)
-      const dx = (index - next) * width + matrix.e
-      const frame = (offset, x, sx, sy) => ({
-        offset, transform: 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')',
+      // Activity filters can wrap to two rows or have unequal widths.
+      const from = button.parentElement.children[index] || button
+      const dx = from.offsetLeft - button.offsetLeft + (from.offsetWidth - width) / 2 + matrix.e
+      const dy = from.offsetTop - button.offsetTop + (from.offsetHeight - button.offsetHeight) / 2 + matrix.f
+      const vertical = Math.abs(dy) > Math.abs(dx)
+      const frame = (offset, x, sx, sy, y) => ({
+        offset, transform: 'translate(' + x + 'px,' + y + 'px) scale(' + sx + ',' + sy + ')',
         easing: offset === 0 ? 'cubic-bezier(.32,0,.65,.43)' : 'cubic-bezier(.2,.55,.32,1)'
       })
       flight?.cancel()
       flight = pill.animate([
-        frame(0, dx, matrix.a, matrix.d),
-        frame(.34, dx * .54, 1.22, .90),
-        frame(.65, -Math.sign(dx) * 3, .94, 1.045),
-        frame(.84, Math.sign(dx), 1.025, .988),
-        frame(1, 0, 1, 1)
+        frame(0, dx, matrix.a * from.offsetWidth / width, matrix.d, dy),
+        frame(.34, dx * .54, vertical ? .92 : 1.22, vertical ? 1.18 : .90, dy * .54),
+        frame(.65, -Math.sign(dx) * 3, .94, 1.045, -Math.sign(dy) * 2),
+        frame(.84, Math.sign(dx), 1.025, .988, Math.sign(dy)),
+        frame(1, 0, 1, 1, 0)
       ], { duration: Math.abs(dx) > width * 1.4 ? 490 : 420 })
     }
     index = next
@@ -554,6 +559,7 @@ function capsuleController() {
 }
 const selectMainCapsule = capsuleController()
 const selectNeighborCapsule = capsuleController()
+const selectActivityCapsule = capsuleController()
 
 function render() {
   if (!page) return
@@ -567,13 +573,14 @@ function render() {
   const selection = focusId && (active.tagName === 'TEXTAREA' || ['text', 'search', 'url', 'tel', 'password'].includes(active.type))
     ? [active.selectionStart, active.selectionEnd] : null
   const scrollPositions = Array.from(pageRoot.querySelectorAll('.native-swiper')).map(element => [element.scrollLeft, element.scrollTop])
-  const oldPill = pageRoot.querySelector('.neighbor-tab .selection-capsule')
+  const oldPill = pageRoot.querySelector('.neighbor-tab .selection-capsule, .activity-filter .selection-capsule')
   const previousTransform = oldPill?.getAnimations?.().length ? getComputedStyle(oldPill).transform : null
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.empty')?.setAttribute('aria-busy', 'true')
   selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
+  selectActivityCapsule(pageRoot.querySelector('.activity-filter.selected'), previousTransform)
   if (focusId) {
     const target = pageRoot.querySelector('[data-native-id="' + CSS.escape(focusId) + '"]')
     target?.focus({ preventScroll: true })
@@ -606,6 +613,15 @@ async function visit(url, mode = 'push', swapping = false) {
     pageStack.length = 0
   } else if (mode === 'replace') pageStack.pop()?.onUnload?.()
   page = loadPage(route)
+  // The card transition snapshots the first render, before activityBoard resolves.
+  if (route === 'pages/activities/index') {
+    const view = normalized.searchParams.get('view')
+    Object.assign(page.data, {
+      role: sessionRole, large: wx.getStorageSync('binhe.garden.formal.large') === true,
+      mine: view === 'mine', registered: view === 'registered',
+      showGroups: view === 'mine' || view === 'groups'
+    })
+  }
   page.url = normalized.pathname + normalized.search
   page.title = source.pages[route].config.navigationBarTitleText
   pageStack.push(page)
@@ -924,6 +940,7 @@ swiperTimer = setInterval(() => {
 fetch('/api/session').then(async response => {
   if (!response.ok) { location.href = '/login'; return }
   const account = await response.json()
+  sessionRole = account.role
   if (account.role === 'admin') { location.href = '/login'; return }
   if (account.role === 'office' && innerWidth >= 900 && !location.hash) { location.href = '/workbench'; return }
   const route = location.hash.slice(1)
