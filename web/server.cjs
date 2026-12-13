@@ -146,22 +146,7 @@ async function update(db, login, action, data) {
   })
 }
 
-async function initialize() {
-  const source = process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data')
-  const data = source === '/mnt/workspace/binhe-web'
-    ? await require('./recover-20261213.cjs').recover(source)
-    : source
-  let starting = true
-  const db = new PGlite(data, {
-    onStderr(line) {
-      if (starting && /FATAL|PANIC|ERROR|could not|invalid|denied/i.test(line)) {
-        console.error('Database startup:', line.slice(0, 240))
-      }
-      return false
-    }
-  })
-  await db.waitReady
-  starting = false
+async function installSchema(db) {
   await db.exec(`
     DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
@@ -185,6 +170,26 @@ async function initialize() {
     );
     CREATE TABLE IF NOT EXISTS binhe.web_settings (key text PRIMARY KEY, value text NOT NULL);
   `)
+}
+
+async function initialize() {
+  const source = process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data')
+  const hosted = source === '/mnt/workspace/binhe-web'
+  const data = hosted
+    ? await require('./rebuild-catalog.cjs').rebuild(source + '-recovered-20261213', source + '-catalog-20261213', installSchema)
+    : source
+  let starting = true
+  const db = new PGlite(data, {
+    onStderr(line) {
+      if (starting && /FATAL|PANIC|ERROR|could not|invalid|denied/i.test(line)) {
+        console.error('Database startup:', line.slice(0, 240))
+      }
+      return false
+    }
+  })
+  await db.waitReady
+  starting = false
+  if (!hosted) await installSchema(db)
   await db.query("INSERT INTO binhe.web_settings VALUES ('invite-key',$1) ON CONFLICT DO NOTHING", [randomBytes(32).toString('hex')])
   const { rows: admins } = await db.query('SELECT login FROM binhe.web_users WHERE admin LIMIT 1')
   if (!admins.length) {
