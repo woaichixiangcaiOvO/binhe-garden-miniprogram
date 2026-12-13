@@ -45,7 +45,15 @@ function createCommunity(db, secret) {
       const { operation, caller, input } = JSON.parse(options.body)
       try {
         const { rows } = await db.query(`SELECT public.${key}($1,$2,$3::jsonb) AS value`, [operation, caller, input])
-        return Response.json(rows[0].value)
+        const value = rows[0].value
+        if (key === 'binhe_activity' && value?.rows?.length) {
+          const counts = await db.query('SELECT activity_id, count(*)::int AS n FROM binhe.activity_signups WHERE activity_id = ANY($1::int[]) GROUP BY activity_id', [value.rows.map(row => row.id)])
+          for (const row of value.rows) {
+            const joined = counts.rows.find(c => c.activity_id === row.id)?.n || 0
+            if (Number.isInteger(row.remaining)) row.capacity = joined + row.remaining
+          }
+        }
+        return Response.json(value)
       } catch (error) {
         if (error.code === 'PT422') return Response.json({ code: error.code, message: error.message }, { status: 422 })
         throw error

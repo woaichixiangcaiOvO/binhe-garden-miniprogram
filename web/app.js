@@ -460,3 +460,11 @@ setInterval(() => {
   if (profile && profile.role !== 'admin' && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
 }, 6000)
 api('session').then(showProfile).catch(() => showLogin())
+
+byId('peek').onclick = event => {
+  const show = event.target.getAttribute('aria-pressed') !== 'true'
+  for (const field of document.querySelectorAll('#classroom [autocomplete="new-password"]')) field.type = show ? 'text' : 'password'
+  event.target.setAttribute('aria-pressed', String(show))
+  event.target.textContent = show ? '隐藏密码' : '显示密码'
+}
+byId('classroom').addEventListener('reset',()=>{if(byId('peek').getAttribute('aria-pressed')==='true') byId('peek').click()})

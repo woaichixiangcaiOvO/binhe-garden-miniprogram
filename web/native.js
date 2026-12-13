@@ -667,6 +667,7 @@ function render() {
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
   if (classroomSession && page.route === 'pages/me/index') classroomProfile()
+  refinePage(page)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
   selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
@@ -1046,3 +1047,83 @@ function syncHeaderFold() {
 }
 window.addEventListener('scroll', syncHeaderFold, { passive: true })
 syncHeaderFold()
+
+function note(text, style='context-note'){
+  const el=document.createElement('div')
+  el.className=style
+  el.textContent=text
+  return el
+}
+function refinePage(owner){
+  const d=owner.data, find=s=>pageRoot.querySelector(s), all=s=>Array.from(pageRoot.querySelectorAll(s))
+  const role=sessionRole
+  pageRoot.dataset.role=role
+  if(find('.home-welcome')){
+    const hour=new Date().getHours()
+    find('.welcome-place').textContent=(hour<6?'夜深了':hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好')+' · '+roleNames[role]
+    const order=find('.current-order'), notice=find('.notice-hero')
+    if(order && notice && order.previousElementSibling?.classList.contains('home-section')) notice.before(order.previousElementSibling,order)
+    if(role==='office'||role==='worker'){
+      const box=makeButton('',()=>find('.service.repairs')?.click())
+      box.className='work-count'
+      find('.home-welcome').after(box)
+      const paint=orders=>{
+        const states=role==='office'?{waiting:'待派单',assigned:'待接手',working:'维修中',repaired:'待确认'}:{assigned:'待开始',working:'维修中',repaired:'待确认'}
+        box.replaceChildren(...Object.entries(states).map(([key,name])=>note(orders.filter(o=>o.state===key).length+'\n'+name,'count')))
+      }
+      if(owner.totals) paint(owner.totals)
+      if(!owner.countRequest){
+        owner.countRequest=wx.cloud.callFunction({data:{action:'repairs',data:{}}}).then(({result})=>{
+          if(result.ok && page===owner){
+            owner.totals=result.value.orders
+            const live=find('.work-count')
+            if(live){paint(owner.totals);live.replaceChildren(...box.children)}
+          }
+        }).catch(()=>{}).finally(()=>{owner.countRequest=null})
+      }
+    }
+  }
+  for(const post of all('.post')){
+    const report=post.querySelector('.report-action')
+    if(report){
+      const menu=document.createElement('details'), more=document.createElement('summary')
+      more.textContent='•••';more.setAttribute('aria-label','更多动态操作')
+      menu.append(more,report);post.prepend(menu)
+    }
+  }
+  const tasks=(d.aidSections||[]).flatMap(s=>s.tasks)
+  all('.aid-row').forEach((row,i)=>{
+    const t=tasks[i];if(!t)return
+    row.dataset.state=t.state
+    const meta=row.querySelector('.aid-meta')
+    meta?.prepend(note((t.author||'邻')[0],'aid-initial'))
+    if(!t.own && t.state==='open' && role==='resident' && t.status==='published')meta?.append(note('我可以帮忙 ›','aid-cta'))
+  })
+  if(d.tab==='clubs'&&!d.loading&&!d.error)find('.neighbor-banner')?.after(note('加入小组认识邻居，参加活动需单独报名。'))
+  all('.activity-row').forEach((row,i)=>{
+    const a=d.items?.[i];if(!a?.capacity)return
+    const count=a.capacity-a.remaining
+    const meter=document.createElement('progress');meter.max=a.capacity;meter.value=count
+    meter.setAttribute('aria-label','已报名比例')
+    const line=note(count+' / '+a.capacity+' 人报名','attendance');line.append(meter)
+    row.append(line)
+  })
+  if(d.kind==='repair'&&find('.repair-picker')){
+    const f=d.fields||{}
+    find('.ui-form').prepend(note(!f.place?'1 / 3　先选择设施所在区域':!f.body?.trim()?'2 / 3　描述故障和具体位置':'3 / 3　核对信息后提交，可附现场照片'))
+  }
+  if(owner.route==='pages/repair-detail/index'&&d.order){
+    const steps={waiting:'物业派单',assigned:'维修人员接手',working:'维修人员提交结果',repaired:'住户确认',confirmed:'已完成',closed:'已结束'}
+    const i=Object.keys(steps).indexOf(d.order.state)
+    if(i>=0){
+      const bar=note(i<4?'下一步 · '+steps[d.order.state]:steps[d.order.state])
+      const meter=document.createElement('progress');meter.max=5;meter.value=Math.min(i+1,5);meter.setAttribute('aria-label','报修进度');bar.append(meter)
+      find('.page')?.prepend(bar)
+    }
+  }
+  if(!d.loading&&!d.error)for(const empty of all('.empty,.clubs-status')){
+    if(!/暂无|还没有|暂时没有|没有找到/.test(empty.textContent))continue
+    empty.classList.add('bird-empty')
+    if(find('.neighbors .floating'))empty.setAttribute('aria-description','点击下方按钮发布求助')
+  }
+}

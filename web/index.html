@@ -20,7 +20,7 @@
   </header>
   <main>
     <section class="hero">
-      <div><p>钱塘滨和花园</p><h1>欢迎来到滨和花园</h1></div>
+      <div><p>社区服务 · 课堂体验</p><h1>欢迎来到滨和花园</h1></div>
     </section>
     <nav id="auth-tabs" aria-label="账号入口" hidden>
       <button type="button" aria-pressed="true">登录</button><button type="button" aria-pressed="false">注册</button>
@@ -35,7 +35,7 @@
     <form id="classroom" class="panel" hidden>
       <label>用户名<input name="login" placeholder="4–20 位字母、数字或 . _ -" minlength="4" maxlength="20" autocomplete="username" autocapitalize="none" required></label>
       <label>密码<input name="password" type="password" minlength="8" maxlength="64" placeholder="8–64 位，请勿使用常用密码" autocomplete="new-password" required></label>
-      <label>确认密码<input name="confirm" type="password" placeholder="再次输入密码" maxlength="64" autocomplete="new-password" required></label>
+      <button id="peek" type="button" aria-pressed="false">显示密码</button><label>确认密码<input name="confirm" type="password" placeholder="再次输入密码" maxlength="64" autocomplete="new-password" required></label>
       <fieldset><legend>选择体验身份</legend>
         <label><input type="radio" name="role" value="resident" checked><i class="bird resident"></i>住户</label>
         <label><input type="radio" name="role" value="office"><i class="bird office"></i>物业</label>

@@ -279,3 +279,8 @@ body:not([data-role]) #feedback:not(:empty) { position:sticky; top:4px; z-index:
 .panel :is(h1,h2,h3){color:#18212f;font-weight:650}
 .panel :is(input,textarea,select){border-radius:14px}
 .panel .muted{color:#586475}
+
+#peek{display:block;margin:-8px 0 0 auto;background:none;color:#005bb8;font-size:14px;min-height:36px;padding:4px 8px;width:auto}
+#classroom label:has(:checked){background:#e4f8f1;outline:2px solid #087451}
+#classroom label:has([value=office]:checked){background:#e6f2ff;outline-color:#005bb8}
+#classroom label:has([value=worker]:checked){background:#fff3df;outline-color:#984800}

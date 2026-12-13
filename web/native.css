@@ -677,3 +677,31 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 .native-header button svg{width:24px;height:24px;vertical-align:middle;display:block;margin:auto}
 @media(prefers-reduced-transparency:reduce){
 #native-tabs,#native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters),.native-header #native-refresh{background:#edf4fa!important;backdrop-filter:none!important}}
+
+#native-page .aid-filters{padding:2px;background:#edf1f5;gap:2px}
+#native-page .aid-filter{min-height:38px;padding:6px 12px}
+#native-page .post{position:relative;padding:16px}
+#native-page .post details{position:absolute;right:12px;top:12px;z-index:2}
+.post summary{cursor:pointer;list-style:none;color:#586475;text-align:right;padding:10px}
+.post details[open]{background:white;box-shadow:0 4px 16px #21364c1f;border-radius:14px}
+#native-page .post .reply{background:#f2f6fa;padding:8px 12px;margin:0;border-radius:8px}
+#native-page .post-action.liked{color:var(--like)}
+#native-page .post-actions{gap:20px;padding-top:8px;border-top:1px solid #edf1f4}
+.aid-initial{border-radius:50%;background:#e6f4ff;color:#005bb8;width:28px;line-height:28px;text-align:center;flex:none;margin-right:8px}
+.aid-cta{color:var(--action);font-weight:600;font-size:14px}
+#native-page .aid-row[data-state=open] .badge{color:var(--pending);background:#fff2dd}
+#native-page .aid-row[data-state=helping] .badge{color:var(--action);background:#eef7ff}
+#native-page .aid-row[data-state=done] .badge{color:var(--done);background:#e4f8f1}
+#native-page .context-note,#native-page .work-count{display:flex;flex-wrap:wrap;justify-content:space-around;background:#eaf5ff;color:#174d7e;border-radius:18px;padding:12px;margin:8px 0 16px;font-size:14px;line-height:1.6;width:100%;box-sizing:border-box}
+#native-page .work-count:empty{display:none}
+.count{white-space:pre;text-align:center}
+.count::first-line{font-weight:700;font-size:21px}
+#native-page .activity-row:has(.attendance){flex-wrap:wrap}
+.attendance{font-size:14px;color:#586475;flex-basis:100%;grid-column:1/-1;width:100%}
+#native-page progress{display:block;width:100%;height:6px;accent-color:#087451;margin-top:6px}
+#native-page[data-role=office] .profile-head{background:#dcefff;--pos:center}
+#native-page[data-role=worker] .profile-head{background:#ffedd2;--pos:right}
+#native-page:is([data-role=office],[data-role=worker]) .profile-head :is(.profile-art,.profile-shade){opacity:.12}
+#native-page:is([data-role=office],[data-role=worker]) .profile-head .avatar{content:url(/assets/binbin-roles.webp);object-fit:cover;object-position:var(--pos);background:white}
+#native-page .bird-empty::before{content:'';display:block;margin:0 auto 8px;width:84px;height:88px;background:url(/assets/binhe-binbin.webp) center/contain no-repeat}
+#native-page .bird-empty button{display:block;color:var(--action);margin:8px auto}
