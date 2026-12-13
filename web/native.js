@@ -189,6 +189,43 @@ function normalize(base, request) {
   return result.join('/').replace(/\.js$/, '') + '.js'
 }
 
+// One neighborhood visit owns its reads. A refresh replaces the whole generation
+// so a late prefetch cannot overwrite a successful mutation or a new session.
+function neighborhoodBoards(instance) {
+  let boards = new Map()
+  let role
+  function read(tab, mine) {
+    const key = tab === 'aid' && mine ? 'mine' : tab
+    const previous = boards.get(key)
+    if (previous?.pending || Date.now() - previous?.time < 15000) return previous
+    const entry = { pending: true, snapshot: previous?.snapshot }
+    boards.set(key, entry)
+    entry.ready = role.then(value => instance.readBoard(tab, mine, value)).then(result => {
+      entry.snapshot = result
+      entry.time = Date.now()
+      return result
+    }).finally(() => { entry.pending = false })
+    return entry
+  }
+  return {
+    open(tab, mine, switching) {
+      if (!switching || !role) {
+        boards = new Map()
+        role = wx.cloud.callFunction({ data: { action: 'session', data: {} } }).then(({ result }) => {
+          if (!result.ok) throw new Error(result.message)
+          return result.value.role
+        })
+        const selected = read(tab, mine)
+        for (const other of ['feed', 'aid', 'clubs']) {
+          if (other !== tab) read(other, false).ready.catch(() => {})
+        }
+        return selected
+      }
+      return read(tab, mine)
+    }
+  }
+}
+
 function loadPage(route) {
   const cache = new Map()
   let definition
@@ -215,6 +252,7 @@ function loadPage(route) {
     if (page === instance) queueRender()
     if (complete) queueMicrotask(complete)
   }
+  if (route === 'pages/neighbors/index') instance.webBoards = neighborhoodBoards(instance)
   return instance
 }
 
@@ -585,7 +623,7 @@ function render() {
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
   if (before) animateChanges(before)
-  if (page.data.loading) pageRoot.querySelector('.empty')?.setAttribute('aria-busy', 'true')
+  if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
   selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
   selectActivityCapsule(pageRoot.querySelector('.activity-filter.selected'), previousTransform)
   if (focusId) {

@@ -21,46 +21,39 @@ Page({
   },
   onHide() { if (this.data.commentId && !this.data.pending) this.closeComment() },
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
-  async refresh() {
-    const request = (this.boardRequest || 0) + 1
-    this.boardRequest = request
+  async readBoard(tab, mine, role) {
+    if (tab === 'clubs') {
+      const { rows } = await activities.browse()
+      return { upcoming: rows[0] || null }
+    }
+    if (!role) role = (await cloud.call('session')).role
+    if (role !== 'resident' && role !== 'office') return { role, posts: [], aidSections: [] }
+    const officeFeed = role === 'office' && tab === 'feed'
+    const rows = await cloud.call(officeFeed ? 'publishedPosts' : tab === 'feed' ? 'neighborhoodFeed' : 'aidBoard', { mine })
+    if (tab === 'feed') return { role, posts: rows.map(neighbor.feedPost), morePostsAvailable: officeFeed && rows.length === 20 }
+    const tasks = rows.map(neighbor.aidSummary)
+    if (mine) return { role, aidSections: tasks.length ? [{ title: '', tasks }] : [] }
+    const available = []
+    const other = []
+    for (const task of tasks) {
+      const section = task.status === 'published' && task.state === 'open' && !task.own ? available : other
+      section.push(task)
+    }
+    return { role, aidSections: [{ title: '可以帮忙', tasks: available }, { title: '其他求助', tasks: other }]
+      .filter(section => section.tasks.length) }
+  },
+  async refresh(reason) {
+    const request = this.boardRequest = (this.boardRequest || 0) + 1
     const { tab, mine } = this.data
-    this.setData({ large: cloud.large(), loading: true, error: '' })
+    const board = this.webBoards?.open(tab, mine, reason === 'switch')
+    this.setData({ large: cloud.large(), loading: !board?.snapshot, error: '', ...board?.snapshot })
     try {
-      if (tab === 'clubs') {
-        const { rows } = await activities.browse()
-        if (this.boardRequest === request) this.setData({ upcoming: rows[0] || null })
-        return
-      }
-      const { role } = await cloud.call('session')
+      const result = await (board ? board.ready : this.readBoard(tab, mine))
       if (this.boardRequest !== request) return
-      this.setData({ role })
-      const officeFeed = role === 'office' && tab === 'feed'
-      if (role !== 'resident' && role !== 'office') return
-      const rows = await cloud.call(officeFeed ? 'publishedPosts' : tab === 'feed' ? 'neighborhoodFeed' : 'aidBoard', { mine })
-      if (this.boardRequest !== request) return
-      if (tab === 'feed') {
-        this.photoRetries = new Set()
-        this.setData({ posts: rows.map(neighbor.feedPost), morePostsAvailable: officeFeed && rows.length === 20 })
-      } else {
-        const tasks = rows.map(neighbor.aidSummary)
-        if (mine) {
-          this.setData({ aidSections: tasks.length ? [{ title: '', tasks }] : [] })
-        } else {
-          const available = []
-          const other = []
-          for (const task of tasks) {
-            const section = task.status === 'published' && task.state === 'open' && !task.own ? available : other
-            section.push(task)
-          }
-          this.setData({ aidSections: [{ title: '可以帮忙', tasks: available }, { title: '其他求助', tasks: other }]
-            .filter(section => section.tasks.length) })
-        }
-      }
+      if (tab === 'feed') this.photoRetries = new Set()
+      this.setData({ ...result, loading: false })
     } catch (error) {
-      if (this.boardRequest === request) this.setData({ error: error.message || '暂时无法加载，请重试' })
-    } finally {
-      if (this.boardRequest === request) this.setData({ loading: false })
+      if (this.boardRequest === request) this.setData({ loading: false, error: error.message || '暂时无法加载，请重试' })
     }
   },
   select(event) {
@@ -68,13 +61,13 @@ Page({
     if (tab === this.data.tab || this.data.pending) return
     if (this.data.commentId) this.closeComment()
     this.setData({ tab, mine: false, banner: banners[tab] })
-    return this.refresh()
+    return this.refresh('switch')
   },
   filter(event) {
     const mine = event.currentTarget.dataset.mine === 'yes'
     if (mine === this.data.mine) return
     this.setData({ mine })
-    return this.refresh()
+    return this.refresh('switch')
   },
   activities() { ui.open('activities', { view: 'groups' }) },
   openUpcoming() { ui.open('activities') },

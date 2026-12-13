@@ -520,7 +520,7 @@ body:not(.native-has-tabs) .native-header button {
 /* Keep the mascot independent of both the river and the text. */
 #native-page .home-welcome::after {
   content: ""; position: absolute; pointer-events: none;
-  width: min(45%, 178px); aspect-ratio: 1; bottom: 4%; right: 4%;
+  width: min(36%, 140px); aspect-ratio: 1; bottom: 4%; right: 7%;
   background: url(/assets/binhe-binbin.webp) center / contain no-repeat;
   transform-origin: 50% 88%;
 }
@@ -613,7 +613,7 @@ body:not(.native-has-tabs) .native-header { min-height: 52px; }
 body:not(.native-has-tabs) .native-header strong { font-size: calc(17px - var(--header-fold, 0) * 1px); }
 #native-page .page:not(.flush, .home, .neighbors, .me) { padding-top: 9px; }
 #native-page :is(.notice-banner, .office-banner) { height: clamp(60px,16vw,76px); margin-bottom: 8px; }
-#native-page .activity-intro { min-height: 64px; padding: 14px 16px; }
+#native-page .activity-page .activity-intro { display: none; }
 #native-page .page > :is(.activity-filters, .office-repair-tabs, .repair-filters, .segmented) {
   position: sticky; top: 52px; z-index: 9;
   background: #ededf1ec; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -628,3 +628,11 @@ body:not(.native-has-tabs) .native-header strong { font-size: calc(17px - var(--
 #native-page .neighbors::before { opacity: max(0, calc(1 - 2 * var(--header-fold, 0))); }
 #native-page :is(button, input, textarea, select) { scroll-margin-top: 64px; }
 #native-page :is(.feed, .aid-list, .activity-row, .office-order-row) button { scroll-margin-top: 124px; }
+
+#native-page .neighbors > :is(.empty, .clubs-status)[aria-busy=true] {
+  position: relative; margin: 12px 0; padding: 0; height: 98px; border-radius: 22px;
+  color: transparent; background:
+    linear-gradient(#e8edf3 0 0) 16px 21px / 32% 14px no-repeat,
+    linear-gradient(#eff3f7 0 0) 16px 52px / 78% 10px no-repeat,
+    linear-gradient(#eff3f7 0 0) 16px 72px / 55% 10px no-repeat, #fff;
+}
