@@ -357,6 +357,12 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
   else if (item.tag === 'map') renderMap(element, attributes, scope)
   else children(item.children, scope, element, templates, id)
   if (element.classList.contains('post-action') && attributes.bindtap === 'like') {
+    element.querySelector('.post-heart').innerHTML = `
+      <svg viewBox="0 0 26 26" focusable="false">
+        <path class="heart-body" d="M13 7C9 1 1.8 4 1.8 10.3C1.8 15 7 20 11 22.4Q13 23.6 15 22.4C19 20 24.2 15 24.2 10.3C24.2 4 17 1 13 7Z"/>
+        <path class="heart-shine" d="M5.6 10Q5.9 7.7 8 7.5"/>
+        <path fill="#ffae32" d="M21 0Q21.6 3.5 25 4Q21.6 4.5 21 8Q20.4 4.5 17 4Q20.4 3.5 21 0Z"/>
+      </svg>`.trim()
     const label = element.lastElementChild
     const count = document.createElement('span')
     count.className = 'like-count'
@@ -566,6 +572,7 @@ function render() {
   if (composingField && document.activeElement === composingField) return
   const before = renderedPage === page && !reducedMotion.matches && pageRoot.animate ? captureChanges() : null
   renderedPage = page
+  document.body.classList.toggle('writing-comment', !!page.data.commentId)
   document.body.style.setProperty('--native-keyboard', Math.max(0, Number(page.data.keyboard) || 0) + 'px')
   const current = source.pages[page.route]
   const active = document.activeElement
