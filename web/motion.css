@@ -203,3 +203,67 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   input[type=checkbox].jelly:not(:checked), input[type=checkbox].jelly:not(:checked)::before { animation-direction: reverse; }
 }
 input[type=checkbox].jelly, input[type=checkbox].jelly::before { animation-delay: var(--jelly-delay, 0ms); }
+
+.route-glyph {
+  position: fixed; z-index: 45; pointer-events: none; width: 48px; height: 48px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: #007aff; color: white; font: 32px/1 system-ui;
+  box-shadow: 0 3px 15px #0059a524, inset 0 1px 2px #fff9;
+}
+.route-glyph:empty::before {
+  content: ""; width: 29px; height: 29px;
+  background: var(--ink); mask: var(--shape) center / contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-turn]::view-transition { pointer-events: none; }
+  html[data-turn]::view-transition-image-pair(root) { isolation: isolate; }
+  html[data-turn]::view-transition-old(root), html[data-turn]::view-transition-new(root) {
+    mix-blend-mode: normal; animation: none;
+  }
+  html[data-turn=card]::view-transition-new(root) { animation: card-open 385ms cubic-bezier(.2,.78,.23,1) both; }
+  html[data-turn=card]::view-transition-old(root) { animation: card-depth 380ms ease-out both; }
+  @keyframes card-open {
+    from { clip-path: inset(var(--turn-inset) round 23px); }
+    to { clip-path: inset(0 round 0); }
+  }
+  @keyframes card-depth { to { scale: .97; filter: brightness(.9); } }
+  html[data-turn=back]::view-transition-old(root) {
+    z-index: 2; box-shadow: -8px 0 30px #142f501f;
+    animation: page-leave 365ms cubic-bezier(.25,.75,.2,1) both;
+  }
+  html[data-turn=back]::view-transition-new(root) {
+    animation: page-reveal 380ms 18ms cubic-bezier(.2,.78,.23,1) both;
+  }
+  @keyframes page-leave { to { transform: translateX(101%); } }
+  @keyframes page-reveal { from { transform: translateX(-19%); filter: brightness(.9); } }
+  #native-dialog[open][aria-label="更多操作"] {
+    transform-origin: top right; animation: menu-unfold 315ms cubic-bezier(.18,.85,.23,1.06);
+  }
+  @keyframes menu-unfold { from { opacity: .2; scale: .67 .35; } }
+  #native-dialog[open][aria-label="更多操作"] button,
+  #native-dialog[open][aria-label="用户隐私保护指引"] > * {
+    animation: menu-row-in 245ms 65ms ease-out backwards;
+  }
+  #native-dialog[open] > :nth-child(2) { animation-delay: 105ms; }
+  #native-dialog[open] > :nth-child(3) { animation-delay: 145ms; }
+  @keyframes menu-row-in { from { translate: 0 9px; opacity: 0; } }
+  #native-dialog[open][aria-label="用户隐私保护指引"] {
+    animation: sheet-grow 395ms cubic-bezier(.19,.81,.19,1);
+  }
+  @keyframes sheet-grow { from { translate: 0 28vh; clip-path: inset(60% 5% 0 round 26px); opacity: .45; } }
+}
+#native-dialog[aria-label="用户隐私保护指引"] {
+  width: min(100%, 500px);
+  max-width: 100%;
+  height: var(--native-visible-height, 100dvh);
+  max-height: var(--native-visible-height, 100dvh);
+  border-radius: 0;
+  padding-block: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+}
+#native-dialog[aria-label="用户隐私保护指引"] .native-dialog-actions {
+  position: sticky; bottom: 0; background: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #native-dialog[open][aria-label="更多操作"] > button:nth-child(2) { animation-delay: 105ms; }
+  #native-dialog[open][aria-label="更多操作"] > button:nth-child(3) { animation-delay: 145ms; }
+}

@@ -26,16 +26,91 @@ let restoringHistory = false
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let composingField = null
 
+let navigationOrigin
+let currentTransition
+const routeEase = 'cubic-bezier(.2,.78,.23,1)'
+pageRoot.addEventListener('click', event => {
+  const button = event.target.closest('button')
+  if (!button || reducedMotion.matches) return
+  const origin = { button, rect: button.getBoundingClientRect() }
+  navigationOrigin = origin
+  // A microtask can run between capture and the target click handler.
+  setTimeout(() => { if (navigationOrigin === origin) navigationOrigin = null }, 0)
+}, true)
+
+function turnPage(kind, rect, update) {
+  const root = document.documentElement
+  currentTransition?.skipTransition()
+  root.dataset.turn = kind
+  if (rect) {
+    const edge = [rect.top, innerWidth - rect.right, innerHeight - rect.bottom, rect.left]
+    root.style.setProperty('--turn-inset', edge.map(v => Math.max(0,v) + 'px').join(' '))
+  }
+  // Snapshot only the synchronous route swap. Network responses stay live.
+  let pending
+  const transition = document.startViewTransition(() => { pending = update() })
+  currentTransition = transition
+  transition.finished.finally(() => {
+    if (currentTransition !== transition) return
+    currentTransition = null
+    delete root.dataset.turn
+    root.style.removeProperty('--turn-inset')
+  })
+  return transition.updateCallbackDone.then(() => pending)
+}
+
+function flyToTitle(button) {
+  const grid = button.closest('.service-grid')
+  const icons = grid ? [...grid.querySelectorAll('.service-icon-wrap')] : [button]
+  const positions = icons.map(icon => icon.getBoundingClientRect())
+  const copies = icons.map(icon => {
+    const copy = document.createElement('div')
+    copy.className = 'route-glyph'
+    copy.inert = true
+    copy.setAttribute('aria-hidden','true')
+    if (grid) {
+      const style = getComputedStyle(icon)
+      copy.style.background = style.backgroundColor
+      const glyph = getComputedStyle(icon.querySelector('img'))
+      copy.style.setProperty('--ink', glyph.backgroundColor)
+      copy.style.setProperty('--shape', glyph.maskImage)
+    } else copy.textContent = '+'
+    return copy
+  })
+  return () => {
+    const title = document.getElementById('native-title').getBoundingClientRect()
+    copies.forEach((copy,i) => {
+      const r = positions[i]
+      const x = r.left + r.width/2 - 24
+      const y = r.top + r.height/2 - 24
+      const target = title.width ? title.left - 30 : innerWidth/2
+      const dx = (grid ? innerWidth/2 + (i-(copies.length-1)/2)*32 : target) - x - 24
+      const dy = (title.height ? title.top + title.height/2 : 26) - y - 24
+      copy.style.left = x + 'px'
+      copy.style.top = y + 'px'
+      document.body.append(copy)
+      const animation = copy.animate([
+        { transform:'none', opacity:1 },
+        { transform:'translate('+dx*.55+'px,'+dy*.52+'px) scale('+(grid ? .82 : 1.17)+')', offset:.38 },
+        { transform:'translate('+dx+'px,'+dy+'px) scale(.52)', opacity:1, offset:.8 },
+        { transform:'translate('+dx+'px,'+dy+'px) scale(.35)', opacity:0 }
+      ], {duration: grid ? 390 : 470, delay:i*32, fill:'both', easing:routeEase})
+      animation.onfinish = animation.oncancel = () => copy.remove()
+    })
+  }
+}
+
 function animateNavigation(direction) {
   if (reducedMotion.matches || !pageRoot.animate) return
   pageRoot.getAnimations().forEach(animation => animation.cancel())
   // Only fade the root. A transformed root would also move fixed action bars.
   pageRoot.animate([{ opacity: .38 }, { opacity: 1 }], { duration: 190, easing: 'ease-out' })
+  let order = 0
   for (const item of pageRoot.querySelectorAll('.page > :not(.fixed, .floating, .mask, .comment-bar, .neighbor-tabs)')) {
     if (item.getBoundingClientRect().top > innerHeight) break
     const offset = direction === 'tab' ? '0 7px' : direction === 'back' ? '-12px 0' : '16px 0'
     item.animate([{ translate: offset }, { translate: '0 0' }], {
-      duration: 245, easing: 'cubic-bezier(.2,.8,.25,1)'
+      duration: 245, delay: Math.min(order++,5)*23, fill:'backwards', easing: routeEase
     })
   }
 }
@@ -510,11 +585,20 @@ function render() {
   })
 }
 
-async function visit(url, mode = 'push') {
+async function visit(url, mode = 'push', swapping = false) {
   const normalized = new URL(url, 'https://local')
   const route = normalized.pathname.replace(/^\//, '')
   if (!source.pages[route]) { toast('页面路径无效'); return }
   composingField = null
+  const origin = navigationOrigin
+  navigationOrigin = null
+  let fly
+  if (!swapping && origin && !reducedMotion.matches) {
+    if (origin.button.matches('.service, .fab')) fly = flyToTitle(origin.button)
+    else if (document.startViewTransition && mode === 'push') {
+      return turnPage('card', origin.rect, () => visit(url, mode, true))
+    }
+  }
   if (page) page.scrollTop = scrollY
   page?.onHide?.()
   if (mode === 'tab' || mode === 'history') {
@@ -544,7 +628,8 @@ async function visit(url, mode = 'push') {
   historyReady = true
   render()
   window.scrollTo(0, 0)
-  animateNavigation(tab ? 'tab' : 'forward')
+  if (!swapping) animateNavigation(tab ? 'tab' : 'forward')
+  fly?.()
   const current = page
   try {
     await current.onLoad?.(Object.fromEntries(normalized.searchParams))
@@ -553,11 +638,14 @@ async function visit(url, mode = 'push') {
   catch (error) { toast(error.message) }
 }
 
-function back({ delta = 1, fail, fromHistory = false } = {}) {
+function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
   if (pageStack.length < 2) {
     if (history.state?.binheDepth > 0) { history.go(-Math.min(delta, history.state.binheDepth)); return }
     if (fail) return fail()
     return visit('/pages/home/index', 'tab')
+  }
+  if (!swapping && !reducedMotion.matches && document.startViewTransition) {
+    return turnPage('back', null, () => back({ delta, fail, fromHistory, swapping:true }))
   }
   const count = Math.min(delta, pageStack.length - 1)
   for (let index = 0; index < count; index++) pageStack.pop()?.onUnload?.()
@@ -576,7 +664,7 @@ function back({ delta = 1, fail, fromHistory = false } = {}) {
   composingField = null
   render()
   window.scrollTo(0, page.scrollTop || 0)
-  animateNavigation('back')
+  if (!swapping) animateNavigation('back')
   Promise.resolve(page.onShow?.()).catch(error => toast(error.message))
 }
 
