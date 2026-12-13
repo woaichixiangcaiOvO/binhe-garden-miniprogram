@@ -655,3 +655,25 @@ body:not(.native-has-tabs) .native-header strong { font-size: calc(17px - var(--
 #native-dialog[aria-label="切换体验身份"] button[data-role]:disabled { background:#dcefff; color:#005bb8; opacity:1; }
 #native-dialog[aria-label="切换体验身份"] button:last-child { width:100%; margin-top:10px; }
 @media(max-width:355px) { #native-page .class-switch { gap:5px; padding-inline:9px; font-size:14px; } }
+
+#native-page {color:#303846;--action:#005bb8;--done:#087451;--pending:#984800;--urgent:#bb2836;--like:#cb285c}
+#native-page :is(.title,.section-title,.page-title,.strong){color:#18212f;font-weight:650}
+#native-page :is(.muted,.meta,.time){color:#586475}
+#native-page .hint{color:#667085}
+#native-page .card{border-radius:24px;padding:16px}
+#native-page :is(.order-card,.post-card,.activity-card){border-radius:18px;padding:16px}
+#native-page :is(input,textarea,.post-image,.activity-cover){border-radius:14px}
+#native-page :is(.badge,.tag){border-radius:8px}
+#native-page .space-top{margin-top:16px}
+#native-page .bottom-space{margin-bottom:12px}
+#native-page .link{color:var(--action)}
+#native-page .success{color:var(--done)}
+#native-page .warning{color:var(--pending)}
+#native-page .danger{color:var(--urgent)}
+#native-tabs,#native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters),.native-header #native-refresh{
+background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filter:blur(var(--blur,8px)) saturate(120%)}
+#native-tabs{--blur:22px}
+#native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters){--blur:14px}
+.native-header button svg{width:24px;height:24px;vertical-align:middle;display:block;margin:auto}
+@media(prefers-reduced-transparency:reduce){
+#native-tabs,#native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters),.native-header #native-refresh{background:#edf4fa!important;backdrop-filter:none!important}}

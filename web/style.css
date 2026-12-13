@@ -274,3 +274,8 @@ body:not([data-role]) #feedback:not(:empty) { position:sticky; top:4px; z-index:
   #classroom :checked + .bird, #welcome-card:not([hidden]) { animation: welcome-in .42s cubic-bezier(.2,.9,.35,1.4); }
   @keyframes welcome-in { from {opacity:.3; transform:translateY(8px) scale(.86)} }
 }
+
+.panel,body[data-role="office"] .panel{border-radius:24px;color:#303846}
+.panel :is(h1,h2,h3){color:#18212f;font-weight:650}
+.panel :is(input,textarea,select){border-radius:14px}
+.panel .muted{color:#586475}
