@@ -37,6 +37,12 @@ const child=spawn(process.execPath,['web/server.cjs'],{env:{...process.env,PORT:
  await page.waitForTimeout(450)
  assert.equal(await page.locator('[data-name=resident-invites]').count(),0)
  if(process.env.BINHE_CHECK_OUTPUT)await page.screenshot({path:process.env.BINHE_CHECK_OUTPUT+'/profile-'+width+'.png'})
+ const portrait=page.locator('.profile-head .avatar')
+ assert.equal(await portrait.evaluate(e=>getComputedStyle(e).backgroundSize),'300% auto')
+ if(next==='office')assert(await page.locator('.menu-primary').evaluate(e=>e.getBoundingClientRect().top-e.parentElement.getBoundingClientRect().top>=8))
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
+ await page.waitForTimeout(450)
+ assert(await page.evaluate(()=>document.querySelector('.me-links:last-child').getBoundingClientRect().bottom<=document.querySelector('#native-tabs').getBoundingClientRect().top))
  console.log('PASS',width,role,next)
  await page.close()
  }

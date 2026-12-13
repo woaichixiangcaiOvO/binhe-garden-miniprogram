@@ -1077,6 +1077,13 @@ function refinePage(owner){
   const d=owner.data, find=s=>pageRoot.querySelector(s), all=s=>Array.from(pageRoot.querySelectorAll(s))
   const role=sessionRole
   pageRoot.dataset.role=role
+  const avatar=find('.me .profile-head img.avatar')
+  if(avatar && (role==='office'||role==='worker')){
+    const portrait=document.createElement('span')
+    portrait.className=avatar.className
+    portrait.setAttribute('aria-hidden','true')
+    avatar.replaceWith(portrait)
+  }
   if(find('.home-welcome')){
     const hour=new Date().getHours()
     setLight(hour)

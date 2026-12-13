@@ -702,13 +702,13 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 #native-page[data-role=office] .profile-head{background:#dcefff;--pos:center}
 #native-page[data-role=worker] .profile-head{background:#ffedd2;--pos:right}
 #native-page:is([data-role=office],[data-role=worker]) .profile-head :is(.profile-art,.profile-shade){opacity:.12}
-#native-page:is([data-role=office],[data-role=worker]) .profile-head .avatar{content:url(/assets/binbin-roles.webp);object-fit:cover;object-position:var(--pos);background:white}
+#native-page:is([data-role=office],[data-role=worker]) .profile-head .avatar{display:block;flex:none;box-sizing:border-box;background:white url(/assets/binbin-roles.webp) var(--pos) top / 300% auto no-repeat}
 #native-page .bird-empty::before{content:'';display:block;margin:0 auto 8px;width:84px;height:88px;background:url(/assets/binhe-binbin.webp) center/contain no-repeat}
 #native-page .bird-empty button{display:block;color:var(--action);margin:8px auto}
 
 .native-has-tabs #native-title{opacity:var(--header-fold,0)}
 #native-page .neighbors::before{opacity:calc(1 - var(--header-fold,0))}
-.role-arrival{display:flex;align-items:center;gap:10px;position:fixed;z-index:90;top:12%;left:50%;transform:translateX(-50%);background:#fff;color:#087451;box-shadow:0 6px 22px #11283c26;border-radius:24px;padding:6px 18px;white-space:nowrap;pointer-events:none}
+.role-arrival{display:flex;align-items:center;gap:10px;position:fixed;z-index:90;top:6px;left:50%;transform:translateX(-50%);background:#fff;color:#087451;box-shadow:0 6px 22px #11283c26;border-radius:24px;padding:6px 18px;white-space:nowrap;pointer-events:none}
 .role-arrival[data-role=office]{color:#005bb8}
 .role-arrival[data-role=worker]{color:#984800}
 @media(prefers-reduced-motion:no-preference){
@@ -736,3 +736,11 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 #native-page .repair-thanks button{padding:10px 20px;margin-top:12px;border-radius:24px;background:#087451;color:white;min-height:44px}
 
 #native-page .current-order + .notice-hero{margin-top:12px}
+
+#native-page .me .me-links:has(.menu-primary){padding:10px 12px 4px}
+#native-page .me .me-links:has(.menu-primary) .menu-row{padding-inline:10px;margin:0;gap:12px}
+#native-page .me .me-links .menu-primary{border-radius:14px}
+#native-page .me .menu-row .arrow{margin-left:auto}
+.role-arrival.class-switch::before{height:36px;width:18px}
+.role-arrival.class-switch{padding:4px 12px;gap:6px;font-size:14px}
+#native-page .me button{scroll-margin-bottom:110px}
