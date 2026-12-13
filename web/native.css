@@ -559,3 +559,11 @@ body:not(.native-has-tabs) .native-header button {
 #native-page :is(.photo-cell, .inline-post-photo, .avatar, .notice-photo, .facility-map) { background-color: #edf3fa; }
 #native-page .resident-aid-hint { background: #fff3e0; }
 #native-page .press { background: var(--binhe-tint); }
+
+#native-page .aid-filters {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 2px;
+  gap: 2px;
+}
