@@ -17,6 +17,30 @@ async function inventory(db) {
   return tables
 }
 
+// Bound concurrent file operations on the network mount.
+async function copyTree(source, target) {
+  const files = []
+  async function list(from, to) {
+    await fs.mkdir(to)
+    for (const entry of await fs.readdir(from, { withFileTypes: true })) {
+      const src = path.join(from, entry.name)
+      const dst = path.join(to, entry.name)
+      if (entry.isDirectory()) await list(src, dst)
+      else {
+        assert(entry.isFile())
+        files.push([src, dst])
+      }
+    }
+  }
+  await list(source, target)
+  await Promise.all(Array.from({length: 12}, async () => {
+    while (files.length) {
+      const [src, dst] = files.pop()
+      await fs.copyFile(src, dst, fs.constants.COPYFILE_EXCL)
+    }
+  }))
+}
+
 async function rebuild(source, target, install) {
   const existing = await fs.stat(target).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -27,11 +51,11 @@ async function rebuild(source, target, install) {
     return target
   }
   await fs.access(path.join(source, 'global/pg_control'))
-  const work = await fs.mkdtemp(target + '-stage-')
+  const work = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'binhe-catalog-'))
   const stage = path.join(work, 'new')
   const copy = path.join(work, 'copy')
   console.log('Copying previous database for logical recovery')
-  await fs.cp(source, copy, { recursive: true, force: false, errorOnExist: true })
+  await copyTree(source, copy)
   const old = new PGlite(copy)
   const before = await inventory(old)
   console.log('Read', Object.keys(before).length, 'business tables')
@@ -60,12 +84,15 @@ async function rebuild(source, target, install) {
   await old.close()
   await fresh.exec('CHECKPOINT')
   await fresh.close()
-  const check = new PGlite(stage)
+  console.log('Copying reconstructed catalog to persistent storage')
+  const saved = path.join(await fs.mkdtemp(target + '-stage-'), 'data')
+  await copyTree(stage, saved)
+  const check = new PGlite(saved)
   const after = await inventory(check)
   assert.deepEqual(after, before, 'Business data verification failed')
   await check.close()
-  await fs.writeFile(path.join(stage, 'verified-copy'), 'verified', { flag: 'wx' })
-  await fs.rename(stage, target)
+  await fs.writeFile(path.join(saved, 'verified-copy'), 'verified', { flag: 'wx' })
+  await fs.rename(saved, target)
   console.log('Verified logical copy after reopening')
   return target
 }
