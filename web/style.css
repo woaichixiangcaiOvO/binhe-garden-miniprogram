@@ -258,7 +258,7 @@ body:not([data-role]) input { font-size:16px; min-height:44px; margin-top:4px; }
 #classroom fieldset { display:flex; padding:0; margin:12px 0 0; gap:8px; border:none; min-width:0; }
 #classroom legend { font-size:15px; font-weight:600; margin-bottom:8px; }
 #classroom fieldset label { flex:1; cursor:pointer; position:relative; text-align:center; border-radius:18px; background:#f1f6f9; border:2px solid transparent; padding:7px 0; margin:0; }
-#classroom fieldset label:has(:checked) { border-color:#1483ef; background:#e6f4ff; color:#005bb8; }
+#classroom fieldset label:has(:checked) { border-color:#007aff; background:#eaf4ff; color:#005bb8; }
 #classroom fieldset label:focus-within { outline:2px solid #004786; outline-offset:2px; }
 #classroom input[type=radio] { position:absolute; inset:0; height:100%; width:100%; opacity:0; margin:0; cursor:pointer; }
 .bird { display:block; width:40px; aspect-ratio:1/2; margin:auto; background:url(/assets/binbin-roles.webp) left center / 300% 100% no-repeat; pointer-events:none; }
@@ -281,6 +281,4 @@ body:not([data-role]) #feedback:not(:empty) { position:sticky; top:4px; z-index:
 .panel .muted{color:#586475}
 
 #peek{display:block;margin:-8px 0 0 auto;background:none;color:#005bb8;font-size:14px;min-height:36px;padding:4px 8px;width:auto}
-#classroom label:has(:checked){background:#e4f8f1;outline:2px solid #087451}
-#classroom label:has([value=office]:checked){background:#e6f2ff;outline-color:#005bb8}
-#classroom label:has([value=worker]:checked){background:#fff3df;outline-color:#984800}
+#classroom label:has(:checked){outline:2px solid #007aff}

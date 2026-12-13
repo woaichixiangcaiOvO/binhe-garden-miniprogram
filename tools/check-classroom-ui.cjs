@@ -37,6 +37,11 @@ const child=spawn(process.execPath,['web/server.cjs'],{env:{...process.env,PORT:
  await page.waitForTimeout(450)
  assert.equal(await page.locator('[data-name=resident-invites]').count(),0)
  if(process.env.BINHE_CHECK_OUTPUT)await page.screenshot({path:process.env.BINHE_CHECK_OUTPUT+'/profile-'+width+'.png'})
+ if(next==='office'){
+   const colors=await page.locator('.me-links .menu-icon').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).backgroundColor))
+   assert.equal(colors[0],'rgb(0, 122, 255)')
+   assert(colors.length>=4 && colors.slice(1).every(color=>color==='rgb(71, 85, 105)'))
+ }
  const portrait=page.locator('.profile-head .avatar')
  assert.equal(await portrait.evaluate(e=>getComputedStyle(e).backgroundSize),'300% auto')
  if(next==='office')assert(await page.locator('.menu-primary').evaluate(e=>e.getBoundingClientRect().top-e.parentElement.getBoundingClientRect().top>=8))

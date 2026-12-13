@@ -1,4 +1,4 @@
-:root { --binhe-action: #006edb; --binhe-brand: #168bff; --binhe-tint: #e5f3ff; --rpx: min(.1333333333vw, .6666667px); }
+:root { --binhe-action: #006edb; --binhe-brand: #007aff; --binhe-tint: #eaf4ff; --menu-ink: #475569; --rpx: min(.1333333333vw, .6666667px); }
 [hidden] { display: none !important; }
 body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; margin: 0; font-size: 16px; overscroll-behavior-y: contain; padding-bottom: var(--native-bottom-inset,0px); }
 .native-viewport-probe { position: fixed; inset: 0; pointer-events: none; opacity: 0; contain: strict; }
@@ -96,7 +96,7 @@ body:has(#native-page .mask), body:has(#native-dialog[open]) { overflow: hidden;
 .native-map iframe { border: 0; width: 100%; height: 100%; }
 input[type=checkbox] { position: relative; appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; margin: 0; border: 1px solid #d6d9dc; border-radius: 20px; background: #f1f2f5; cursor: pointer; vertical-align: middle; }
 input[type=checkbox]::before { content: ''; position: absolute; top: 1px; left: 1px; width: 28px; height: 28px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003; transition: transform .16s; }
-input[type=checkbox]:checked { background: #34c759; border-color: #34c759; }
+input[type=checkbox]:checked { background: var(--binhe-brand); border-color: var(--binhe-brand); }
 input[type=checkbox]:checked::before { transform: translateX(20px); }
 button[aria-busy=true] { opacity: .65; cursor: progress; }
 @media(min-width: 760px) { body { background: #f5f7fa; } #native-page { background: #f5f7fa; min-height: 100dvh; } .native-header { max-width: 500px; margin: auto; } }
@@ -114,7 +114,8 @@ body.native-has-tabs { background: #f5f7fa; color: #1d1d1f; }
   width: min(100%, 500px);
   height: 174px;
   background: linear-gradient(#f5f7fa, transparent 66%), url(/assets/binhe-river.webp) center bottom / auto 340%;
-  opacity: .54;
+  opacity: .30;
+  filter:saturate(.5);
   z-index: -1;
 }
 .native-has-tabs .native-header {
@@ -446,34 +447,27 @@ body:not(.native-has-tabs) .native-header button {
 #native-dialog[aria-label="更多操作"] > button:last-child { background: var(--binhe-tint); color: #005bb8; }
 #native-page .activity-create, #native-page .result-check, #native-page .resident-step-latest::before { background: var(--binhe-action); }
 
-/* Community palette. Keep functional colors on symbols, darker inks on text. */
-:root {
-  --repair: #007aff;
-  --aid: #ff9500;
-  --notice: #ff453a;
-  --activity: #af52de;
-  --map: #34c759;
-  --clubs: #00c7e6;
-  --feed: #ff2d55;
-}
+/* Blue actions, slate navigation, semantic feedback. */
 #native-page .page, #native-page :is(.home-display-title, .home-section, .menu-row, .service, .current-order, .recent-activity, .h1, .h2) { color: #1d1d1f; }
 #native-page :is(.me-links .menu-row, .line) { border-color: #e5e5ea; }
-#native-page :is(.recent-activity, .me-links, .current-order, .feed) .small { color: #6e6e73; }
-#native-page .activity-link { color: #8734af; }
-#native-page .recent-activity .arrow { color: var(--activity); }
-#native-page .notice-hero:not(.notice-important) .notice-kicker { color: #ba3027; }
+#native-page :is(.recent-activity, .me-links, .current-order, .feed) .small { color: #667085; }
+#native-page .activity-link { color: #005bb8; }
+#native-page .recent-activity .arrow { color: var(--binhe-brand); }
+#native-page .notice-hero:not(.notice-important) .notice-kicker { color: #475569; }
 #native-page .order-status { background: #e6f2ff; color: #0055b3; }
-#native-page .service.repairs, [data-name="repairs"], .current-icon { --accent: var(--repair); --glyph: url(/assets/service-repair.png); }
-#native-page .service.aid, [data-name="aid"], [data-tab="aid"] { --accent: var(--aid); --glyph: url(/assets/service-help.png); }
-#native-page .service.notices, [data-name="notice"] { --accent: var(--notice); --glyph: url(/assets/service-notices.png); }
-#native-page .service.map { --accent: var(--map); --glyph: url(/assets/service-map.png); }
-[data-name="clubs"], [data-tab="clubs"] { --accent: var(--clubs); --glyph: url(/assets/tab-neighbors-on.png); }
-[data-name="moderation"], [data-tab="feed"] { --accent: var(--feed); --glyph: url(/assets/tab-neighbors-on.png); }
+#native-page .service.repairs, [data-name="repairs"], .current-icon { --accent: var(--binhe-brand); --glyph: url(/assets/service-repair.png); }
+#native-page .service.aid, [data-name="aid"], [data-tab="aid"] { --accent: var(--binhe-brand); --glyph: url(/assets/service-help.png); }
+#native-page .service.notices, [data-name="notice"] { --accent: var(--binhe-brand); --glyph: url(/assets/service-notices.png); }
+#native-page .service.map { --accent: var(--binhe-brand); --glyph: url(/assets/service-map.png); }
+[data-name="clubs"], [data-tab="clubs"] { --accent: var(--binhe-brand); --glyph: url(/assets/tab-neighbors-on.png); }
+[data-name="moderation"], [data-tab="feed"] { --accent: var(--binhe-brand); --glyph: url(/assets/tab-neighbors-on.png); }
 [data-name="resident-invites"] { --accent: var(--binhe-brand); --glyph: url(/assets/tab-me-on.png); }
-#native-page .home .service .service-icon-wrap { background: color-mix(in srgb, var(--accent) 12%, white); }
-#native-page .menu-calendar, #native-page .menu-calendar::before { border-color: var(--activity); }
-#native-tabs button { color: #505055; --accent: #66666b; }
-#native-tabs button[aria-current=true] { --accent: var(--binhe-brand); background: linear-gradient(140deg, #f0faffeb, #cce8ffcf); color: #005bb8; }
+#native-page .home .service .service-icon-wrap { background: var(--binhe-tint); }
+#native-page .menu-calendar, #native-page .menu-calendar::before { border-color: var(--menu-ink); }
+#native-page .me-links .menu-row { --accent: var(--menu-ink); }
+#native-page .me-links .menu-primary { --accent: var(--binhe-brand); background:var(--binhe-tint); color:#005bb8; }
+#native-tabs button { color: var(--menu-ink); --accent: var(--menu-ink); }
+#native-tabs button[aria-current=true] { --accent: var(--binhe-brand); background: linear-gradient(140deg, #f5f9ffff, #eaf4ffed); color: #005bb8; }
 #native-tabs button[data-path="pages/home/index"] { --glyph: url(/assets/tab-home.png); }
 #native-tabs button[data-path="pages/neighbors/index"] { --glyph: url(/assets/tab-neighbors.png); }
 #native-tabs button[data-path="pages/me/index"] { --glyph: url(/assets/tab-me.png); }
@@ -487,24 +481,18 @@ body:not(.native-has-tabs) .native-header button {
     mask: var(--glyph) center / contain no-repeat;
   }
 }
-#native-page .neighbor-tab { color: #353539; }
-#native-page .neighbor-tab::before {
-  content: ""; position: static; display: inline-block; vertical-align: middle;
-  width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--accent);
-}
-#native-page .neighbor-tab.active { background: white; }
-#native-page .neighbors .fab { background: linear-gradient(145deg, #168bfff7, #0064d6f7); color: #ffffff; }
+#native-page .neighbor-tab { color: var(--menu-ink); font-weight:500; }
+#native-page .neighbor-tab.active { background:white; color:#005bb8; font-weight:650; }
+#native-page .neighbors .fab { background: linear-gradient(145deg, #007afff7, #0064d6f7); color: #ffffff; }
 #native-page :is(.activity-create, .result-check) { color: #ffffff; }
-#native-page .resident-step-latest::before { background: var(--repair); box-shadow: 0 0 0 4px #e1efff; }
+#native-page .resident-step-latest::before { background: var(--binhe-brand); box-shadow: 0 0 0 4px #e1efff; }
 #native-page .aid-record-highlight { background: #fff3e0; }
 #native-page .resident-order-focus { background: #eaf4ff; }
 
 
 #native-page :is(.me-links, .current-order, .notice-hero) .arrow { color: #77777d; }
 #native-page .neighbors .post-actions .liked { color: #ba1842; }
-@media (max-width: 360px) {
-  #native-page .neighbor-tab::before { position: absolute; top: auto; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; margin: 0; }
-}
+#native-page .neighbor-tab::before { content:none; }
 
 #native-page .home-display-title { font-family: inherit; }
 #native-page :is(.h2, .strong, .btn, .badge, .me-section-title), #native-dialog :is(h2, button) { font-weight: 600; }
@@ -549,9 +537,9 @@ body:not(.native-has-tabs) .native-header button {
   color: #005bb8; background: var(--binhe-tint); border-color: transparent;
 }
 #native-page .post-heart svg { display: block; width: 24px; height: 24px; transform: rotate(-9deg); }
-.post-heart .heart-body { fill: #fff0f4; stroke: #d83b62; stroke-width: 1.9; }
+.post-heart .heart-body { fill: transparent; stroke: var(--menu-ink); stroke-width: 1.9; }
 .liked .post-heart .heart-body { fill: #ff4269; stroke: #e82b54; }
-.post-heart .heart-shine { stroke: #ff9eb5; stroke-width: 2; stroke-linecap: round; fill: none; }
+.post-heart .heart-shine { stroke: transparent; stroke-width: 2; stroke-linecap: round; fill: none; }
 .liked .post-heart .heart-shine { stroke: white; }
 #native-page .post-comment-icon, #native-page .post-comment-icon::after,
 #native-page .facility-chevron { border-color: var(--binhe-action); }
@@ -699,8 +687,8 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 #native-page .activity-row:has(.attendance){flex-wrap:wrap}
 .attendance{font-size:14px;color:#586475;flex-basis:100%;grid-column:1/-1;width:100%}
 #native-page progress{display:block;width:100%;height:6px;accent-color:#087451;margin-top:6px}
-#native-page[data-role=office] .profile-head{background:#dcefff;--pos:center}
-#native-page[data-role=worker] .profile-head{background:#ffedd2;--pos:right}
+#native-page[data-role=office] .profile-head{background:#eaf4ff;--pos:center}
+#native-page[data-role=worker] .profile-head{background:#eaf4ff;--pos:right}
 #native-page:is([data-role=office],[data-role=worker]) .profile-head :is(.profile-art,.profile-shade){opacity:.12}
 #native-page:is([data-role=office],[data-role=worker]) .profile-head .avatar{display:block;flex:none;box-sizing:border-box;background:white url(/assets/binbin-roles.webp) var(--pos) top / 300% auto no-repeat}
 #native-page .bird-empty::before{content:'';display:block;margin:0 auto 8px;width:84px;height:88px;background:url(/assets/binhe-binbin.webp) center/contain no-repeat}
@@ -709,8 +697,7 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 .native-has-tabs #native-title{opacity:var(--header-fold,0)}
 #native-page .neighbors::before{opacity:calc(1 - var(--header-fold,0))}
 .role-arrival{display:flex;align-items:center;gap:10px;position:fixed;z-index:90;top:6px;left:50%;transform:translateX(-50%);background:#fff;color:#087451;box-shadow:0 6px 22px #11283c26;border-radius:24px;padding:6px 18px;white-space:nowrap;pointer-events:none}
-.role-arrival[data-role=office]{color:#005bb8}
-.role-arrival[data-role=worker]{color:#984800}
+.role-arrival[data-role]{color:#005bb8}
 @media(prefers-reduced-motion:no-preference){
 .role-arrival{animation:identity-in 220ms ease-out}
 @keyframes identity-in{from{opacity:0;translate:0 -10px}}
