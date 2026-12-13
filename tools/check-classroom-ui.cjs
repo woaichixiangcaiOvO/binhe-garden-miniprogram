@@ -1,0 +1,41 @@
+const {chromium}=require(process.env.BINHE_PLAYWRIGHT_PATH || 'playwright')
+const {spawn}=require('node:child_process')
+const {once}=require('node:events')
+const assert=require('node:assert/strict')
+const {randomUUID}=require('node:crypto')
+const child=spawn(process.execPath,['web/server.cjs'],{env:{...process.env,PORT:'43722',BINHE_WEB_DATA:'memory://',BINHE_ADMIN_LOGIN:'admin',BINHE_ADMIN_PASSWORD:randomUUID()},stdio:['ignore','pipe','inherit']})
+;(async()=>{
+ let browser
+ try {
+ await once(child.stdout,'data')
+ browser=await chromium.launch({channel:'msedge'})
+ for(const [width,role] of [[390,'resident'],[320,'office'],[500,'worker']]){
+ const page=await browser.newPage({viewport:{width,height:844}})
+ page.setDefaultTimeout(8000)
+ page.on('pageerror',error=>console.log(error.message))
+ await page.goto('http://127.0.0.1:43722/login')
+ await page.locator('#auth-tabs button').last().click()
+ const form=page.locator('#classroom')
+ await form.locator('[name=login]').fill('test'+width)
+ for(const field of ['password','confirm']) await form.locator('[name='+field+']').fill('example_1234')
+ await form.locator('input[value='+role+']').check()
+ await page.waitForTimeout(480)
+ if(process.env.BINHE_CHECK_OUTPUT)await page.screenshot({path:process.env.BINHE_CHECK_OUTPUT+'/role-'+width+'.png'})
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await form.locator('button').click()
+ await page.locator('#welcome-card button').click()
+ await page.locator('#native-tabs button').last().click()
+ await page.locator('.class-switch').click()
+ const dialog=page.locator('#native-dialog')
+ assert(await dialog.locator('[data-role='+role+']').isDisabled())
+ const next=role==='resident'?'office':'worker'===role?'office':'worker'
+ await dialog.locator('[data-role='+next+']').click()
+ await page.locator('.class-switch[data-role='+next+']').waitFor()
+ await page.waitForTimeout(450)
+ assert.equal(await page.locator('[data-name=resident-invites]').count(),0)
+ if(process.env.BINHE_CHECK_OUTPUT)await page.screenshot({path:process.env.BINHE_CHECK_OUTPUT+'/profile-'+width+'.png'})
+ console.log('PASS',width,role,next)
+ await page.close()
+ }
+ }finally{await browser?.close();child.kill()}
+})().catch(error=>{console.error(error);process.exitCode=1})

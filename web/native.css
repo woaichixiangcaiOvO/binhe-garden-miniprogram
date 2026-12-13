@@ -636,3 +636,22 @@ body:not(.native-has-tabs) .native-header strong { font-size: calc(17px - var(--
     linear-gradient(#eff3f7 0 0) 16px 52px / 78% 10px no-repeat,
     linear-gradient(#eff3f7 0 0) 16px 72px / 55% 10px no-repeat, #fff;
 }
+
+#native-page .class-switch, #native-dialog[aria-label="切换体验身份"] button[data-role] {
+  display:flex; align-items:center; gap:12px; width:100%; color:#163650; background:white;
+  font-size:16px; font-weight:600; border-radius:19px; padding:8px 16px; margin:6px 0;
+}
+.class-switch span { margin-left:auto; font-size:14px; color:#005bb8; }
+.class-switch::before, #native-dialog button[data-role]::before {
+  content:''; width:26px; height:52px; flex:none;
+  background:url(/assets/binbin-roles.webp) left center / 300% 100% no-repeat;
+}
+.class-switch[data-role=office]::before, #native-dialog button[data-role=office]::before { background-position:center; }
+.class-switch[data-role=worker]::before, #native-dialog button[data-role=worker]::before { background-position:right; }
+#native-dialog[aria-label="切换体验身份"] {
+  position:fixed; inset:auto 0 max(12px,var(--native-bottom-inset,0px)); margin:0 auto;
+  background:#f4f9ffef; backdrop-filter:blur(20px); width:min(94vw,460px);
+}
+#native-dialog[aria-label="切换体验身份"] button[data-role]:disabled { background:#dcefff; color:#005bb8; opacity:1; }
+#native-dialog[aria-label="切换体验身份"] button:last-child { width:100%; margin-top:10px; }
+@media(max-width:355px) { #native-page .class-switch { gap:5px; padding-inline:9px; font-size:14px; } }

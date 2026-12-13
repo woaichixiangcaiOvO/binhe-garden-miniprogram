@@ -20,15 +20,34 @@
   </header>
   <main>
     <section class="hero">
-      <div><p>钱塘滨和花园</p><h1>公共设施报修</h1></div>
+      <div><p>钱塘滨和花园</p><h1>欢迎来到滨和花园</h1></div>
     </section>
+    <nav id="auth-tabs" aria-label="账号入口" hidden>
+      <button type="button" aria-pressed="true">登录</button><button type="button" aria-pressed="false">注册</button>
+    </nav>
     <p id="feedback" role="status" aria-live="polite"></p>
     <form id="login" class="panel" hidden>
-      <h2>账号登录</h2>
+
       <label>账号<input name="login" autocomplete="username" autocapitalize="none" required maxlength="32"></label>
       <label>密码<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
-      <div class="actions"><button type="submit">登录</button><button id="show-register" type="button" class="secondary">使用邀请码注册</button></div>
+      <div class="actions"><button type="submit">登录</button><button id="show-register" type="button" class="secondary">已有小区邀请码</button></div>
     </form>
+    <form id="classroom" class="panel" hidden>
+      <label>用户名<input name="login" placeholder="4–20 位字母、数字或 . _ -" minlength="4" maxlength="20" autocomplete="username" autocapitalize="none" required></label>
+      <label>密码<input name="password" type="password" minlength="8" maxlength="64" placeholder="8–64 位，请勿使用常用密码" autocomplete="new-password" required></label>
+      <label>确认密码<input name="confirm" type="password" placeholder="再次输入密码" maxlength="64" autocomplete="new-password" required></label>
+      <fieldset><legend>选择体验身份</legend>
+        <label><input type="radio" name="role" value="resident" checked><i class="bird resident"></i>住户</label>
+        <label><input type="radio" name="role" value="office"><i class="bird office"></i>物业</label>
+        <label><input type="radio" name="role" value="worker"><i class="bird worker"></i>维修</label>
+      </fieldset>
+      <p id="role-hint" aria-live="polite">随机分配虚拟住址，体验报修和邻里互助</p>
+      <button type="submit">注册并开始体验</button>
+      <small>课堂体验版 · 全班共享，请勿填写真实个人信息<br>注册后可在「我的」切换身份</small>
+    </form>
+    <section id="welcome-card" class="panel" hidden aria-live="polite">
+      <h2></h2><i class="bird"></i><strong></strong><p></p><button type="button"></button>
+    </section>
     <form id="register" class="panel" hidden>
       <h2>邀请码加入小区</h2>
       <label>邀请码<input name="code" autocomplete="off" required minlength="16" maxlength="16"></label>

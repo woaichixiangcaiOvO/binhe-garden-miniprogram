@@ -56,7 +56,7 @@ function showLogin() {
   byId('header-title').textContent = '钱塘滨和花园'
   byId('account').hidden = workspace.hidden = true
   byId('register').hidden = byId('administration').hidden = byId('resident-invitations').hidden = true
-  byId('login').hidden = false
+  chooseAuth(false)
 }
 
 function showList() {
@@ -112,9 +112,10 @@ async function refresh() {
 
 function showProfile(account) {
   if (account.role !== 'admin' && location.pathname !== '/workbench') {
-    location.href = '/'
+    location.href = account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
     return
   }
+  for (const id of ['auth-tabs','classroom','welcome-card']) byId(id).hidden = true
   profile = account
   orders = []
   filter = 'all'
@@ -127,7 +128,7 @@ function showProfile(account) {
   byId('account').hidden = false
   workspace.hidden = account.role === 'admin'
   byId('administration').hidden = account.role !== 'admin'
-  byId('resident-invitations').hidden = account.role !== 'office'
+  byId('resident-invitations').hidden = account.classroom || account.role !== 'office'
   byId('resident-invitations').open = false
   byId('find-home').reset()
   byId('issue-resident').reset()
@@ -374,6 +375,44 @@ byId('new-repair').addEventListener('click', () => {
     photoField(form, '现场照片')
   }))
 })
+function chooseAuth(registering) {
+  message()
+  byId('register').hidden = byId('welcome-card').hidden = true
+  byId('auth-tabs').hidden = false
+  byId('login').hidden = registering
+  byId('classroom').hidden = !registering
+  Array.from(byId('auth-tabs').children).forEach((button,i) => button.setAttribute('aria-pressed', String(i === Number(registering))))
+}
+byId('auth-tabs').children[0].onclick = () => chooseAuth(false)
+byId('auth-tabs').children[1].onclick = () => chooseAuth(true)
+const experiences = {
+  resident: ['随机分配虚拟住址，体验报修和邻里互助','欢迎入住','开启社区生活'],
+  office: ['受理报修、派发工单，发布课堂社区通知','滨和花园物业中心','进入物业工作台'],
+  worker: ['查看分配给你的工单，提交维修结果','滨和花园维修团队','进入维修工作台']
+}
+byId('classroom').onchange = event => {
+  if (event.target.name === 'role') byId('role-hint').textContent = experiences[event.target.value][0]
+}
+handleForm(byId('classroom'), async fields => {
+  if (fields.confirm !== fields.password) throw new Error('两次密码不一致，请重新输入')
+  const account = await api('classroom', fields)
+  return () => {
+    byId('classroom').reset()
+    byId('classroom').hidden = byId('auth-tabs').hidden = true
+    const card = byId('welcome-card')
+    const [,place,action] = experiences[account.role]
+    card.querySelector('h2').textContent = account.role === 'resident' ? '欢迎入住！' : '欢迎加入！'
+    card.querySelector('i').className = 'bird ' + account.role
+    card.querySelector('strong').textContent = account.name
+    card.querySelector('p').textContent = account.address ? '虚拟住址 · ' + account.address : place
+    const enter = card.querySelector('button')
+    enter.textContent = action
+    enter.onclick = () => location.replace(account.role === 'resident' ? '/' : '/#/pages/me/index')
+    card.hidden = false
+    enter.focus()
+    window.scrollTo(0,0)
+  }
+})
 handleForm(byId('login'), async fields => {
   const account = await api('login', fields)
   return () => showProfile(account)
@@ -384,7 +423,7 @@ handleForm(byId('register'), async fields => {
 })
 byId('show-register').addEventListener('click', () => {
   message()
-  byId('login').hidden = true
+  byId('auth-tabs').hidden = byId('login').hidden = true
   byId('register').hidden = false
   byId('register').elements.code.focus()
 })

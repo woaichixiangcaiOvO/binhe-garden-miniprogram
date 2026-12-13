@@ -555,6 +555,50 @@ function animateChanges(before) {
   }
 }
 
+let classroomSession = false
+const roleNames = { resident: '普通住户', office: '物业人员', worker: '维修人员' }
+function switchExperience() {
+  modal.setAttribute('aria-label','切换体验身份')
+  modal.oncancel = null
+  const title = document.createElement('h2')
+  title.textContent = '切换体验身份'
+  const error = document.createElement('p')
+  error.setAttribute('role','alert')
+  const options = Object.entries(roleNames).map(([role,label]) => {
+    const current = role === sessionRole
+    const button = makeButton(label + (current ? '　当前 ✓' : ''), async () => {
+      for (const option of options) option.disabled = true
+      error.textContent = '正在切换…'
+      try {
+        const response = await fetch('/api/experience-role', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role}) })
+        if (response.status === 401) return location.replace('/login')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error)
+        location.replace('/?experience=' + role + (role === 'resident' ? '#/pages/home/index' : '#/pages/me/index'))
+      } catch (e) {
+        error.textContent = e.message || '切换失败，请重试'
+        for (const option of options) option.disabled = option.dataset.role === sessionRole
+      }
+    })
+    button.dataset.role = role
+    button.disabled = current
+    return button
+  })
+  modal.replaceChildren(title,...options,error,makeButton('取消',()=>modal.close()))
+  modal.showModal()
+}
+function classroomProfile() {
+  const header = pageRoot.querySelector('.me .profile-head')
+  if (!header) return
+  const button = makeButton('切换体验身份', switchExperience)
+  button.className = 'class-switch'
+  button.dataset.role = sessionRole
+  const current = document.createElement('span')
+  current.textContent = roleNames[sessionRole] + '　›'
+  button.append(current)
+  header.after(button)
+  pageRoot.querySelector('[data-name="resident-invites"]')?.remove()
+}
 let sessionRole
 let renderedPage
 // Keep the highlight alive when the neighbors template rebuilds its buttons.
@@ -622,6 +666,7 @@ function render() {
   const previousTransform = oldPill?.getAnimations?.().length ? getComputedStyle(oldPill).transform : null
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
+  if (classroomSession && page.route === 'pages/me/index') classroomProfile()
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
   selectNeighborCapsule(pageRoot.querySelector('.neighbor-tab.active'), previousTransform)
@@ -985,9 +1030,10 @@ swiperTimer = setInterval(() => {
 fetch('/api/session').then(async response => {
   if (!response.ok) { location.href = '/login'; return }
   const account = await response.json()
+  classroomSession = account.classroom === true
   sessionRole = account.role
   if (account.role === 'admin') { location.href = '/login'; return }
-  if (account.role === 'office' && innerWidth >= 900 && !location.hash) { location.href = '/workbench'; return }
+  if (!classroomSession && account.role === 'office' && innerWidth >= 900 && !location.hash) { location.href = '/workbench'; return }
   const route = location.hash.slice(1)
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
 }).catch(error => toast(error.message))

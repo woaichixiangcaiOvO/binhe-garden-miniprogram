@@ -4,7 +4,9 @@ const assert=require('node:assert/strict')
 const {once}=require('node:events')
 const password=randomUUID()
 const port=43721
-const child=spawn(process.execPath,['web/server.cjs'],{env:{...process.env,PORT:String(port),BINHE_WEB_DATA:'memory://',BINHE_ADMIN_LOGIN:'admin',BINHE_ADMIN_PASSWORD:password},stdio:['ignore','pipe','inherit']})
+const storage=require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'classroom-check-'))
+const launch=()=>spawn(process.execPath,['-e',"require('./web/server.cjs');process.on('message',()=>process.emit('SIGTERM'))"],{env:{...process.env,PORT:String(port),BINHE_WEB_DATA:storage,BINHE_ADMIN_LOGIN:'admin',BINHE_ADMIN_PASSWORD:password},stdio:['ignore','pipe','inherit','ipc']})
+let child=launch()
 function client(){
  let cookie=''
  return async (route,data,status=200)=>{
@@ -41,6 +43,8 @@ function client(){
  assert.equal(workers.length,1)
  assert((await a('repairs')).orders.some(row=>row.id===id))
  assert(!(await b('repairs')).orders.some(row=>row.id===id))
+ await b('experience-role',{role:'office'})
+ assert((await b('repairs')).orders.some(row=>row.id===id))
  await a('assign',{id,workerId:workers[0].id})
  await change('worker')
  await a('start',{id})
@@ -48,6 +52,10 @@ function client(){
  assert.equal((await change('resident')).address,first.address)
  await a('confirm',{id})
  await a('logout',{})
+ child.send('stop')
+ await once(child,'exit')
+ child=launch()
+ await once(child.stdout,'data')
  assert.equal((await a('login',{login:input.login,password})).address,first.address)
  console.log('PASS classroom signup, isolation, roles, repair lifecycle and login')
  }finally{child.kill()}
