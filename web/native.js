@@ -953,3 +953,12 @@ fetch('/api/session').then(async response => {
   const route = location.hash.slice(1)
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
 }).catch(error => toast(error.message))
+
+function syncHeaderFold() {
+  const distance = Math.max(0, window.scrollY)
+  const fold = matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? Number(distance >= 39) : Math.min(1, distance / 39)
+  document.body.style.setProperty('--header-fold', String(fold))
+}
+window.addEventListener('scroll', syncHeaderFold, { passive: true })
+syncHeaderFold()

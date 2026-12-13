@@ -577,3 +577,54 @@ body:not(.native-has-tabs) .native-header button {
   padding: 2px;
   gap: 2px;
 }
+
+/* Keep the page height stable while the landscape scrolls behind the title. */
+.native-has-tabs .native-header { position: fixed; }
+.native-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: #f5f9ffed; backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  opacity: var(--header-fold, 0); pointer-events: none;
+}
+.native-has-tabs #native-title {
+  clip-path: none; left: 22px; right: 76px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 18px; font-weight: 650; opacity: var(--header-fold, 0);
+}
+#native-page .home-welcome { margin-bottom: 10px; }
+#native-page .welcome-copy { min-height: 170px; padding-top: 18px; }
+#native-page .profile-head { min-height: 164px; padding: 58px 20px 16px; margin-bottom: 6px; }
+#native-page .neighbors { padding-top: 99px; }
+#native-page .neighbors::before {
+  top: 24px; transform-origin: left top;
+  transform: scale(calc(1 - .34 * var(--header-fold, 0)));
+  opacity: calc(1 - var(--header-fold, 0));
+}
+#native-page .neighbor-banner { position: absolute; inset: 0 0 auto; margin: 0; height: 174px; pointer-events: none; }
+#native-page .neighbor-banner .banner-fade {
+  background: linear-gradient(transparent 62%, #f5f7fa), linear-gradient(115deg, #ffffffb8, transparent 52%);
+}
+#native-page .neighbor-tabs {
+  position: sticky; top: 60px; left: auto; right: auto; z-index: 10;
+  margin: 0 4px 16px;
+}
+#native-page .neighbors > :is(.feed, .aid-list, .h2) { position: relative; }
+body:not(.native-has-tabs) .native-header { min-height: 52px; }
+body:not(.native-has-tabs) .native-header strong { font-size: calc(17px - var(--header-fold, 0) * 1px); }
+#native-page .page:not(.flush, .home, .neighbors, .me) { padding-top: 9px; }
+#native-page :is(.notice-banner, .office-banner) { height: clamp(60px,16vw,76px); margin-bottom: 8px; }
+#native-page .activity-intro { min-height: 64px; padding: 14px 16px; }
+#native-page .page > :is(.activity-filters, .office-repair-tabs, .repair-filters, .segmented) {
+  position: sticky; top: 52px; z-index: 9;
+  background: #ededf1ec; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+#native-page .neighbor-tabs { background-color: rgb(241 247 252 / calc(.14 + .72 * var(--header-fold, 0))); }
+@media (prefers-reduced-transparency: reduce) {
+  #native-page .neighbor-tabs, .native-header::before { background: white; }
+}
+
+/* Keep the title legible as the large heading passes behind the toolbar. */
+.native-has-tabs #native-title { opacity: clamp(0, calc(2 * var(--header-fold, 0) - 1), 1); }
+#native-page .neighbors::before { opacity: max(0, calc(1 - 2 * var(--header-fold, 0))); }
+#native-page :is(button, input, textarea, select) { scroll-margin-top: 64px; }
+#native-page :is(.feed, .aid-list, .activity-row, .office-order-row) button { scroll-margin-top: 124px; }
