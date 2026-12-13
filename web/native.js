@@ -14,6 +14,7 @@ const pageRoot = document.getElementById('native-page')
 const modal = document.getElementById('native-dialog')
 const globals = { globalData: { neighborEntry: null } }
 const pageStack = []
+const mainPages = new Map()
 const localFiles = new Map()
 const originalDataset = new WeakMap()
 let page
@@ -94,7 +95,7 @@ function flyToTitle(button) {
         { transform:'translate('+dx*.55+'px,'+dy*.52+'px) scale('+(grid ? .82 : 1.17)+')', offset:.38 },
         { transform:'translate('+dx+'px,'+dy+'px) scale(.52)', opacity:1, offset:.8 },
         { transform:'translate('+dx+'px,'+dy+'px) scale(.35)', opacity:0 }
-      ], {duration: grid ? 390 : 470, delay:i*32, fill:'both', easing:routeEase})
+      ], {duration: grid ? 260 : 320, delay:i*32, fill:'both', easing:routeEase})
       animation.onfinish = animation.oncancel = () => copy.remove()
     })
   }
@@ -105,14 +106,6 @@ function animateNavigation(direction) {
   pageRoot.getAnimations().forEach(animation => animation.cancel())
   // Only fade the root. A transformed root would also move fixed action bars.
   pageRoot.animate([{ opacity: .38 }, { opacity: 1 }], { duration: 190, easing: 'ease-out' })
-  let order = 0
-  for (const item of pageRoot.querySelectorAll('.page > :not(.fixed, .floating, .mask, .comment-bar, .neighbor-tabs)')) {
-    if (item.getBoundingClientRect().top > innerHeight) break
-    const offset = direction === 'tab' ? '0 7px' : direction === 'back' ? '-12px 0' : '16px 0'
-    item.animate([{ translate: offset }, { translate: '0 0' }], {
-      duration: 245, delay: Math.min(order++,5)*23, fill:'backwards', easing: routeEase
-    })
-  }
 }
 
 function evaluate(value, scope) {
@@ -210,7 +203,8 @@ function neighborhoodBoards(instance) {
   return {
     open(tab, mine, switching) {
       if (!switching || !role) {
-        boards = new Map()
+        // Carry only completed snapshots into a fresh generation, never old pending requests.
+        boards = new Map([...boards].filter(([,entry])=>entry.snapshot).map(([key,entry])=>[key,{snapshot:entry.snapshot}]))
         role = wx.cloud.callFunction({ data: { action: 'session', data: {} } }).then(({ result }) => {
           if (!result.ok) throw new Error(result.message)
           return result.value.role
@@ -382,7 +376,7 @@ function renderNode(item, scope, parent, templates, id, inLoop = false) {
     const starts = switchStarts.get(page) || new Map()
     switchStarts.set(page, starts)
     const elapsed = performance.now() - starts.get(id)
-    if (elapsed < 350 && !reducedMotion.matches) {
+    if (elapsed < 240 && !reducedMotion.matches) {
       element.classList.add('jelly')
       element.style.setProperty('--jelly-delay', -elapsed + 'ms')
     }
@@ -640,7 +634,7 @@ function capsuleController() {
         frame(.65, -Math.sign(dx) * 3, .94, 1.045, -Math.sign(dy) * 2),
         frame(.84, Math.sign(dx), 1.025, .988, Math.sign(dy)),
         frame(1, 0, 1, 1, 0)
-      ], { duration: Math.abs(dx) > width * 1.4 ? 490 : 420 })
+      ], { duration: Math.abs(dx) > width * 1.4 ? 320 : 260 })
     }
     index = next
   }
@@ -667,6 +661,7 @@ function render() {
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
   if (classroomSession && page.route === 'pages/me/index') classroomProfile()
+  pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
@@ -687,6 +682,11 @@ async function visit(url, mode = 'push', swapping = false) {
   const normalized = new URL(url, 'https://local')
   const route = normalized.pathname.replace(/^\//, '')
   if (!source.pages[route]) { toast('页面路径无效'); return }
+  const main = source.tabs.some(item=>item.pagePath===route)
+  if (main && mode==='tab' && page?.route===route && !globals.globalData.neighborEntry) {
+    window.scrollTo({top:0,behavior:reducedMotion.matches?'instant':'smooth'})
+    return
+  }
   composingField = null
   const origin = navigationOrigin
   navigationOrigin = null
@@ -700,10 +700,12 @@ async function visit(url, mode = 'push', swapping = false) {
   if (page) page.scrollTop = scrollY
   page?.onHide?.()
   if (mode === 'tab' || mode === 'history') {
-    for (const item of pageStack) item.onUnload?.()
+    for (const item of pageStack) if(!mainPages.has(item.route)) item.onUnload?.()
     pageStack.length = 0
   } else if (mode === 'replace') pageStack.pop()?.onUnload?.()
-  page = loadPage(route)
+  const restored = main && mainPages.has(route)
+  page = restored ? mainPages.get(route) : loadPage(route)
+  if(main) mainPages.set(route,page)
   // The card transition snapshots the first render, before activityBoard resolves.
   if (route === 'pages/activities/index') {
     const view = normalized.searchParams.get('view')
@@ -734,12 +736,12 @@ async function visit(url, mode = 'push', swapping = false) {
   history[historyMethod]({ binhePage: page.url, binheDepth: depth }, '', '#' + page.url)
   historyReady = true
   render()
-  window.scrollTo(0, 0)
-  if (!swapping) animateNavigation(tab ? 'tab' : 'forward')
+  window.scrollTo(0, restored && !globals.globalData.neighborEntry ? page.scrollTop || 0 : 0)
+  if (!swapping && !fly) animateNavigation(tab ? 'tab' : 'forward')
   fly?.()
   const current = page
   try {
-    await current.onLoad?.(Object.fromEntries(normalized.searchParams))
+    if (!restored) await current.onLoad?.(Object.fromEntries(normalized.searchParams))
     if (current === page) await current.onShow?.()
   }
   catch (error) { toast(error.message) }
@@ -1020,6 +1022,7 @@ addEventListener('touchend', event => {
   pullStart = null
 }, { passive: true })
 swiperTimer = setInterval(() => {
+  if(document.hidden || reducedMotion.matches) return
   const swiper = pageRoot.querySelector('.native-swiper')
   if (!swiper || page?.data.autoplayMessages === false || swiper.children.length < 2) return
   const vertical = swiper.classList.contains('vertical')
@@ -1032,6 +1035,12 @@ fetch('/api/session').then(async response => {
   if (!response.ok) { location.href = '/login'; return }
   const account = await response.json()
   classroomSession = account.classroom === true
+  if(classroomSession && new URLSearchParams(location.search).get('experience')===account.role){
+    history.replaceState(history.state,'','/'+location.hash)
+    const badge=note('已切换为'+roleNames[account.role],'role-arrival class-switch')
+    badge.dataset.role=account.role;badge.setAttribute('role','status');document.body.append(badge)
+    setTimeout(()=>badge.remove(),1500)
+  }
   sessionRole = account.role
   if (account.role === 'admin') { location.href = '/login'; return }
   if (!classroomSession && account.role === 'office' && innerWidth >= 900 && !location.hash) { location.href = '/workbench'; return }
@@ -1039,13 +1048,17 @@ fetch('/api/session').then(async response => {
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
 }).catch(error => toast(error.message))
 
-function syncHeaderFold() {
-  const distance = Math.max(0, window.scrollY)
-  const fold = matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? Number(distance >= 39) : Math.min(1, distance / 39)
-  document.body.style.setProperty('--header-fold', String(fold))
+let foldFrame, lastFold
+function syncHeaderFold(){
+  foldFrame=0
+  const distance=Math.max(0,scrollY)
+  const fold=reducedMotion.matches?Number(distance>=52):Math.min(1,distance/76)
+  if(lastFold===fold)return
+  lastFold=fold
+  document.body.style.setProperty('--header-fold',String(fold))
 }
-window.addEventListener('scroll', syncHeaderFold, { passive: true })
+window.addEventListener('scroll',()=>{if(!foldFrame&&!document.hidden)foldFrame=requestAnimationFrame(syncHeaderFold)},{passive:true})
+reducedMotion.addEventListener('change',syncHeaderFold)
 syncHeaderFold()
 
 function note(text, style='context-note'){

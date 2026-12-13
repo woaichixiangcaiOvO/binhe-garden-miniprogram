@@ -705,3 +705,19 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 #native-page:is([data-role=office],[data-role=worker]) .profile-head .avatar{content:url(/assets/binbin-roles.webp);object-fit:cover;object-position:var(--pos);background:white}
 #native-page .bird-empty::before{content:'';display:block;margin:0 auto 8px;width:84px;height:88px;background:url(/assets/binhe-binbin.webp) center/contain no-repeat}
 #native-page .bird-empty button{display:block;color:var(--action);margin:8px auto}
+
+.native-has-tabs #native-title{opacity:var(--header-fold,0)}
+#native-page .neighbors::before{opacity:calc(1 - var(--header-fold,0))}
+.role-arrival{display:flex;align-items:center;gap:10px;position:fixed;z-index:90;top:12%;left:50%;transform:translateX(-50%);background:#fff;color:#087451;box-shadow:0 6px 22px #11283c26;border-radius:24px;padding:6px 18px;white-space:nowrap;pointer-events:none}
+.role-arrival[data-role=office]{color:#005bb8}
+.role-arrival[data-role=worker]{color:#984800}
+@media(prefers-reduced-motion:no-preference){
+.role-arrival{animation:identity-in 220ms ease-out}
+@keyframes identity-in{from{opacity:0;translate:0 -10px}}
+#native-page :is(.empty,.clubs-status)[aria-busy=true]{animation:wait-soft 120ms 130ms backwards}
+@keyframes wait-soft{from{opacity:0}}
+}
+#native-page[data-section=feed] .neighbors>.empty[aria-busy=true]{padding-left:44px;background-position:60px 20px,60px 51px,60px 71px}
+#native-page[data-section=feed] .neighbors>.empty[aria-busy=true]::before{content:"";position:absolute;inset:16px auto auto 12px;width:36px;height:36px;border-radius:50%;background:#edf2f7;border:0;animation:none}
+#native-page:is([data-section=repairs],[data-section=activities],[data-section=clubs]) :is(.empty,.clubs-status)[aria-busy=true]{border-radius:18px;color:transparent;padding:0;height:112px;background:linear-gradient(#e7edf3 0 0) 14px center/22% 80px no-repeat,linear-gradient(#e8edf3 0 0) 46% 26px/34% 14px no-repeat,linear-gradient(#eff3f7 0 0) 64% 60px/52% 12px no-repeat,white}
+@media(prefers-reduced-motion:reduce){#native-page *,#native-tabs *,#native-dialog *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

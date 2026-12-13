@@ -173,7 +173,7 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
   }
   button.submit-motion[aria-busy=true] {
     position: relative; color: transparent !important; opacity: 1 !important;
-    background: var(--binhe-action); animation: submit-round 230ms ease-in-out both;
+    background: var(--binhe-action); animation: submit-round 170ms ease-in-out both;
   }
   button.submit-motion[aria-busy=true]::before {
     position: absolute; left: calc(50% - 10px); top: calc(50% - 10px);
@@ -181,7 +181,9 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
     border-right-color: transparent;
   }
   button.submit-motion.submit-done[aria-busy=true] { background: #198754 !important; }
-  button.submit-motion.submit-done[aria-busy=true]::before {
+  button.submit-motion.submit-done[aria-busy=true]::before {display:none}
+  button.submit-motion.submit-done .tick-mark {
+    position:absolute;
     top: calc(50% - 8px); left: calc(50% - 9px); width: 16px; height: 8px;
     border: solid white; border-width: 0 0 3px 3px; border-radius: 1px;
     transform: rotate(-45deg); animation: submit-tick 220ms ease-out;
@@ -198,8 +200,8 @@ input:not([type=checkbox]):focus, textarea:focus, select:focus {
     100% { transform: translateX(20px); }
   }
   @keyframes jelly-track { from { background-color:#f1f2f5; border-color:#d6d9dc; } to { background-color:#34c759; border-color:#34c759; } }
-  input[type=checkbox].jelly { animation: jelly-track 350ms ease both; }
-  input[type=checkbox].jelly::before { animation: jelly-knob 350ms ease-in-out both; }
+  input[type=checkbox].jelly { animation: jelly-track 240ms ease both; }
+  input[type=checkbox].jelly::before { animation: jelly-knob 240ms ease-in-out both; }
   input[type=checkbox].jelly:not(:checked), input[type=checkbox].jelly:not(:checked)::before { animation-direction: reverse; }
 }
 input[type=checkbox].jelly, input[type=checkbox].jelly::before { animation-delay: var(--jelly-delay, 0ms); }
@@ -220,8 +222,8 @@ input[type=checkbox].jelly, input[type=checkbox].jelly::before { animation-delay
   html[data-turn]::view-transition-old(root), html[data-turn]::view-transition-new(root) {
     mix-blend-mode: normal; animation: none;
   }
-  html[data-turn=card]::view-transition-new(root) { animation: card-open 385ms cubic-bezier(.2,.78,.23,1) both; }
-  html[data-turn=card]::view-transition-old(root) { animation: card-depth 380ms ease-out both; }
+  html[data-turn=card]::view-transition-new(root) { animation: card-open 290ms cubic-bezier(.2,.78,.23,1) both; }
+  html[data-turn=card]::view-transition-old(root) { animation: card-depth 290ms ease-out both; }
   @keyframes card-open {
     from { clip-path: inset(var(--turn-inset) round 23px); }
     to { clip-path: inset(0 round 0); }
@@ -229,23 +231,23 @@ input[type=checkbox].jelly, input[type=checkbox].jelly::before { animation-delay
   @keyframes card-depth { to { scale: .97; filter: brightness(.9); } }
   html[data-turn=back]::view-transition-old(root) {
     z-index: 2; box-shadow: -8px 0 30px #142f501f;
-    animation: page-leave 365ms cubic-bezier(.25,.75,.2,1) both;
+    animation: page-leave 265ms cubic-bezier(.25,.75,.2,1) both;
   }
   html[data-turn=back]::view-transition-new(root) {
-    animation: page-reveal 380ms 18ms cubic-bezier(.2,.78,.23,1) both;
+    animation: page-reveal 290ms 18ms cubic-bezier(.2,.78,.23,1) both;
   }
   @keyframes page-leave { to { transform: translateX(101%); } }
   @keyframes page-reveal { from { transform: translateX(-19%); filter: brightness(.9); } }
   #native-dialog[open][aria-label="更多操作"] {
-    transform-origin: top right; animation: menu-unfold 315ms cubic-bezier(.18,.85,.23,1.06);
+    transform-origin: top right; animation: menu-unfold 220ms cubic-bezier(.18,.85,.23,1.06);
   }
   @keyframes menu-unfold { from { opacity: .2; scale: .67 .35; } }
   #native-dialog[open][aria-label="更多操作"] button,
   #native-dialog[open][aria-label="用户隐私保护指引"] > * {
-    animation: menu-row-in 245ms 65ms ease-out backwards;
+    animation: menu-row-in 180ms 25ms ease-out backwards;
   }
-  #native-dialog[open] > :nth-child(2) { animation-delay: 105ms; }
-  #native-dialog[open] > :nth-child(3) { animation-delay: 145ms; }
+  #native-dialog[open] > :nth-child(2) { animation-delay: 50ms; }
+  #native-dialog[open] > :nth-child(3) { animation-delay: 75ms; }
   @keyframes menu-row-in { from { translate: 0 9px; opacity: 0; } }
   #native-dialog[open][aria-label="用户隐私保护指引"] {
     animation: sheet-grow 395ms cubic-bezier(.19,.81,.19,1);
