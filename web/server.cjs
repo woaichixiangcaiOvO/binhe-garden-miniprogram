@@ -13,6 +13,7 @@ const derivePassword = promisify(scrypt)
 const readActions = new Set(['session', 'repairs', 'repair', 'workers'])
 const writeActions = new Set(['create', 'assign', 'start', 'result', 'confirm', 'reopen'])
 const files = {
+  '/mobile':['web/native.html','text/html; charset=utf-8'],
   '/panel':['web/panel.html','text/html; charset=utf-8'],
   '/panel.css':['web/panel.css','text/css; charset=utf-8'],
   '/device.js':['web/device.js','text/javascript; charset=utf-8'],
@@ -216,7 +217,7 @@ async function main() {
   const classroom = require('./classroom.cjs')
   const ready = classroom.open(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'), installSchema)
   ready.catch(error => console.error('Classroom unavailable:', error.message))
-  const native = build()
+  const serveStatic = await require('./static-site.cjs').staticSite(root,files,build())
   const attempts = new Map()
   const duration = 8 * 60 * 60
   const cookie = (token, age) => `binhe_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure ? '; Secure' : ''}`
@@ -226,28 +227,19 @@ async function main() {
     res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self' https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
     try {
       const url = new URL(req.url, 'http://localhost')
-      if (req.method === 'GET' && ['/native-base.css', '/native-source.js'].includes(url.pathname)) {
-        const css = url.pathname.endsWith('.css')
-        res.writeHead(200, { 'Content-Type': css ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' })
-        return res.end(css ? native.css : native.script)
-      }
+      if (req.method === 'GET' && serveStatic(req,res,url)) return
       if (req.method === 'GET' && /^\/assets\/[a-zA-Z0-9._-]+$/.test(url.pathname)) {
         const asset = await readFile(path.join(root, 'miniprogram', url.pathname.slice(1)))
         const type = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' }[path.extname(url.pathname)]
         if (!type) fail(404, '图片不存在')
-        res.writeHead(200, { 'Content-Type': type })
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' })
         return res.end(asset)
       }
       const token = /(?:^|;\s*)binhe_session=([a-f0-9]+)(?:;|$)/.exec(req.headers.cookie || '')?.[1]
       let demo = token?.length === 66
       let { db, community } = demo ? await ready : original
       if (url.pathname.startsWith('/api/attachment/')) return await community.attachment(req, res, url)
-      const file = Object.hasOwn(files, url.pathname) && files[url.pathname]
-      if (req.method === 'GET' && file) {
-        const bytes = await readFile(path.join(root, file[0]))
-        res.writeHead(200, { 'Content-Type': file[1] })
-        return res.end(bytes)
-      }
+
       const tokenHash = token && digest(token).toString('hex')
       const sessionResult = tokenHash && await db.query(`
         SELECT u.* FROM binhe.web_sessions s JOIN binhe.web_users u USING(login)

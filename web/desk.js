@@ -38,7 +38,7 @@ function mountDesk(account){
  const nav=()=>deskButton('list',listLabel,list)
  const notices=()=>deskButton('news','社区公告',()=>community('notices'))
  const neighbors=()=>deskButton('people','邻里交流',()=>community('neighbors'))
- side.append(logo,deskButton('home',role==='resident'?'社区首页':'工作台',()=>{closeCommunity();location.reload()}),nav(),notices(),neighbors(),
+ side.append(logo,deskButton('home',role==='resident'?'社区首页':'工作台',()=>{closeCommunity();deskState=deskQuery=byId('findOrder').value='';showList();refresh().catch(e=>message(e.message,true));window.scrollTo(0,0)}),nav(),notices(),neighbors(),
  deskButton('clock','社区活动',()=>community('activities')),...(role==='resident'?[deskButton('home','设施地图',()=>community('map'))]:[]),deskButton('user','个人中心',()=>community('me')))
  if(account.classroom){
   const sel=node('select')
@@ -148,13 +148,16 @@ function highlightPanel(route){
  document.title=byId('header-title').textContent
 }
 function panelChanged(path){
- if(!panelHost?.isConnected)return
+ if(!panelHost?.isConnected || panelHost.hidden)return
  history.replaceState(history.state,'','#'+path)
  highlightPanel(path.split('/')[2])
 }
 function closeCommunity(){
- panelHost?.remove()
- panelHost=null
+ if(panelHost){
+  panelHost.hidden=true
+  panelHost.dataset.page=''
+  panelHost.contentWindow?.suspendPanel?.()
+ }
  document.body.classList.remove('in-panel','menu-open')
  history.replaceState(null,'','/workbench')
  highlightPanel('')
@@ -162,17 +165,25 @@ function closeCommunity(){
 function openCommunity(path){
  const key=path.split('/')[2]
  if(!Object.hasOwn(panelNames,key))return closeCommunity()
- panelHost?.remove()
- panelHost=node('iframe')
- panelHost.id='desk-content'
+ if(!panelHost) preparePanel()
+ panelHost.hidden=false
  panelHost.title=panelNames[key]
- panelHost.src='/panel#'+path
+ panelHost.dataset.page=path
  document.body.classList.remove('menu-open')
  document.body.classList.add('in-panel')
- document.querySelector('main').append(panelHost)
+ panelHost.contentWindow?.switchPanel?.(path)
  highlightPanel(key)
  window.scrollTo(0,0)
 }
+function preparePanel(){
+ if(panelHost || !profile)return
+ panelHost=node('iframe')
+ panelHost.id='desk-content'
+ panelHost.hidden=true
+ panelHost.src='/panel'
+ document.querySelector('main').append(panelHost)
+}
+function panelAccount(){return profile}
 function installPanels(side){
  deskTitle=byId('header-title').textContent
  const menu=button('☰  菜单',()=>document.body.classList.toggle('menu-open'),'secondary desk-menu')
@@ -191,6 +202,7 @@ function installPanels(side){
   else closeCommunity()
  }
  addEventListener('hashchange',follow)
+ setTimeout(preparePanel,900)
  follow()
 }
 

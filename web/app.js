@@ -50,7 +50,8 @@ async function api(endpoint, payload) {
 
 function showLogin() {
   if (window.desktopDevice) byId('classroom').querySelector('small').lastChild.textContent = '注册后可在侧栏切换体验身份'
-  if (location.pathname === '/workbench') return location.replace('/login'+location.hash)
+  if (document.body.classList.contains('desk')) return location.replace('/login')
+  if (window.desktopDevice) history.replaceState(null,'','/login'+location.hash)
   generation++
   profile = undefined
   selected = undefined
@@ -112,14 +113,14 @@ async function refresh() {
   const before = orders.find(o=>o.id===selected)
   orders = result.orders
   if (document.body.classList.contains('desk') && before && orders.some(o=>o.id===selected && o.state!==before.state) && !busy && !detail.querySelector('form')) {
-    return openOrder(selected)
+    return openOrder(selected,false)
   }
   renderOrders()
 }
 
 function showProfile(account) {
-  if (account.role !== 'admin' && location.pathname !== '/workbench') {
-    location.href = window.desktopDevice ? '/workbench'+location.hash : account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
+  if (account.role !== 'admin' && !window.desktopDevice) {
+    location.href = account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
     return
   }
   for (const id of ['auth-tabs','classroom','welcome-card']) byId(id).hidden = true
@@ -148,11 +149,14 @@ function showProfile(account) {
   byId('new-repair').hidden = account.role !== 'resident'
   byId('repair-tip').hidden = account.role !== 'resident'
   byId('office-filters').hidden = account.role !== 'office'
-  if (window.desktopDevice) mountDesk(account)
+  if (window.desktopDevice) {
+    history.replaceState(null,'','/workbench'+location.hash)
+    mountDesk(account)
+  }
   showList()
   return refresh().then(() => {
     if (!document.body.classList.contains('in-panel') && document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
-      return openOrder((orders.find(o => o.state !== 'closed') || orders[0]).id)
+      return openOrder((orders.find(o => o.state !== 'closed') || orders[0]).id,false)
     }
   }).catch(error => message(error.message,true))
 }
@@ -319,7 +323,7 @@ function actionForm(action, id, title, build) {
   return form
 }
 
-async function openOrder(id) {
+async function openOrder(id, updateList=true) {
   const current = ++generation
   const { order } = await api('repair?id=' + id)
   const workers = profile?.role === 'office' && order.state === 'waiting' ? await api('workers') : []
@@ -383,7 +387,8 @@ async function openOrder(id) {
   }
   if (!document.body.classList.contains('desk')) heading.focus({ preventScroll: true })
   if (profile.role === 'worker' && document.body.classList.contains('desk')) detail.scrollIntoView({block:'nearest'})
-  await refresh()
+  if (updateList) await refresh()
+  else renderOrders()
 }
 
 byId('new-repair').addEventListener('click', () => {
@@ -430,7 +435,7 @@ handleForm(byId('classroom'), async fields => {
     card.querySelector('p').textContent = account.address ? '虚拟住址 · ' + account.address : place
     const enter = card.querySelector('button')
     enter.textContent = action
-    enter.onclick = () => location.replace(window.desktopDevice ? '/workbench'+location.hash : account.role === 'resident' ? '/' : '/#/pages/me/index')
+    enter.onclick = () => window.desktopDevice ? showProfile(account) : location.replace(account.role === 'resident' ? '/' : '/#/pages/me/index')
     card.hidden = false
     enter.focus()
     window.scrollTo(0,0)
@@ -482,7 +487,9 @@ byId('refresh').addEventListener('click', () => refresh().catch(error => message
 setInterval(() => {
   if (profile && profile.role !== 'admin' && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
 }, 6000)
-api('session').then(showProfile).catch(() => showLogin())
+// No session cookie was sent with this non-cacheable document.
+if (document.documentElement.hasAttribute('data-guest')) showLogin()
+else api('session').then(showProfile).catch(() => showLogin())
 
 byId('peek').onclick = event => {
   const show = event.target.getAttribute('aria-pressed') !== 'true'

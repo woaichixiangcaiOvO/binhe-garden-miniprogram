@@ -1042,9 +1042,14 @@ swiperTimer = setInterval(() => {
   const next = (Math.round(offset / size) + 1) % swiper.children.length
   swiper.scrollTo({ [vertical ? 'top' : 'left']: next * size, behavior: 'smooth' })
 }, 6000)
-if (!window.desktopDevice || window.desktopPanel) fetch('/api/session').then(async response => {
-  if (!response.ok) { window.shellLocation.href = '/login'; return }
-  const account = await response.json()
+async function startCommunity() {
+  let account
+  if(window.desktopPanel) account=parent.panelAccount()
+  else {
+    const response=await fetch('/api/session')
+    if (!response.ok) { window.shellLocation.href = '/login'; return }
+    account=await response.json()
+  }
   classroomSession = account.classroom === true
   const switched = classroomSession && new URLSearchParams(location.search).get('experience')===account.role
   if(switched){
@@ -1054,10 +1059,31 @@ if (!window.desktopDevice || window.desktopPanel) fetch('/api/session').then(asy
     setTimeout(()=>badge.remove(),1500)
   }
   sessionRole = account.role
+  if(window.desktopPanel){
+    window.suspendPanel=()=>{
+      modal.close()
+      page?.onHide?.()
+      for(const item of pageStack)item.onUnload?.()
+      for (const item of mainPages.values()) if(!pageStack.includes(item))item.onUnload?.()
+      pageStack.length=0
+      mainPages.clear()
+      page=null
+      pageRoot.replaceChildren()
+    }
+    window.switchPanel=path=>{
+      window.suspendPanel()
+      history.replaceState({binheDepth:0},'','/panel')
+      return visit(path,'history').catch(error=>toast(error.message))
+    }
+    const path=window.frameElement.dataset.page
+    if(path)await window.switchPanel(path)
+    return
+  }
   if (account.role === 'admin') { window.shellLocation.href = '/login'; return }
   const route = location.hash.slice(1)
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
-}).catch(error => toast(error.message))
+}
+if (!window.desktopDevice || window.desktopPanel) startCommunity().catch(error => toast(error.message))
 
 let foldFrame, lastFold
 function syncHeaderFold(){
