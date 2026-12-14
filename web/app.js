@@ -31,7 +31,10 @@ function button(text, click, style) {
   return element
 }
 
+let feedbackTimeout
 function message(text = '', error = false) {
+  clearTimeout(feedbackTimeout)
+  if(text && !error && document.body.classList.contains('desk')) feedbackTimeout=setTimeout(()=>message(),3200)
   byId('feedback').textContent = text
   byId('feedback').classList.toggle('error', error)
 }
@@ -63,6 +66,11 @@ function showLogin() {
 }
 
 function showList() {
+  const drawer=detail.closest('dialog')
+  if(drawer?.open){
+    workspace.before(byId('feedback'))
+    drawer.close()
+  }
   workspace.classList.remove('show-detail')
   selected = undefined
   generation++
@@ -156,7 +164,8 @@ function showProfile(account) {
   showList()
   return refresh().then(() => {
     if (!document.body.classList.contains('in-panel') && document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
-      return openOrder((orders.find(o => o.state !== 'closed') || orders[0]).id,false)
+      const priority = profile.role === 'resident' ? 'repaired' : 'waiting'
+      return openOrder((orders.find(o=>o.state===priority) || orders.find(o => o.state !== 'closed') || orders[0]).id,false)
     }
   }).catch(error => message(error.message,true))
 }
@@ -386,7 +395,12 @@ async function openOrder(id, updateList=true) {
     heading.after(progress)
   }
   if (!document.body.classList.contains('desk')) heading.focus({ preventScroll: true })
-  if (profile.role === 'worker' && document.body.classList.contains('desk')) detail.scrollIntoView({block:'nearest'})
+  const drawer=detail.closest('dialog')
+  if(drawer){
+    drawer.prepend(byId('feedback'))
+    if(!drawer.open)drawer.showModal()
+    drawer.scrollTop=0
+  }else if(updateList && document.body.classList.contains('desk') && innerWidth<900)detail.scrollIntoView({block:'start'})
   if (updateList) await refresh()
   else renderOrders()
 }
@@ -401,7 +415,7 @@ byId('new-repair').addEventListener('click', () => {
     textField(form, '问题描述', 'body', 'textarea', 500)
     photoField(form, '现场照片')
   }))
-  if(document.body.classList.contains('desk')) detail.scrollIntoView({block:'nearest'})
+  if(document.body.classList.contains('desk')) {renderOrders();detail.scrollIntoView({block:'nearest'});detail.querySelector('input').focus({preventScroll:true})}
 })
 function chooseAuth(registering) {
   message()
@@ -498,4 +512,3 @@ byId('peek').onclick = event => {
   event.target.textContent = show ? '隐藏密码' : '显示密码'
 }
 byId('classroom').addEventListener('reset',()=>{if(byId('peek').getAttribute('aria-pressed')==='true') byId('peek').click()})
-

@@ -34,7 +34,10 @@ function mountDesk(account){
  logo.prepend(node('i',null,'bird '+role))
  logo.append(node('small',deskNames[role]))
  const listLabel={resident:'我的报修',office:'工单管理',worker:'维修记录'}[role]
- const list=()=>{closeCommunity();deskState=role==='worker'?'closed':'';byId('findOrder').value=deskQuery='';showList();workspace.scrollIntoView()}
+ const list=()=>{closeCommunity();document.body.classList.add('order-mode')
+  side.querySelectorAll('.db').forEach(b=>b.setAttribute('aria-current',String(b.textContent===listLabel)))
+  document.title=byId('header-title').textContent=listLabel
+  deskState=role==='worker'?'closed':'';byId('findOrder').value=deskQuery='';showList();workspace.scrollIntoView()}
  const nav=()=>deskButton('list',listLabel,list)
  const notices=()=>deskButton('news','社区公告',()=>community('notices'))
  const neighbors=()=>deskButton('people','邻里交流',()=>community('neighbors'))
@@ -58,7 +61,12 @@ function mountDesk(account){
  document.title=byId('header-title').textContent=(role==='resident'?'社区首页':'工作台')+' · 钱塘滨和花园'
  const search=node('input')
  search.id='findOrder';search.type='search';search.placeholder='搜索工单编号、地点或描述'
- search.oninput=()=>{deskQuery=search.value.trim().toLowerCase();paintDesk()}
+ search.setAttribute('aria-label',search.placeholder)
+ search.oninput=()=>{
+  deskQuery=search.value.trim().toLowerCase()
+  if(!busy && (!selected ? !detail.querySelector('form') : !orders.some(o=>o.id===selected && matchesOrder(o)))) showList()
+  else paintDesk()
+ }
  byId('account').before(search)
  const hero=node('section',null,'river')
  hero.append(node('h1','你好，'+account.name),node('p','正在读取工单…'),node('i',null,'bird '+role))
@@ -75,17 +83,32 @@ function mountDesk(account){
    if(!ok)throw Error(message)
    news.lastChild.remove()
    for(const item of items.slice(0,3)){
-    const row=button(item.title,()=>community('notices'),'db')
+    const row=button('',()=>community('notices'),'db')
+    row.append(node('strong',item.title))
     row.append(node('small',item.body))
     news.append(row)
    }
    if(!items.length)news.append(node('p','暂无社区公告'))
-   news.append(notices())
+   news.append(deskButton('news','查看全部公告',()=>community('notices')))
   }).catch(e=>news.lastChild.textContent=e.message)
  }
- if(role==='worker')strip.remove()
+ if(role==='worker'){
+  strip.remove()
+  const drawer=node('dialog',null,'task-drawer')
+  drawer.setAttribute('aria-label','维修任务详情')
+  drawer.append(detail)
+  document.body.append(drawer)
+  drawer.oncancel=event=>{event.preventDefault();if(!busy)showList()}
+  drawer.addEventListener('click',e=>{
+   if(!busy && e.target===drawer && e.clientX<drawer.getBoundingClientRect().left)showList()
+  })
+ }
+ if(role==='resident')byId('list-title').after(byId('new-repair'))
  byId('office-filters').hidden=false
  byId('list-title').textContent=role==='worker'?'我的任务':role==='resident'?'报修进度':'工单列表'
+}
+function matchesOrder(o){
+ return (!deskState||o.state===deskState)&&('#'+o.id+' '+o.body+' '+o.place).toLowerCase().includes(deskQuery)
 }
 function paintDesk(){
  const key=JSON.stringify([deskQuery,deskState,selected,orders])
@@ -110,9 +133,10 @@ function paintDesk(){
   b.setAttribute('aria-pressed',String(s===deskState))
   return b
  }))
- const visible=orders.filter(o=>(!deskState||o.state===deskState)&&('#'+o.id+' '+o.body+' '+o.place).toLowerCase().includes(deskQuery))
+ const visible=orders.filter(matchesOrder)
  function entry(o){
   const b=button('',()=>openOrder(o.id).catch(e=>message(e.message,true)))
+  b.title=o.place+' · '+o.body
   b.setAttribute('aria-current',String(selected===o.id))
   const copy=node('span',null,'order-copy')
   copy.append(node('strong',o.body),node('span','#'+o.id+'　'+o.place,'muted'))
@@ -150,7 +174,10 @@ function highlightPanel(route){
 function panelChanged(path){
  if(!panelHost?.isConnected || panelHost.hidden)return
  history.replaceState(history.state,'','#'+path)
- highlightPanel(path.split('/')[2])
+ const key=path.split('/')[2]
+ const root=panelHost.dataset.page?.split('/')[2]
+ highlightPanel(root||key)
+ if(root && key!==root)byId('header-title').textContent=(panelNames[root]||'社区服务')+'  /  '+(panelNames[key]||'详情')
 }
 function closeCommunity(){
  if(panelHost){
@@ -158,11 +185,12 @@ function closeCommunity(){
   panelHost.dataset.page=''
   panelHost.contentWindow?.suspendPanel?.()
  }
- document.body.classList.remove('in-panel','menu-open')
+ document.body.classList.remove('in-panel','menu-open','order-mode')
  history.replaceState(null,'','/workbench')
  highlightPanel('')
 }
 function openCommunity(path){
+ if(detail.closest('dialog')?.open)showList()
  const key=path.split('/')[2]
  if(!Object.hasOwn(panelNames,key))return closeCommunity()
  if(!panelHost) preparePanel()
@@ -170,6 +198,7 @@ function openCommunity(path){
  panelHost.title=panelNames[key]
  panelHost.dataset.page=path
  document.body.classList.remove('menu-open')
+ document.body.classList.remove('order-mode')
  document.body.classList.add('in-panel')
  panelHost.contentWindow?.switchPanel?.(path)
  highlightPanel(key)
@@ -187,6 +216,10 @@ function panelAccount(){return profile}
 function installPanels(side){
  deskTitle=byId('header-title').textContent
  const menu=button('☰  菜单',()=>document.body.classList.toggle('menu-open'),'secondary desk-menu')
+ const shade=button('',()=>document.body.classList.remove('menu-open'),'menu-shade')
+ shade.setAttribute('aria-label','收起菜单')
+ document.body.append(shade)
+ matchMedia('(min-width:900px)').addEventListener('change',()=>document.body.classList.remove('menu-open'))
  byId('header-title').before(menu)
  side.addEventListener('click',event=>{
   if(event.target.closest('button'))document.body.classList.remove('menu-open')
@@ -205,4 +238,3 @@ function installPanels(side){
  setTimeout(preparePanel,900)
  follow()
 }
-

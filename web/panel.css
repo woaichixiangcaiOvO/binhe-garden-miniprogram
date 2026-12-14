@@ -49,3 +49,21 @@ body.community-panel:not(.native-has-tabs) .native-header{justify-content:flex-s
 .community-panel #native-page .activity-intro .h1{display:none}
 @media(max-width:540px){.community-panel #native-back::after,.community-panel #native-refresh::before{display:none}}
 
+/* Desktop community screens own the full panel width. */
+body.community-panel.native-has-tabs::before{content:none}
+.community-panel #native-page .other-notices-heading{grid-column:1/-1}
+.community-panel #native-page .regular-notices .regular-notice{margin:0;line-height:1.7}
+.community-panel #native-page .activity-page .activity-intro{display:none}
+.community-panel #native-page .activity-filters{max-width:100%;flex-wrap:wrap}
+.community-panel #native-page .activity-row{min-width:0}
+.community-panel #native-page .summary{overflow-wrap:anywhere}
+.community-panel #native-page .me-links .menu-row{min-width:0}
+.community-panel #native-page .menu-row .grow{overflow-wrap:anywhere}
+.community-panel #native-page .empty{grid-column:1/-1}
+.community-panel #native-page .neighbor-tabs{position:relative;top:0;left:0;right:auto}
+.community-panel #native-page .field-control:focus-within{outline:2px solid #7ab8ff}
+@media(max-width:520px){
+ .community-panel #native-page .neighbor-tab{font-size:14px;white-space:nowrap;padding-inline:4px}
+ .community-panel #native-page .profile-head>.row{flex-wrap:wrap}
+ .community-panel #native-page .profile-head .grow{min-width:118px;overflow-wrap:anywhere}
+}

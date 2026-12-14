@@ -102,3 +102,94 @@ body.desk[data-role=worker] #workspace{grid-template-columns:1fr}
  .desk .desk-return,.desk .desk-menu{font-size:13px;padding:6px 10px}
 }
 @media(max-width:899px){body.desk .desk-menu{display:block!important}}
+
+/* Keep navigation, order actions and notices in stable desktop columns. */
+.desk .rail{gap:4px;padding:16px 12px}
+.desk .brand{margin-bottom:10px;font-size:18px;letter-spacing:.5px}
+.desk .brand .bird{width:34px}
+.desk .rail .db{min-height:44px;padding:10px 14px}
+.desk .rail .db[aria-current=true]{color:#0066cf;background:#dceeff}
+.desk .rail small{margin:3px 0}
+.desk .rail select{border-radius:12px;padding:9px 12px}
+.desk .rail #logout{margin-top:auto;min-height:38px}
+.desk .repair-tip{color:#375c81;background:#edf6ff;border-radius:12px;padding:10px 14px;margin:14px 0}
+.desk .order-list .section-head{gap:8px;flex-wrap:wrap}
+.desk .section-head h2{margin-right:auto}
+.desk #workspace .section-head #new-repair{width:auto;margin:0;position:static;flex:none}
+.desk .section-head button{padding:7px 14px;min-height:38px;font-size:14px}
+.desk .create-repair:empty,.desk.order-mode :is(.river,.strip,.news),.desk .menu-shade{display:none}
+.desk .strip .db{position:relative}
+.desk .strip .db+.db:before{content:"";position:absolute;left:0;top:20%;bottom:20%;border-left:1px solid #dceafa}
+.desk .strip .db:first-child b{color:#ad5600}
+.desk .strip .db:last-child b{color:#08734e}
+.desk .order-copy{display:grid;gap:4px;min-width:0}
+.desk .order-copy .muted,.desk .news small{color:#57708c}
+.desk #orders button{min-width:0;line-height:1.45}
+.desk #orders .status{flex-shrink:0;font-size:13px;border-radius:12px}
+.desk .news>.db:last-child{padding-bottom:4px;font-size:14px}
+.desk #workspace .mobile-back,.desk .task-drawer .mobile-back{display:inline-flex;float:right;min-height:34px;margin:0 0 10px 10px;padding:6px 12px;font-size:13px}
+.desk #detail h2{font-size:19px;line-height:1.6}
+.desk #detail .description{white-space:pre-wrap;overflow-wrap:anywhere}
+.desk #detail .timeline{margin-bottom:18px}
+.desk #detail .timeline img{max-height:260px;object-fit:contain;max-width:100%;background:#f6faff}
+.desk #detail input[type=file]::file-selector-button{border:0;padding:8px 14px;border-radius:10px;margin-right:12px;background:#dfedff;color:#005ab7;cursor:pointer}
+.desk #feedback:not(:empty){position:fixed;z-index:55;bottom:24px;top:auto;left:50%;transform:translateX(-50%);pointer-events:none;max-width:90vw;padding:12px 24px;margin:0;box-shadow:0 6px 24px #224a7624;border:1px solid #d0e6ff}
+.desk #feedback.error:not(:empty){position:relative;bottom:auto;top:0;left:0;transform:none;margin:8px 0;color:#ac2323}
+.desk .task-drawer{position:fixed;inset:0 0 0 auto;margin:0;border:0;width:min(560px,100vw);height:100dvh;max-width:none;max-height:none;overflow:auto;padding:0;background:#fff;border-radius:24px 0 0 24px;box-shadow:-10px 0 40px #133f6420}
+.desk .task-drawer::backdrop{background:#10264055;backdrop-filter:blur(3px)}
+.desk .task-drawer #detail{padding:28px;margin:0;box-shadow:none}
+body.desk:has(.task-drawer[open]){overflow:hidden}
+.desk #orders.board h3{font-size:16px;display:flex;align-items:center;gap:9px}
+.desk #orders.board h3:before{content:"";width:10px;height:10px;background:#f29b2e;border-radius:50%}
+.desk #orders.board li:nth-child(2) h3:before{background:#007aff}
+.desk #orders.board button{box-shadow:0 3px 12px #1c4a8209;border:1px solid #e4ecf6}
+.desk #orders.board button:hover{border-color:#99caff}
+.desk #orders.board .status{display:inline-flex}
+@media(min-width:900px){
+ body.desk[data-role=resident] #workspace{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .desk[data-role=resident] #workspace.show-detail #detail{grid-row:1/3;grid-column:2}
+ .desk[data-role=resident] #workspace.show-detail .news{grid-column:1;grid-row:2}
+ .desk[data-role=resident] #workspace.show-detail #orders{max-height:260px}
+ .desk.order-mode #workspace:not(.show-detail) .order-list{grid-column:1/-1}
+ .desk.order-mode #workspace:not(.show-detail) #detail{display:none}
+ .desk.order-mode #orders:not(.board){max-height:calc(100dvh - 325px)}
+ .desk #workspace{align-items:start}
+ .desk #workspace .order-list{min-height:0}
+}
+@media(max-height:790px) and (min-width:900px){
+ .desk .brand .bird{width:26px}
+ .desk .rail{gap:2px;padding-block:10px}
+ .desk .brand{margin-bottom:4px}
+ .desk .rail .db{padding-block:7px;min-height:39px}
+ .desk .river{min-height:135px;padding-block:15px}
+ .desk .strip{padding-block:6px}
+}
+@media(max-width:899px){
+ .desk.menu-open .menu-shade{display:block;position:fixed;inset:0;z-index:12;width:100%;height:100%;border:0;border-radius:0;background:#0c2b4c55}
+ body.desk.menu-open .rail{top:0;z-index:16}
+ .desk .strip .db:nth-child(3):before{display:none}
+ .desk #workspace #detail{scroll-margin-top:96px}
+ .desk #orders.board li{min-height:120px;margin-bottom:12px}
+}
+@media(max-width:500px){
+ .desk #workspace .section-head{gap:5px}
+ .desk .section-head button{padding:6px 10px}
+ .desk .river h1{font-size:21px}
+ .desk .river .bird{height:105%;top:12%}
+ .desk .progress span{font-size:12px;white-space:nowrap}
+ .desk .strip .db{gap:6px}
+ .desk #detail h2{clear:both}
+}
+body.desk[data-role=office] #orders{min-height:0}
+body.desk[data-role=office] #workspace:not(.show-detail){grid-template-columns:minmax(0,1fr)}
+body.desk[data-role=office] #workspace:not(.show-detail) #detail{display:none}
+.desk #orders .order-copy .muted{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desk .news .db strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desk #username{display:block;max-width:18ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:899px){.desk #username{display:none}}
+.desk .river h1{max-width:100%;line-height:1.3}
+.desk .river .bird{max-height:258px}
+.desk .board .muted{font-size:14px}
+.desk .board li>p.muted{padding:28px 0;text-align:center}
+.desk #orders.board .order-copy{flex-basis:120px}
+.desk #detail .timeline li{overflow-wrap:anywhere}
