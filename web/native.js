@@ -565,10 +565,10 @@ function switchExperience() {
       error.textContent = '正在切换…'
       try {
         const response = await fetch('/api/experience-role', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role}) })
-        if (response.status === 401) return location.replace('/login')
+        if (response.status === 401) return window.shellLocation.replace('/login')
         const result = await response.json()
         if (!response.ok) throw new Error(result.error)
-        location.replace('/?experience=' + role + (role === 'resident' ? '#/pages/home/index' : '#/pages/me/index'))
+        window.shellLocation.replace('/?experience=' + role + (role === 'resident' ? '#/pages/home/index' : '#/pages/me/index'))
       } catch (e) {
         error.textContent = e.message || '切换失败，请重试'
         for (const option of options) option.disabled = option.dataset.role === sessionRole
@@ -660,7 +660,8 @@ function render() {
   const previousTransform = oldPill?.getAnimations?.().length ? getComputedStyle(oldPill).transform : null
   pageRoot.replaceChildren()
   children(current.tree, page.data, pageRoot, current.templates)
-  if (classroomSession && page.route === 'pages/me/index') classroomProfile()
+  if (!window.desktopPanel && classroomSession && page.route === 'pages/me/index') classroomProfile()
+  pageRoot.dataset.route=page.route.split('/')[1]
   pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
   showLiveFeedback(page)
@@ -681,6 +682,7 @@ function render() {
 
 async function visit(url, mode = 'push', swapping = false) {
   const normalized = new URL(url, 'https://local')
+  if (window.desktopPanel && normalized.pathname === '/pages/home/index') return parent.closeCommunity()
   const route = normalized.pathname.replace(/^\//, '')
   if (!source.pages[route]) { toast('页面路径无效'); return }
   const main = source.tabs.some(item=>item.pagePath===route)
@@ -736,6 +738,7 @@ async function visit(url, mode = 'push', swapping = false) {
   const depth = (history.state?.binheDepth || 0) + (historyMethod === 'pushState' ? 1 : 0)
   history[historyMethod]({ binhePage: page.url, binheDepth: depth }, '', '#' + page.url)
   historyReady = true
+  if(window.desktopPanel)parent.panelChanged(page.url)
   render()
   window.scrollTo(0, restored && !globals.globalData.neighborEntry ? page.scrollTop || 0 : 0)
   if (!swapping && !fly) animateNavigation(tab ? 'tab' : 'forward')
@@ -749,6 +752,7 @@ async function visit(url, mode = 'push', swapping = false) {
 }
 
 function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
+  if (window.desktopPanel && pageStack.length < 2 && !history.state?.binheDepth) return parent.closeCommunity()
   if (pageStack.length < 2) {
     if (history.state?.binheDepth > 0) { history.go(-Math.min(delta, history.state.binheDepth)); return }
     if (fail) return fail()
@@ -760,6 +764,7 @@ function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
   const count = Math.min(delta, pageStack.length - 1)
   for (let index = 0; index < count; index++) pageStack.pop()?.onUnload?.()
   page = pageStack.pop()
+  if(window.desktopPanel)parent.panelChanged(page.url)
   const previous = page
   // Retain the previous instance so form selections and tab state survive returning.
   pageStack.push(previous)
@@ -827,7 +832,7 @@ const wx = {
     async callFunction({ data }) {
       const owner = page
       const response = await fetch('/api/community', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-      if (response.status === 401) { location.href = '/login'; throw new Error('请先登录') }
+      if (response.status === 401) { window.shellLocation.href = '/login'; throw new Error('请先登录') }
       const result = await response.json()
       if (owner === page && result?.ok && ['create','result','join','profile','activityCreate','noticePublish','aidCreate','postPublish','inviteIssue'].includes(data.action)) {
         await buttonMotion.success(pageRoot.querySelector('.submit-motion[aria-busy=true]'))
@@ -975,7 +980,7 @@ document.getElementById('native-refresh').onclick = () => {
     }),
     makeButton('退出登录', async () => {
       const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      if (result.ok) location.href = '/login'
+      if (result.ok) window.shellLocation.href = '/login'
       else toast('退出失败，请稍后重试')
     }),
     makeButton('关闭', () => modal.close()),
@@ -1037,8 +1042,8 @@ swiperTimer = setInterval(() => {
   const next = (Math.round(offset / size) + 1) % swiper.children.length
   swiper.scrollTo({ [vertical ? 'top' : 'left']: next * size, behavior: 'smooth' })
 }, 6000)
-fetch('/api/session').then(async response => {
-  if (!response.ok) { location.href = '/login'; return }
+if (!window.desktopDevice || window.desktopPanel) fetch('/api/session').then(async response => {
+  if (!response.ok) { window.shellLocation.href = '/login'; return }
   const account = await response.json()
   classroomSession = account.classroom === true
   const switched = classroomSession && new URLSearchParams(location.search).get('experience')===account.role
@@ -1049,18 +1054,7 @@ fetch('/api/session').then(async response => {
     setTimeout(()=>badge.remove(),1500)
   }
   sessionRole = account.role
-  if (account.role === 'admin') { location.href = '/login'; return }
-  if (innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent)) {
-    if (!location.hash || location.hash === '#/pages/home/index' || switched) {
-      location.replace('/workbench')
-      return
-    }
-    const link = document.createElement('a')
-    link.href = '/workbench'
-    link.textContent = '‹  返回工作台'
-    link.style.cssText = 'position:fixed;left:32px;top:24px;padding:14px 22px;background:white;border-radius:24px;color:#006edb;text-decoration:none;z-index:50'
-    document.body.append(link)
-  }
+  if (account.role === 'admin') { window.shellLocation.href = '/login'; return }
   const route = location.hash.slice(1)
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
 }).catch(error => toast(error.message))

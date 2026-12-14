@@ -12,7 +12,7 @@ body.desk .header-inner,body.desk main{max-width:1640px;padding-inline:clamp(16p
 .rail #logout{margin-top:auto}
 .desk .db{display:flex;gap:12px;align-items:center;justify-content:flex-start;background:none;color:#475569;border:0;border-radius:15px;padding:13px 16px;box-shadow:none;font-weight:600;font-size:15px}
 .desk .db svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.desk .rail .db:first-of-type,.desk .db:hover{background:#e1f0ff;color:#007aff}
+.desk .rail .db[aria-current=true],.desk .db:hover{background:#e1f0ff;color:#007aff}
 .desk .river,.desk .strip,body.desk .panel{border:1px solid white;border-radius:24px;box-shadow:0 8px 28px #4277b00c;background:#ffffffed;margin:0 0 18px;min-width:0;padding:22px}
 .desk .river{position:relative;overflow:hidden;background:linear-gradient(95deg,#edf7ff 2%,#e5f4ffd9 25%,#e6f6ff25 70%),url(/assets/binhe-river.webp) center 56%/cover;min-height:clamp(160px,12vw,210px);display:flex;justify-content:center;flex-direction:column;padding:26px 18% 26px 3%}
 .river .bird{position:absolute;right:5%;top:6%;height:137%;width:auto}
@@ -65,3 +65,40 @@ body.desk[data-role=worker] #workspace{grid-template-columns:1fr}
 .desk #detail .timeline{clear:both}
 .desk #orders.board button:hover{background:#eaf4ff}
 @media(max-width:899px){body.desk{--rail:0px}.desk .rail{display:none}body.desk #workspace{display:block}.desk .strip{grid-template-columns:1fr 1fr}.desk #orders.board{display:block}}
+.computer body:not([data-role]){background:linear-gradient(140deg,#e0f1ff,#f6faff);min-height:100dvh;display:grid;align-items:center}
+.computer body:not([data-role]) main{width:min(1100px,94vw);max-width:none;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:5%;padding:28px 4% 28px 28px;background:#fff;border:1px solid white;box-shadow:0 22px 80px #17477718;border-radius:30px;margin:32px auto}
+.computer body:not([data-role]) .hero{grid-column:1;grid-row:1/-1;margin:0;border-radius:22px;min-height:540px;align-items:flex-start;padding:60px 8%;background:linear-gradient(#edf8ff,transparent 60%),url(/assets/binhe-river.webp) 63% center/cover}
+.computer body:not([data-role]) .hero::after{width:46%;height:55%;top:auto;bottom:0}
+.computer body:not([data-role]) .hero h1{font-size:clamp(22px,2.3vw,34px);color:#143764}
+.computer body:not([data-role]) main>:not(.hero){grid-column:2;width:100%;max-width:none}
+.computer #auth-tabs{grid-row:2}
+.computer #feedback{grid-row:3}
+.computer body:not([data-role]) main>:is(form,#welcome-card){grid-row:4;box-shadow:none;padding:0;border:none}
+.computer #feedback:empty{display:none}
+.desk #desk-content{display:block;width:100%;height:calc(100dvh - 92px);border:0;border-radius:22px;background:white;box-shadow:0 8px 32px #1948780b}
+.desk.in-panel main>:not(#desk-content):not(#feedback),.desk.in-panel #findOrder,.desk:not(.in-panel) .desk-return,.desk .desk-menu{display:none!important}
+.desk.in-panel main{padding-bottom:0}
+.desk.in-panel #account{margin-left:0}
+.desk .rail{z-index:15}
+@media(max-width:899px){
+ .desk .desk-menu{display:block}
+ body.desk.menu-open .rail{display:flex;width:220px;top:64px;background:#f6faff;box-shadow:8px 18px 32px #12386121}
+ .desk .header-inner{gap:6px}
+ .desk #header-title{font-size:14px}
+ .desk #username{display:none}
+ .desk #workspace .panel{margin-bottom:16px}
+ .desk #workspace .order-list,.desk #workspace.show-detail .order-list{display:block}
+ .desk #desk-content{height:calc(100dvh - 82px)}
+}
+@media(max-width:720px){
+ .computer body:not([data-role]) main{display:block;max-width:540px;padding:16px}
+ .computer body:not([data-role]) .hero{min-height:160px;padding:24px;margin-bottom:20px}
+ .computer body:not([data-role]) .hero::after{width:22%;height:92%}
+ .desk #findOrder{width:100%}
+ .desk .river .bird{right:0}
+ .desk .river{padding-right:30%}
+ .desk .strip .db{font-size:13px}
+ .desk .header-inner{padding-inline:10px}
+ .desk .desk-return,.desk .desk-menu{font-size:13px;padding:6px 10px}
+}
+@media(max-width:899px){body.desk .desk-menu{display:block!important}}

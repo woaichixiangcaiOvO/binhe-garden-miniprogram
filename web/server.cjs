@@ -13,6 +13,9 @@ const derivePassword = promisify(scrypt)
 const readActions = new Set(['session', 'repairs', 'repair', 'workers'])
 const writeActions = new Set(['create', 'assign', 'start', 'result', 'confirm', 'reopen'])
 const files = {
+  '/panel':['web/panel.html','text/html; charset=utf-8'],
+  '/panel.css':['web/panel.css','text/css; charset=utf-8'],
+  '/device.js':['web/device.js','text/javascript; charset=utf-8'],
   '/desk.js':['web/desk.js','text/javascript; charset=utf-8'],
   '/desk.css':['web/desk.css','text/css; charset=utf-8'],
   '/': ['web/native.html', 'text/html; charset=utf-8'],
@@ -220,7 +223,7 @@ async function main() {
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self' https://apis.map.qq.com; object-src 'none'; frame-ancestors 'self' https://modelscope.cn https://www.modelscope.cn; base-uri 'none'")
     try {
       const url = new URL(req.url, 'http://localhost')
       if (req.method === 'GET' && ['/native-base.css', '/native-source.js'].includes(url.pathname)) {

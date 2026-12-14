@@ -49,7 +49,8 @@ async function api(endpoint, payload) {
 }
 
 function showLogin() {
-  if (location.pathname === '/workbench') return location.replace('/login')
+  if (window.desktopDevice) byId('classroom').querySelector('small').lastChild.textContent = '注册后可在侧栏切换体验身份'
+  if (location.pathname === '/workbench') return location.replace('/login'+location.hash)
   generation++
   profile = undefined
   selected = undefined
@@ -118,7 +119,7 @@ async function refresh() {
 
 function showProfile(account) {
   if (account.role !== 'admin' && location.pathname !== '/workbench') {
-    location.href = innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent) ? '/workbench' : account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
+    location.href = window.desktopDevice ? '/workbench'+location.hash : account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
     return
   }
   for (const id of ['auth-tabs','classroom','welcome-card']) byId(id).hidden = true
@@ -147,10 +148,10 @@ function showProfile(account) {
   byId('new-repair').hidden = account.role !== 'resident'
   byId('repair-tip').hidden = account.role !== 'resident'
   byId('office-filters').hidden = account.role !== 'office'
-  if (innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent)) mountDesk(account)
+  if (window.desktopDevice) mountDesk(account)
   showList()
   return refresh().then(() => {
-    if (document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
+    if (!document.body.classList.contains('in-panel') && document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
       return openOrder((orders.find(o => o.state !== 'closed') || orders[0]).id)
     }
   }).catch(error => message(error.message,true))
@@ -429,7 +430,7 @@ handleForm(byId('classroom'), async fields => {
     card.querySelector('p').textContent = account.address ? '虚拟住址 · ' + account.address : place
     const enter = card.querySelector('button')
     enter.textContent = action
-    enter.onclick = () => location.replace(innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent) ? '/workbench' : account.role === 'resident' ? '/' : '/#/pages/me/index')
+    enter.onclick = () => location.replace(window.desktopDevice ? '/workbench'+location.hash : account.role === 'resident' ? '/' : '/#/pages/me/index')
     card.hidden = false
     enter.focus()
     window.scrollTo(0,0)
@@ -490,3 +491,4 @@ byId('peek').onclick = event => {
   event.target.textContent = show ? '隐藏密码' : '显示密码'
 }
 byId('classroom').addEventListener('reset',()=>{if(byId('peek').getAttribute('aria-pressed')==='true') byId('peek').click()})
+

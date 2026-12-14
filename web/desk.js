@@ -19,7 +19,11 @@ function deskButton(icon,label,run){
  b.prepend(svg)
  return b
 }
-function community(page){location.href='/?from=desk#/pages/'+page+'/index'}
+function community(page){
+ const path='/pages/'+page+'/index'
+ if(location.hash!=='#'+path)history.pushState(null,'','#'+path)
+ openCommunity(path)
+}
 let deskQuery='',deskState='',deskKey
 function mountDesk(account){
  const role=account.role
@@ -30,12 +34,12 @@ function mountDesk(account){
  logo.prepend(node('i',null,'bird '+role))
  logo.append(node('small',deskNames[role]))
  const listLabel={resident:'我的报修',office:'工单管理',worker:'维修记录'}[role]
- const list=()=>{deskState=role==='worker'?'closed':'';byId('findOrder').value=deskQuery='';showList();workspace.scrollIntoView()}
+ const list=()=>{closeCommunity();deskState=role==='worker'?'closed':'';byId('findOrder').value=deskQuery='';showList();workspace.scrollIntoView()}
  const nav=()=>deskButton('list',listLabel,list)
  const notices=()=>deskButton('news','社区公告',()=>community('notices'))
  const neighbors=()=>deskButton('people','邻里交流',()=>community('neighbors'))
- side.append(logo,deskButton('home',role==='resident'?'社区首页':'工作台',()=>location.reload()),nav(),notices(),neighbors(),
- deskButton('clock','社区活动',()=>community('activities')),deskButton('user','个人中心',()=>community('me')))
+ side.append(logo,deskButton('home',role==='resident'?'社区首页':'工作台',()=>{closeCommunity();location.reload()}),nav(),notices(),neighbors(),
+ deskButton('clock','社区活动',()=>community('activities')),...(role==='resident'?[deskButton('home','设施地图',()=>community('map'))]:[]),deskButton('user','个人中心',()=>community('me')))
  if(account.classroom){
   const sel=node('select')
   sel.setAttribute('aria-label','切换体验身份')
@@ -43,7 +47,7 @@ function mountDesk(account){
   sel.value=role
   sel.onchange=async()=>{
    sel.disabled=true
-   try{await api('experience-role',{role:sel.value});location.reload()}
+   try{await api('experience-role',{role:sel.value});location.replace('/workbench')}
    catch(e){message(e.message,true);sel.value=role;sel.disabled=false}
   }
   side.append(node('small','切换体验身份'),sel)
@@ -61,6 +65,7 @@ function mountDesk(account){
  const strip=node('div',null,'strip')
  main.prepend(hero,strip)
  main.append(byId('resident-invitations'))
+ installPanels(side)
  if(role==='resident'){
   strip.append(deskButton('plus','我要报修',()=>byId('new-repair').click()),nav(),notices(),neighbors())
   const news=node('section',null,'news panel')
@@ -130,5 +135,62 @@ function paintDesk(){
   for(const o of visible){const li=node('li');li.append(entry(o));ul.append(li)}
   if(!visible.length)ul.append(node('li',deskQuery||deskState?'没有符合条件的工单':'暂无工单','muted empty-list'))
  }
+}
+
+const panelNames={notices:'社区公告',neighbors:'邻里交流',activities:'社区活动',me:'个人中心',form:'填写资料',post:'发布动态',aid:'邻里互助',map:'设施地图',moderation:'内容管理',repairs:'报修记录','repair-detail':'报修详情','resident-invites':'居民邀请'}
+let panelHost,deskTitle
+function highlightPanel(route){
+ const group=route==='post'||route==='aid'?'neighbors':route
+ document.querySelectorAll('.rail .db').forEach((b,i)=>{
+   b.setAttribute('aria-current',String(route?b.textContent===panelNames[group]:i===0))
+ })
+ byId('header-title').textContent=route?(panelNames[route]||'社区服务'):deskTitle
+ document.title=byId('header-title').textContent
+}
+function panelChanged(path){
+ if(!panelHost?.isConnected)return
+ history.replaceState(history.state,'','#'+path)
+ highlightPanel(path.split('/')[2])
+}
+function closeCommunity(){
+ panelHost?.remove()
+ panelHost=null
+ document.body.classList.remove('in-panel','menu-open')
+ history.replaceState(null,'','/workbench')
+ highlightPanel('')
+}
+function openCommunity(path){
+ const key=path.split('/')[2]
+ if(!Object.hasOwn(panelNames,key))return closeCommunity()
+ panelHost?.remove()
+ panelHost=node('iframe')
+ panelHost.id='desk-content'
+ panelHost.title=panelNames[key]
+ panelHost.src='/panel#'+path
+ document.body.classList.remove('menu-open')
+ document.body.classList.add('in-panel')
+ document.querySelector('main').append(panelHost)
+ highlightPanel(key)
+ window.scrollTo(0,0)
+}
+function installPanels(side){
+ deskTitle=byId('header-title').textContent
+ const menu=button('☰  菜单',()=>document.body.classList.toggle('menu-open'),'secondary desk-menu')
+ byId('header-title').before(menu)
+ side.addEventListener('click',event=>{
+  if(event.target.closest('button'))document.body.classList.remove('menu-open')
+ })
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')document.body.classList.remove('menu-open')
+ })
+ byId('account').before(button('返回工作台',closeCommunity,'secondary desk-return'))
+
+ function follow(){
+  const path=location.hash.slice(1)
+  if(path.startsWith('/pages/'))openCommunity(path)
+  else closeCommunity()
+ }
+ addEventListener('hashchange',follow)
+ follow()
 }
 

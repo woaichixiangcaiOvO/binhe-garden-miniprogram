@@ -1,0 +1,51 @@
+:root{--rpx:.5px}
+body.community-panel{margin:0;background:#f5f9fe;color:#162f4f;padding:0!important;font-family:"Microsoft YaHei",sans-serif}
+.community-panel #native-tabs{display:none!important}
+.community-panel .native-header{max-width:none;min-height:56px;padding:0 22px;background:white;border-bottom:1px solid #e8eff7}
+.community-panel .native-header::before{display:none}
+.community-panel #native-title{font-weight:600;font-size:18px}
+.community-panel #native-page{max-width:none;width:100%;min-height:calc(100dvh - 56px);background:#f5f9fe;--rpx:.5px}
+.community-panel #native-page>.page{box-sizing:border-box;margin:auto;padding:24px clamp(16px,3vw,48px) 90px;min-height:0;background:transparent;font-size:16px}
+.community-panel #native-page .page.large{font-size:19px}
+.community-panel #native-page :is(.profile-head,.neighbor-banner,.hero){margin:0 0 22px;border-radius:20px;overflow:hidden;min-height:130px}
+.community-panel #native-page .profile-head{padding:32px}
+.community-panel #native-page :is(.me-links,.regular-notices,.important-notices,.feed,.facility-list,.activity-page,.notices,.resident-orders){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start;background:none;margin-inline:0}
+.community-panel #native-page :is(.activity-page,.notices)>:not(.activity-row,.notice-entry,.group-row,.joined-group-row){grid-column:1/-1}
+.community-panel #native-page :is(.activity-row,.notice-entry,.post.card,.regular-notice,.menu-row,.facility,.resident-order,.group-row,.joined-group-row){background:white;border:1px solid #e2ecf7;border-radius:16px;padding:18px;margin:0;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+.community-panel #native-page :is(.menu-row,.facility,.resident-order,.group-row):hover{background:#eaf4ff;border-color:#acd4ff}
+.community-panel #native-page :is(.menu-row,.activity-row,.post.card,.regular-notice)::after{display:none}
+.community-panel #native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters){position:relative;inset:auto;margin:0 0 20px;width:min(100%,620px);border-radius:16px;background:#e2efff;padding:5px;box-sizing:border-box}
+.community-panel #native-page .neighbor-banner{position:relative;inset:auto;height:155px}
+.community-panel #native-page .feed{grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
+.community-panel #native-page .feed-empty{grid-column:1/-1}
+.community-panel #native-page :is(.floating,.fab,.activity-create){position:fixed;right:26px;bottom:24px;left:auto;margin:0}
+.community-panel #native-page :is(.comment-bar,.fixed){width:min(96%,760px);bottom:12px!important;border-radius:16px;box-shadow:0 4px 24px #18375e19}
+.community-panel #native-page :is(.ui-form,.pad-bottom:not(.activity-page)){max-width:900px;margin-inline:auto}
+.community-panel #native-page:is([data-route=form],[data-route=post],[data-route=aid],[data-route=repair-detail],[data-route=resident-invites])>.page{max-width:900px;margin-inline:auto}
+.community-panel #native-page :is(.field-control,textarea,input){font-size:16px}
+.community-panel #native-page .facility-map{height:clamp(260px,48vh,520px)}
+.community-panel #native-page .bottom-sheet{border-radius:22px;max-width:min(90vw,660px);margin:auto}
+.community-panel button{cursor:pointer}
+.community-panel #native-dialog{width:min(90vw,570px)}
+.community-panel #native-page .small{font-size:14px}
+@media(max-width:640px){.community-panel #native-page>.page{padding:12px 12px 90px}.community-panel #native-page .profile-head{padding:14px}}
+body.community-panel.native-has-tabs .native-header{display:none}
+body.community-panel:not(.native-has-tabs) .native-header{position:sticky;top:0;max-width:none;width:100%;background:#fff;min-height:54px}
+.community-panel #native-page .me-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+.community-panel #native-page .page .neighbor-tabs{margin-inline:auto;max-width:100%}
+.community-panel #native-page .neighbors::before{content:none}
+.community-panel #native-page .neighbor-tabs{z-index:2}
+.community-panel #native-page .me .class-switch{display:none}
+.community-panel #native-page .me-section-title{margin:22px 0 12px}
+.community-panel #native-page .me-links{margin:0;padding:0}
+.community-panel #native-page .menu-row{min-height:72px}
+.community-panel #native-page .activity-page .activity-intro{display:block}
+body.community-panel:not(.native-has-tabs) .native-header{justify-content:flex-start;gap:14px;padding:0 24px}
+.community-panel .native-header #native-refresh{margin-left:auto}
+.community-panel .native-header #native-back,.community-panel .native-header #native-refresh{width:auto;display:flex;align-items:center;gap:4px;border-radius:12px;padding:4px 12px;font-size:14px;color:#006edb;background:#eaf4ff}
+.community-panel #native-back::after{content:"返回"}
+.community-panel #native-refresh::before{content:"更多"}
+.community-panel .native-header #native-title{font-size:15px;font-weight:500;color:#475569}
+.community-panel #native-page .activity-intro .h1{display:none}
+@media(max-width:540px){.community-panel #native-back::after,.community-panel #native-refresh::before{display:none}}
+
