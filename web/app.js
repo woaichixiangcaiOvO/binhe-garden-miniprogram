@@ -49,6 +49,7 @@ async function api(endpoint, payload) {
 }
 
 function showLogin() {
+  if (location.pathname === '/workbench') return location.replace('/login')
   generation++
   profile = undefined
   selected = undefined
@@ -68,6 +69,7 @@ function showList() {
 }
 
 function renderOrders() {
+  if (document.body.classList.contains('desk')) return paintDesk()
   const office = profile?.role === 'office'
   const states = officeFilters.find(([key]) => key === filter)[2]
   const visible = office && filter !== 'all' ? orders.filter(order => states.includes(order.state)) : orders
@@ -106,13 +108,17 @@ async function refresh() {
   const generationAtStart = generation
   const result = await api('repairs')
   if (!current || profile !== current || generationAtStart !== generation) return
+  const before = orders.find(o=>o.id===selected)
   orders = result.orders
+  if (document.body.classList.contains('desk') && before && orders.some(o=>o.id===selected && o.state!==before.state) && !busy && !detail.querySelector('form')) {
+    return openOrder(selected)
+  }
   renderOrders()
 }
 
 function showProfile(account) {
   if (account.role !== 'admin' && location.pathname !== '/workbench') {
-    location.href = account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
+    location.href = innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent) ? '/workbench' : account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
     return
   }
   for (const id of ['auth-tabs','classroom','welcome-card']) byId(id).hidden = true
@@ -141,8 +147,13 @@ function showProfile(account) {
   byId('new-repair').hidden = account.role !== 'resident'
   byId('repair-tip').hidden = account.role !== 'resident'
   byId('office-filters').hidden = account.role !== 'office'
+  if (innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent)) mountDesk(account)
   showList()
-  return refresh()
+  return refresh().then(() => {
+    if (document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
+      return openOrder((orders.find(o => o.state !== 'closed') || orders[0]).id)
+    }
+  }).catch(error => message(error.message,true))
 }
 
 function field(form, label, name, element) {
@@ -360,7 +371,17 @@ async function openOrder(id) {
   }
   if (actions.children.length) detail.append(actions)
   detail.append(button('刷新进度', () => openOrder(id).catch(error => message(error.message, true)), 'secondary'))
-  heading.focus({ preventScroll: true })
+  if(document.body.classList.contains('desk') && profile.role==='resident'){
+    const progress=node('div',null,'progress')
+    for(const state of Object.keys(statuses)){
+      const step=node('span',statuses[state])
+      if(state===order.state)step.setAttribute('aria-current','step')
+      progress.append(step)
+    }
+    heading.after(progress)
+  }
+  if (!document.body.classList.contains('desk')) heading.focus({ preventScroll: true })
+  if (profile.role === 'worker' && document.body.classList.contains('desk')) detail.scrollIntoView({block:'nearest'})
   await refresh()
 }
 
@@ -374,6 +395,7 @@ byId('new-repair').addEventListener('click', () => {
     textField(form, '问题描述', 'body', 'textarea', 500)
     photoField(form, '现场照片')
   }))
+  if(document.body.classList.contains('desk')) detail.scrollIntoView({block:'nearest'})
 })
 function chooseAuth(registering) {
   message()
@@ -407,7 +429,7 @@ handleForm(byId('classroom'), async fields => {
     card.querySelector('p').textContent = account.address ? '虚拟住址 · ' + account.address : place
     const enter = card.querySelector('button')
     enter.textContent = action
-    enter.onclick = () => location.replace(account.role === 'resident' ? '/' : '/#/pages/me/index')
+    enter.onclick = () => location.replace(innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent) ? '/workbench' : account.role === 'resident' ? '/' : '/#/pages/me/index')
     card.hidden = false
     enter.focus()
     window.scrollTo(0,0)

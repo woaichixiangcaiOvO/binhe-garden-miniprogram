@@ -1041,7 +1041,8 @@ fetch('/api/session').then(async response => {
   if (!response.ok) { location.href = '/login'; return }
   const account = await response.json()
   classroomSession = account.classroom === true
-  if(classroomSession && new URLSearchParams(location.search).get('experience')===account.role){
+  const switched = classroomSession && new URLSearchParams(location.search).get('experience')===account.role
+  if(switched){
     history.replaceState(history.state,'','/'+location.hash)
     const badge=note('已切换为'+roleNames[account.role],'role-arrival class-switch')
     badge.dataset.role=account.role;badge.setAttribute('role','status');document.body.append(badge)
@@ -1049,7 +1050,17 @@ fetch('/api/session').then(async response => {
   }
   sessionRole = account.role
   if (account.role === 'admin') { location.href = '/login'; return }
-  if (!classroomSession && account.role === 'office' && innerWidth >= 900 && !location.hash) { location.href = '/workbench'; return }
+  if (innerWidth >= 900 && !/Mobi|iPhone/i.test(navigator.userAgent)) {
+    if (!location.hash || location.hash === '#/pages/home/index' || switched) {
+      location.replace('/workbench')
+      return
+    }
+    const link = document.createElement('a')
+    link.href = '/workbench'
+    link.textContent = '‹  返回工作台'
+    link.style.cssText = 'position:fixed;left:32px;top:24px;padding:14px 22px;background:white;border-radius:24px;color:#006edb;text-decoration:none;z-index:50'
+    document.body.append(link)
+  }
   const route = location.hash.slice(1)
   await visit(route.startsWith('/pages/') ? route : '/pages/home/index', 'tab')
 }).catch(error => toast(error.message))
