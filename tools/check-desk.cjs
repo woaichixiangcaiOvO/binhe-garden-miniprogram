@@ -143,6 +143,31 @@ function client(){
   await c.waitForTimeout(450)
   console.log(route,await panel.locator('body').evaluate(b=>[b.scrollWidth,b.clientWidth,b.innerText.slice(0,60)]))
   await snap(c,route)
+  if(route==='activities'){
+   for(const large of [false,true]){
+    await c.evaluate(v=>localStorage.setItem('binhe.garden.formal.large',JSON.stringify(v)),large)
+    await c.reload()
+    await panel.locator(large?'.activity-page.large':'.activity-page:not(.large)').waitFor()
+    for(const width of [1366,1024,390,320]){
+     await c.setViewportSize({width,height:768})
+     const tabs=panel.locator('.activity-filter')
+     const rects=await tabs.evaluateAll(list=>list.map(el=>{
+      const range=document.createRange()
+      range.selectNodeContents([...el.childNodes].find(n=>n.nodeType===3||!n.classList.contains('selection-capsule')))
+      return [el.offsetTop,range.getBoundingClientRect().width<=el.clientWidth+1]
+     }))
+     assert.equal(rects.length,4)
+     assert.ok(rects.every(([top,fits])=>top===rects[0][0]&&fits),JSON.stringify(rects))
+     await tabs.nth(1).click()
+     await panel.locator('.activity-filter.selected .selection-capsule').waitFor()
+     await tabs.first().click()
+     if(width===1024){await c.waitForTimeout(400);await snap(c,large?'largeTabs':'normalTabs')}
+    }
+   }
+   await c.evaluate(()=>localStorage.removeItem('binhe.garden.formal.large'))
+   await c.setViewportSize({width:1024,height:768})
+   console.log('ACTIVITY CAPSULE PASS')
+  }
   if(route==='neighbors'){
     await panel.getByText('邻里互助',{exact:true}).click()
     await panel.getByText('兴趣小组',{exact:true}).click()

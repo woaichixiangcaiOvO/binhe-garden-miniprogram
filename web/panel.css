@@ -54,7 +54,19 @@ body.community-panel.native-has-tabs::before{content:none}
 .community-panel #native-page .other-notices-heading{grid-column:1/-1}
 .community-panel #native-page .regular-notices .regular-notice{margin:0;line-height:1.7}
 .community-panel #native-page .activity-page .activity-intro{display:none}
-.community-panel #native-page .activity-filters{max-width:100%;flex-wrap:wrap}
+/* Desktop activity tabs stay in one row even with large text enabled. */
+.community-panel #native-page .activity-page .activity-filters{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+ width:min(100%,384px);padding:4px;border-radius:999px;justify-self:start
+}
+.community-panel #native-page .activity-page.large .activity-filters{width:min(100%,420px)}
+.community-panel #native-page .activity-page .activity-filters .activity-filter{
+ min-width:0;min-height:36px;padding:4px 0;white-space:nowrap;
+ font-size:clamp(14px,4vw,16px);line-height:1.35;justify-content:center;border-radius:999px
+}
+.community-panel #native-page .activity-page.large .activity-filter{
+ min-height:40px;font-size:clamp(16px,4.8vw,19px)
+}
 .community-panel #native-page .activity-row{min-width:0}
 .community-panel #native-page .summary{overflow-wrap:anywhere}
 .community-panel #native-page .me-links .menu-row{min-width:0}
