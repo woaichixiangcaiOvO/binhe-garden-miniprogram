@@ -14,7 +14,6 @@ body.community-panel{margin:0;background:#f5f9fe;color:#162f4f;padding:0!importa
 .community-panel #native-page :is(.activity-row,.notice-entry,.post.card,.regular-notice,.menu-row,.facility,.resident-order,.group-row,.joined-group-row){background:white;border:1px solid #e2ecf7;border-radius:16px;padding:18px;margin:0;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
 .community-panel #native-page :is(.menu-row,.facility,.resident-order,.group-row):hover{background:#eaf4ff;border-color:#acd4ff}
 .community-panel #native-page :is(.menu-row,.activity-row,.post.card,.regular-notice)::after{display:none}
-.community-panel #native-page :is(.neighbor-tabs,.activity-filters,.segmented,.repair-filters){position:relative;inset:auto;margin:0 0 20px;width:min(100%,620px);border-radius:16px;background:#e2efff;padding:5px;box-sizing:border-box}
 .community-panel #native-page .neighbor-banner{position:relative;inset:auto;height:155px}
 .community-panel #native-page .feed{grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr))}
 .community-panel #native-page .feed-empty{grid-column:1/-1}
@@ -32,9 +31,7 @@ body.community-panel{margin:0;background:#f5f9fe;color:#162f4f;padding:0!importa
 body.community-panel.native-has-tabs .native-header{display:none}
 body.community-panel:not(.native-has-tabs) .native-header{position:sticky;top:0;max-width:none;width:100%;background:#fff;min-height:54px}
 .community-panel #native-page .me-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
-.community-panel #native-page .page .neighbor-tabs{margin-inline:auto;max-width:100%}
 .community-panel #native-page .neighbors::before{content:none}
-.community-panel #native-page .neighbor-tabs{z-index:2}
 .community-panel #native-page .me .class-switch{display:none}
 .community-panel #native-page .me-section-title{margin:22px 0 12px}
 .community-panel #native-page .me-links{margin:0;padding:0}
@@ -54,28 +51,84 @@ body.community-panel.native-has-tabs::before{content:none}
 .community-panel #native-page .other-notices-heading{grid-column:1/-1}
 .community-panel #native-page .regular-notices .regular-notice{margin:0;line-height:1.7}
 .community-panel #native-page .activity-page .activity-intro{display:none}
-/* Desktop activity tabs stay in one row even with large text enabled. */
-.community-panel #native-page .activity-page .activity-filters{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
- width:min(100%,384px);padding:4px;border-radius:999px;justify-self:start
+/* Only the desktop content frame loads these rules. Keep the moving
+   selection layer on activity and neighborhood buttons intact. */
+.community-panel #native-page .page :is(.neighbor-tabs,.activity-filters,.aid-filters,.office-repair-tabs,.segmented,.event-groups){
+  --track:360px;
+  --tab-size:16px;
+  --tab-height:36px;
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  grid-template-columns:none;
+  align-items:stretch;
+  position:relative;
+  inset:auto;
+  z-index:2;
+  isolation:isolate;
+  justify-self:start;
+  width:min(100%,var(--track));
+  max-width:100%;
+  margin:0 0 20px;
+  padding:4px;
+  gap:2px;
+  border:0;
+  border-radius:999px;
+  box-sizing:border-box;
+  background:#e2efff;
+  box-shadow:inset 0 1px 2px #4073ac0a;
 }
-.community-panel #native-page .activity-page.large .activity-filters{width:min(100%,420px)}
-.community-panel #native-page .activity-page .activity-filters .activity-filter{
- min-width:0;min-height:36px;padding:4px 0;white-space:nowrap;
- font-size:clamp(14px,4vw,16px);line-height:1.35;justify-content:center;border-radius:999px
+.community-panel #native-page .page.large :is(.neighbor-tabs,.activity-filters,.aid-filters,.office-repair-tabs,.segmented,.event-groups){
+  --tab-size:19px;
+  --tab-height:40px;
 }
-.community-panel #native-page .activity-page.large .activity-filter{
- min-height:40px;font-size:clamp(16px,4.8vw,19px)
+.community-panel #native-page .page .neighbor-tabs{--track:408px;margin-inline:auto}
+.community-panel #native-page .page.large .neighbor-tabs{--track:444px}
+.community-panel #native-page .page .activity-filters{--track:384px}
+.community-panel #native-page .page.large .activity-filters{--track:420px}
+.community-panel #native-page .page :is(.aid-filters,.office-repair-tabs){--track:248px}
+.community-panel #native-page .page .segmented:not(.repair-filters){--track:432px}
+.community-panel #native-page .page .event-groups{margin:0}
+.community-panel #native-page .page :is(.neighbor-tabs,.activity-filters,.aid-filters,.office-repair-tabs,.segmented,.event-groups)>button{
+  min-width:0;
+  width:100%;
+  min-height:var(--tab-height);
+  padding:4px 0;
+  margin:0;
+  border:0;
+  border-radius:999px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  font-size:min(var(--tab-size),max(14px,5vw));
+  line-height:1.35;
+  font-weight:500;
+  color:#475569;
+  background:transparent;
+  box-shadow:none;
+}
+.community-panel #native-page .page :is(.neighbor-tabs,.activity-filters,.aid-filters,.office-repair-tabs,.segmented,.event-groups)>button:is(.active,.chosen,.selected){
+  color:#005bb8;font-weight:650;
+}
+.community-panel #native-page .page :is(.aid-filters,.office-repair-tabs,.segmented,.event-groups)>button:is(.active,.chosen){
+  background:white;box-shadow:inset 0 1px 2px white,0 2px 6px #173c6720;
+}
+.community-panel #native-page .page .segmented:not(.repair-filters)>button{
+  font-size:min(var(--tab-size),max(13px,4.5vw));
+}
+@media(hover:hover){
+  .community-panel #native-page .page :is(.neighbor-tabs,.activity-filters,.aid-filters,.office-repair-tabs,.segmented,.event-groups)>button:not(.active,.chosen,.selected):hover{
+    background:#ffffff75;color:#005bb8;
+  }
 }
 .community-panel #native-page .activity-row{min-width:0}
 .community-panel #native-page .summary{overflow-wrap:anywhere}
 .community-panel #native-page .me-links .menu-row{min-width:0}
 .community-panel #native-page .menu-row .grow{overflow-wrap:anywhere}
 .community-panel #native-page .empty{grid-column:1/-1}
-.community-panel #native-page .neighbor-tabs{position:relative;top:0;left:0;right:auto}
 .community-panel #native-page .field-control:focus-within{outline:2px solid #7ab8ff}
 @media(max-width:520px){
- .community-panel #native-page .neighbor-tab{font-size:14px;white-space:nowrap;padding-inline:4px}
  .community-panel #native-page .profile-head>.row{flex-wrap:wrap}
  .community-panel #native-page .profile-head .grow{min-width:118px;overflow-wrap:anywhere}
 }

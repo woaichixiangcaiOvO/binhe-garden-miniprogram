@@ -29,9 +29,19 @@ body.desk[data-role=resident] #workspace{grid-template-columns:minmax(0,1.45fr) 
 .news small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:400;color:#5e728a;margin-top:5px}
 .desk .news .db:last-child{display:flex;color:#007aff}
 .desk #workspace .panel{margin:0;min-width:0}
-.desk #office-filters{display:flex;flex-wrap:wrap;background:#f1f6fc;border-radius:15px;margin:12px 0}
-.desk #office-filters button{padding:5px 10px;min-height:34px;font-size:14px;color:#475569;flex:auto}
-.desk #office-filters button[aria-pressed=true]{background:#006edb;color:white}
+.desk #office-filters{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ container-type:inline-size;width:min(100%,528px);box-sizing:border-box;
+ padding:4px;gap:2px;margin:12px 0 16px;border-radius:999px;background:#e2efff;
+}
+.desk[data-role=worker] #office-filters{width:min(100%,248px)}
+.desk #office-filters button{
+ min-width:0;padding:4px 0;min-height:36px;white-space:nowrap;
+ font-size:clamp(12px,5cqi,15px);border-radius:999px;color:#475569;
+}
+.desk[data-role=worker] #office-filters button{font-size:16px}
+.desk #office-filters button:hover{color:#005bb8;background:#ffffff75}
+.desk #office-filters button[aria-pressed=true]{color:#005bb8;background:white;box-shadow:0 2px 6px #173c6720;font-weight:650}
 .desk #orders{max-height:410px;overflow:auto}
 .desk #orders li+li{border-color:#e9eff6}
 .desk #orders button:hover{background:#f0f7ff}
