@@ -90,6 +90,13 @@ async function rpc(db, action, login, input = {}) {
   return invoke(db, 'public.binhe_community', action, login, input)
 }
 
+// One round trip for desktop details, using the same per-user checks as the individual reads.
+async function deskOrder(db,login,id){
+  const {role,order}=await rpc(db,'repair',login,{id})
+  const workers=role==='office'&&order.state==='waiting'?await rpc(db,'workers',login):[]
+  return {order,workers}
+}
+
 async function invoke(db, fn, ...args) {
   args[args.length - 1] = JSON.stringify(args.at(-1))
   const sqlArgs = args.map((_, index) => '$' + (index + 1)).join(',')
@@ -319,6 +326,7 @@ async function main() {
         return json(res, 200, await community.call(login, action, data || {}))
       }
       if (session.admin) {
+        if(req.method==='GET'&&url.pathname==='/api/desk-start')return json(res,200,{account:await profile(session)})
         if (req.method === 'GET' && url.pathname === '/api/staff') {
           const { rows } = await db.query(`
             SELECT a.id, a.name, a.role, a.active, u.login
@@ -371,6 +379,17 @@ async function main() {
         if (!rows[0]) fail(404, '找不到图片')
         res.writeHead(200, { 'Content-Type': rows[0].type, 'Cache-Control': 'private, no-store' })
         return res.end(Buffer.from(rows[0].bytes))
+      }
+      if(req.method==='GET' && url.pathname==='/api/desk-order'){
+        return json(res,200,await deskOrder(db,login,integer(url.searchParams.get('id'))))
+      }
+      if(req.method==='GET' && url.pathname==='/api/desk-start'){
+        const account={...await profile(session),...(demo?{classroom:true}:{})}
+        const {orders}=await rpc(db,'repairs',login)
+        const priority=account.role==='resident'?'repaired':'waiting'
+        const first=orders.find(o=>o.state===priority)||orders.find(o=>o.state!=='closed')||orders[0]
+        const initial=first&&account.role!=='worker'?await deskOrder(db,login,first.id):null
+        return json(res,200,{account,orders,initial})
       }
       const action = url.pathname.slice('/api/'.length)
       if (req.method === 'GET' && readActions.has(action)) {

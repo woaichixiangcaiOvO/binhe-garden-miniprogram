@@ -71,6 +71,19 @@ function client(){
  await r.fill('#findOrder','')
  await r.locator('.rail').getByText('社区首页').click()
  const o=await page('office')
+ const reads=[]
+ o.on('request',request=>{
+  const path=new URL(request.url()).pathname
+  if(path.startsWith('/api/'))reads.push(path)
+ })
+ await o.goto(base+'/')
+ await o.waitForSelector('#detail select')
+ assert.deepEqual(reads,['/api/desk-start'])
+ reads.length=0
+ await o.click('#orders button')
+ await o.waitForSelector('#orders button:not([aria-busy])')
+ assert.deepEqual(reads,['/api/desk-order'])
+ console.log('DESKTOP REQUEST COUNT PASS')
  await o.selectOption('#detail select',{index:1})
  await snap(o,'office')
  await o.click('#detail button[type=submit]')

@@ -113,10 +113,17 @@ function renderOrders() {
   if (!visible.length) list.append(node('li', '暂无报修工单。', 'muted empty-list'))
 }
 
+let listRequest
 async function refresh() {
   const current = profile
   const generationAtStart = generation
-  const result = await api('repairs')
+  if(!listRequest||listRequest.generation!==generation){
+    const request={generation,promise:api('repairs')}
+    listRequest=request
+    const clear=()=>{if(listRequest===request)listRequest=null}
+    request.promise.then(clear,clear)
+  }
+  const result = await listRequest.promise
   if (!current || profile !== current || generationAtStart !== generation) return
   const before = orders.find(o=>o.id===selected)
   orders = result.orders
@@ -126,14 +133,14 @@ async function refresh() {
   renderOrders()
 }
 
-function showProfile(account) {
+function showProfile(account, snapshot) {
   if (account.role !== 'admin' && !window.desktopDevice) {
     location.href = account.classroom && account.role !== 'resident' ? '/#/pages/me/index' : '/'
     return
   }
   for (const id of ['auth-tabs','classroom','welcome-card']) byId(id).hidden = true
   profile = account
-  orders = []
+  orders = snapshot?.orders || []
   filter = 'all'
   lastListView = undefined
   document.body.dataset.role = account.role
@@ -162,6 +169,11 @@ function showProfile(account) {
     mountDesk(account)
   }
   showList()
+  if(snapshot){
+    if(snapshot.initial&&!document.body.classList.contains('in-panel'))return openOrder(snapshot.initial.order.id,false,snapshot.initial)
+    return
+  }
+  if(document.body.classList.contains('in-panel'))return
   return refresh().then(() => {
     if (!document.body.classList.contains('in-panel') && document.body.classList.contains('desk') && orders.length && profile?.role !== 'worker' && !workspace.classList.contains('show-detail')) {
       const priority = profile.role === 'resident' ? 'repaired' : 'waiting'
@@ -197,7 +209,7 @@ function handleForm(form, callback) {
     try {
       message()
       const next = await callback(Object.fromEntries(new FormData(form)))
-      await buttonMotion.success(submit)
+      if(!window.desktopDevice)await buttonMotion.success(submit)
       if (typeof next === 'function') await next()
     } catch (error) {
       message(error.message, true)
@@ -299,8 +311,8 @@ async function mutate(action, payload, requestId, trigger) {
   try {
     message()
     const { id } = await api(action, { ...payload, requestId })
-    await buttonMotion.success(trigger)
-    await openOrder(id)
+    if(!window.desktopDevice)await buttonMotion.success(trigger)
+    await openOrder(id,true,null,true)
     message({ create: '报修已提交', assign: '已派单', start: '已开工', result: '维修结果已记录', confirm: '工单已完成', reopen: '已退回物业' }[action])
   } catch (error) {
     message(error.message, true)
@@ -332,11 +344,18 @@ function actionForm(action, id, title, build) {
   return form
 }
 
-async function openOrder(id, updateList=true) {
+async function openOrder(id, updateList=true, snapshot=null, changed=false) {
   const current = ++generation
-  const { order } = await api('repair?id=' + id)
-  const workers = profile?.role === 'office' && order.state === 'waiting' ? await api('workers') : []
+  const desktop=document.body.classList.contains('desk')
+  const result=snapshot||await api((desktop?'desk-order?id=':'repair?id=')+id)
+  const {order}=result
+  const workers=result.workers??(profile?.role === 'office' && order.state === 'waiting' ? await api('workers') : [])
   if (current !== generation) return
+  if(desktop&&!snapshot){
+    const index=orders.findIndex(o=>o.id===order.id)
+    if(changed||index<0)orders=[order,...orders.filter(o=>o.id!==order.id)].slice(0,100)
+    else orders[index]=order
+  }
   selected = id
   workspace.classList.add('show-detail')
   const heading = node('h2', `#${order.id}　${order.place}`)
@@ -401,7 +420,7 @@ async function openOrder(id, updateList=true) {
     if(!drawer.open)drawer.showModal()
     drawer.scrollTop=0
   }else if(updateList && document.body.classList.contains('desk') && innerWidth<900)detail.scrollIntoView({block:'start'})
-  if (updateList) await refresh()
+  if (updateList&&!desktop) await refresh()
   else renderOrders()
 }
 
@@ -499,11 +518,14 @@ byId('logout').addEventListener('click', async () => {
 })
 byId('refresh').addEventListener('click', () => refresh().catch(error => message(error.message, true)))
 setInterval(() => {
-  if (profile && profile.role !== 'admin' && !document.hidden && !busy) refresh().catch(error => message(error.message, true))
+  if (profile && profile.role !== 'admin' && !document.hidden && !busy && !document.body.classList.contains('in-panel') && !listRequest) refresh().catch(error => message(error.message, true))
 }, 6000)
 // No session cookie was sent with this non-cacheable document.
 if (document.documentElement.hasAttribute('data-guest')) showLogin()
-else api('session').then(showProfile).catch(() => showLogin())
+else if(window.desktopDevice&&['/','/workbench'].includes(location.pathname)&&!location.hash){
+  api('desk-start').then(snapshot=>showProfile(snapshot.account,snapshot),
+    ()=>api('session').then(account=>showProfile(account))).catch(()=>showLogin())
+}else api('session').then(account=>showProfile(account)).catch(() => showLogin())
 
 byId('peek').onclick = event => {
   const show = event.target.getAttribute('aria-pressed') !== 'true'

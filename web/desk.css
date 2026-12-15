@@ -327,3 +327,7 @@ body.desk.desk-large{font-size:18px}
 @media(prefers-reduced-motion:no-preference){
  .desk :is(.rail .db,.strip .db,#orders button,.section-head button){transition:background-color .15s,color .15s,box-shadow .15s}
 }
+
+/* Keep desktop click feedback immediate while authenticated detail reads run. */
+.desk #orders button[aria-busy=true],.desk #recent-work button[aria-busy=true]{background:#eaf4ff;cursor:progress;opacity:1;box-shadow:inset 3px 0 #005bb8}
+.desk .task-drawer::backdrop{backdrop-filter:none;background:#10264066}

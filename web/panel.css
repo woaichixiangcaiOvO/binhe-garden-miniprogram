@@ -276,3 +276,7 @@ body.community-panel:not(.native-has-tabs) .native-header{background:var(--paper
 .community-panel #native-page .page .empty>.btn{width:fit-content;max-width:100%;min-height:42px;margin:14px auto 0;padding-inline:18px}
 .community-panel #native-page .page .field-control:focus-within{border-color:#478bcf}
 .community-panel #native-page .facility-guide .guide-pin:focus-visible{outline:3px solid #005bb8;outline-offset:3px}
+
+/* Avoid full-frame snapshot animation on desktop navigation. */
+html.computer[data-turn]::view-transition-old(root),html.computer[data-turn]::view-transition-new(root){animation:none}
+body.community-panel #native-dialog::backdrop,body.community-panel #native-page .mask{backdrop-filter:none}

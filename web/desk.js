@@ -120,7 +120,7 @@ function matchesOrder(o){
  return (!deskState||o.state===deskState)&&('#'+o.id+' '+o.body+' '+o.place).toLowerCase().includes(deskQuery)
 }
 function paintDesk(){
- const key=JSON.stringify([deskQuery,deskState,selected,orders,profile.role==='office'&&Math.floor(Date.now()/60000)])
+ const key=JSON.stringify([deskQuery,deskState,selected,orders.map(o=>[o.id,o.state,o.place,o.body,o.created_at]),profile.role==='office'&&Math.floor(Date.now()/60000)])
  if(key===deskKey)return
  deskKey=key
  const {role}=profile
@@ -145,7 +145,13 @@ function paintDesk(){
  }))
  const visible=orders.filter(matchesOrder)
  function entry(o){
-  const b=button('',()=>openOrder(o.id).catch(e=>message(e.message,true)))
+  const b=button('',async()=>{
+   if(b.disabled||busy)return
+   b.disabled=true
+   b.setAttribute('aria-busy','true')
+   try{await openOrder(o.id)}catch(e){message(e.message,true)}
+   finally{b.disabled=false;b.removeAttribute('aria-busy')}
+  })
   b.title=o.place+' · '+o.body
   b.setAttribute('aria-current',String(selected===o.id))
   const copy=node('span',null,'order-copy')
@@ -214,6 +220,7 @@ function panelChanged(path){
  highlightPanel(key,path)
 }
 function closeCommunity(){
+ const returning=document.body.classList.contains('in-panel')
  deskNotice=null
  if(panelHost){
   panelHost.hidden=true
@@ -223,8 +230,10 @@ function closeCommunity(){
  document.body.classList.remove('in-panel','menu-open','order-mode')
  history.replaceState(null,'','/workbench')
  highlightPanel('')
+ if(returning&&!busy)queueMicrotask(()=>refresh().catch(e=>message(e.message,true)))
 }
 function openCommunity(path){
+ if(panelHost&&!panelHost.hidden&&location.hash==='#'+path&&panelHost.dataset.page===path&&panelHost.contentWindow.location.hash==='#'+path)return
  if(detail.closest('dialog')?.open)showList()
  const key=path.split('/')[2]
  if(!Object.hasOwn(panelNames,key))return closeCommunity()
@@ -271,7 +280,10 @@ function installPanels(side){
   else closeCommunity()
  }
  addEventListener('hashchange',follow)
- setTimeout(preparePanel,900)
+ side.addEventListener('pointerover',preparePanel,{once:true})
+ side.addEventListener('focusin',preparePanel,{once:true})
+ if(window.requestIdleCallback)requestIdleCallback(preparePanel,{timeout:350})
+ else setTimeout(preparePanel,100)
  follow()
 }
 
