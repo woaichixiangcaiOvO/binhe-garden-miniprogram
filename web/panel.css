@@ -132,3 +132,39 @@ body.community-panel.native-has-tabs::before{content:none}
  .community-panel #native-page .profile-head>.row{flex-wrap:wrap}
  .community-panel #native-page .profile-head .grow{min-width:118px;overflow-wrap:anywhere}
 }
+
+/* Keep the action after the last field, including attachments and help text. */
+.community-panel #native-page:is([data-route=form],[data-route=post])>.page{padding-bottom:32px}
+.community-panel #native-page:is([data-route=form],[data-route=post]) :is(.fixed,.inline-submit){
+  position:static;transform:none;width:100%;margin:24px 0 0;padding:18px 0 0;
+  border-top:1px solid #dce7f3;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;
+  display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap
+}
+.community-panel #native-page :is(.fixed,.inline-submit) .resident-task-publish-hint{margin:0 auto 0 0}
+.community-panel #native-page:is([data-route=form],[data-route=post]) :is(.fixed,.inline-submit)>.btn{
+  width:min(100%,172px);min-height:44px;font-size:1em;line-height:1.5;margin:0;padding:10px 20px;border-radius:14px
+}
+.community-panel #native-page .publish-photos{max-width:460px}
+.community-panel #native-page .large-switch{transform:none}
+.community-panel #native-page .page.large :is(.field-control,.publish-text,.comment-input){font-size:19px}
+.community-panel #native-page :is(.field-control,.publish-text,.comment-input){scroll-margin-block:72px 24px}
+.community-panel #native-page textarea{resize:vertical}
+.community-panel #native-page .mask .bottom-sheet{inset:0;height:fit-content;overscroll-behavior:contain;padding:20px}
+.community-panel #native-dialog{border-radius:20px;overscroll-behavior:contain;box-shadow:0 16px 56px #15396626}
+.community-panel #native-dialog[aria-label="更多操作"]{width:min(92%,360px);padding:14px}
+.community-panel #native-dialog[aria-label="用户隐私保护指引"]{
+  width:min(92%,680px);height:auto;max-height:calc(100dvh - 48px);padding:22px;border-radius:20px
+}
+.community-panel #native-dialog .native-dialog-actions{position:sticky;bottom:-22px;padding:14px 0 18px;background:white;margin-bottom:-18px;border-top:1px solid #e2ecf7}
+.community-panel #native-dialog .native-dialog-actions button{min-width:min(100%,96px);border-radius:12px}
+.community-panel :is(button:focus-visible,textarea:focus,input:focus-visible,.native-picker:focus-within){
+  outline:3px solid #208aff60;outline-offset:2px
+}
+.community-panel button:disabled{cursor:not-allowed}
+@media(hover:hover){
+  .community-panel #native-page .btn-main:enabled:hover,.community-panel #native-dialog button:enabled:hover{filter:brightness(.94)}
+  .community-panel #native-dialog[aria-label="更多操作"]>button:nth-child(2):hover{background:#fff1f1}
+}
+@media(max-width:540px){
+  .community-panel #native-page:is([data-route=form],[data-route=post]) :is(.fixed,.inline-submit)>.btn{width:100%}
+}

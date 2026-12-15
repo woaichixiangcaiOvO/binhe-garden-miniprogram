@@ -203,3 +203,13 @@ body.desk[data-role=office] #workspace:not(.show-detail) #detail{display:none}
 .desk .board li>p.muted{padding:28px 0;text-align:center}
 .desk #orders.board .order-copy{flex-basis:120px}
 .desk #detail .timeline li{overflow-wrap:anywhere}
+
+/* Desktop authentication and work order controls. */
+.computer :is(button,input,select,textarea):focus-visible{outline:3px solid #208aff75;outline-offset:2px}
+.computer :is(#login,#register,#detail) :is(input,select,textarea){min-width:0;max-width:100%;scroll-margin-block:80px}
+.desk .task-drawer{overscroll-behavior:contain}
+.desk .task-drawer #feedback.error:not(:empty){position:sticky;top:0;margin:0;border-radius:0;background:#fff4f3}
+.desk #detail .mobile-back{align-items:center;justify-content:center;min-height:40px}
+@media(hover:hover){
+  .computer :is(form,#detail) button:enabled:hover,.desk #new-repair:enabled:hover{filter:brightness(.94)}
+}
