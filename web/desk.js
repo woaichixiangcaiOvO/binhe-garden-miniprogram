@@ -38,7 +38,7 @@ function mountDesk(account){
   side.querySelectorAll('.db').forEach(b=>b.setAttribute('aria-current',String(b.textContent===listLabel)))
   document.title=byId('header-title').textContent=listLabel
   deskState=role==='worker'?'closed':'';byId('findOrder').value=deskQuery='';showList();workspace.scrollIntoView()}
- const nav=()=>deskButton('list',listLabel,list)
+ const nav=()=>{const item=deskButton('list',listLabel,list);item.dataset.section='repairs';return item}
  const notices=()=>deskButton('news','社区公告',()=>community('notices'))
  const neighbors=()=>deskButton('people','邻里交流',()=>community('neighbors'))
  side.append(logo,deskButton('home',role==='resident'?'社区首页':'工作台',()=>{closeCommunity();deskState=deskQuery=byId('findOrder').value='';showList();refresh().catch(e=>message(e.message,true));window.scrollTo(0,0)}),nav(),notices(),neighbors(),
@@ -163,21 +163,27 @@ function paintDesk(){
 
 const panelNames={notices:'社区公告',neighbors:'邻里交流',activities:'社区活动',me:'个人中心',form:'填写资料',post:'发布动态',aid:'邻里互助',map:'设施地图',moderation:'内容管理',repairs:'报修记录','repair-detail':'报修详情','resident-invites':'居民邀请'}
 let panelHost,deskTitle
-function highlightPanel(route){
- const group=route==='post'||route==='aid'?'neighbors':route
+const deskForms=new Map([
+ ['event',['发起活动','activities']],['notice',['发布社区通知','notices']],
+ ['profile',['编辑资料','me']],['join',['邀请码加入小区','me']],
+ ['task',['发布无偿求助','neighbors']],['repair',['提交公共设施报修','repairs']],
+ ['result',['填写维修结果','repairs']]
+])
+function highlightPanel(route,path=''){
+ const form=route==='form'&&deskForms.get(new URL(path,location.origin).searchParams.get('kind'))
+ const group=form?.[1]||({post:'neighbors',aid:'neighbors','repair-detail':'repairs',moderation:'neighbors'}[route]||route)
  document.querySelectorAll('.rail .db').forEach((b,i)=>{
-   b.setAttribute('aria-current',String(route?b.textContent===panelNames[group]:i===0))
+   b.setAttribute('aria-current',String(route?b.dataset.section===group||b.textContent===panelNames[group]:i===0))
  })
- byId('header-title').textContent=route?(panelNames[route]||'社区服务'):deskTitle
+ byId('header-title').textContent=route?(form?.[0]||panelNames[route]||'社区服务'):deskTitle
  document.title=byId('header-title').textContent
+ if(route&&panelHost)panelHost.title=document.title
 }
 function panelChanged(path){
  if(!panelHost?.isConnected || panelHost.hidden)return
  history.replaceState(history.state,'','#'+path)
  const key=path.split('/')[2]
- const root=panelHost.dataset.page?.split('/')[2]
- highlightPanel(root||key)
- if(root && key!==root)byId('header-title').textContent=(panelNames[root]||'社区服务')+'  /  '+(panelNames[key]||'详情')
+ highlightPanel(key,path)
 }
 function closeCommunity(){
  if(panelHost){
@@ -200,8 +206,8 @@ function openCommunity(path){
  document.body.classList.remove('menu-open')
  document.body.classList.remove('order-mode')
  document.body.classList.add('in-panel')
+ highlightPanel(key,path)
  panelHost.contentWindow?.switchPanel?.(path)
- highlightPanel(key)
  window.scrollTo(0,0)
 }
 function preparePanel(){
