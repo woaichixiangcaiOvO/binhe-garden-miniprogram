@@ -213,3 +213,117 @@ body.desk[data-role=office] #workspace:not(.show-detail) #detail{display:none}
 @media(hover:hover){
   .computer :is(form,#detail) button:enabled:hover,.desk #new-repair:enabled:hover{filter:brightness(.94)}
 }
+
+/* Riverside desktop — neutral surfaces, blue actions, semantic task states. */
+.computer{--ink:#172b46;--sub:#52667e;--action:#005bb8;--line-ui:#dde5ee;--paper:#f5f7fa;--tint:#eaf4ff}
+.computer body.desk{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
+.computer body:not([data-role]) main{border-radius:20px;box-shadow:0 16px 64px #18375614}
+.computer body:not([data-role]) .hero{border-radius:16px}
+.computer body:not([data-role]) form :is(input,button,select),.desk :is(input,select,textarea,button){border-radius:10px}
+.computer body:not([data-role]) form button[type=submit],.desk #detail button:not(.secondary),.desk #new-repair{background:var(--action);color:white;font-weight:600}
+.computer body:not([data-role]) form :is(small,.muted),.desk .muted{color:var(--sub);font-size:14px}
+.computer :is(input,textarea)::placeholder{color:#64758b;opacity:1}
+.desk .rail{background:white;border-right:1px solid var(--line-ui);padding-inline:14px;gap:5px}
+.desk .rail .brand{display:grid;grid-template-columns:36px 1fr;align-items:center;text-align:left;letter-spacing:0;font-size:clamp(15px,1.15vw,19px);padding:8px 0 20px;border-bottom:1px solid var(--line-ui);gap:0 6px}
+.desk .brand .bird{grid-row:1/3;width:34px;margin:0}
+.desk .rail small{color:var(--sub);font-size:14px}
+.desk .brand small{text-align:left;margin:0;font-size:13px}
+.desk .rail .db{padding-inline:12px;border-radius:10px;color:#43566d;font-weight:500;gap:10px}
+.desk .rail .db[aria-current=true]{background:var(--tint);color:var(--action);font-weight:700;box-shadow:inset 3px 0 var(--action)}
+.desk .db svg{flex:none;width:20px;height:20px}
+.desk .rail #logout{color:var(--sub);background:white;border:1px solid var(--line-ui)}
+.desk .rail .db:hover,.desk .rail #logout:hover{background:#f1f6fc;color:var(--action)}
+body.desk .header-inner{min-height:76px;gap:14px}
+.desk #header-title{font-size:clamp(19px,1.75vw,26px);letter-spacing:.3px;color:var(--ink)}
+.desk #findOrder{background:white;border:1px solid var(--line-ui);border-radius:10px;min-height:42px;font-size:15px}
+.desk #account{margin-left:0}
+.desk #username{font-size:15px;color:#384e67}
+.desk #username::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#138576;margin:0 9px 2px 0}
+.desk .river,body.desk .panel,.desk .strip{border:1px solid var(--line-ui);border-radius:16px;box-shadow:0 2px 4px #18375603}
+body.desk .panel,.desk .strip{background:white;backdrop-filter:none}
+.desk .river{border:none;border-radius:20px;background-position:center 59%;padding-left:32px}
+.desk .river h1{letter-spacing:0;font-size:clamp(25px,2.2vw,32px)}
+.desk .river p{font-size:15px;line-height:1.65;color:#344f6e;margin:6px 0 0}
+.desk:not([data-role=resident]) .river{min-height:96px;padding:16px 20% 16px 24px;background-image:linear-gradient(95deg,#e7f3ff 30%,#e5f5ff99 63%,transparent),url(/assets/binhe-river.webp);background-position:center 60%}
+.desk:not([data-role=resident]) .river h1{font-size:21px}
+.desk:not([data-role=resident]) .river .bird{height:126%;top:3%;right:4%}
+.desk[data-role=worker] .river{background:white;border:1px solid var(--line-ui);border-left:4px solid #138576;min-height:80px}
+.desk[data-role=worker] .river .bird{height:92%;top:4%;right:24px}
+.desk .strip{padding:8px}
+.desk .strip .db{border-radius:10px;font-size:16px;font-weight:500}
+.desk .strip .db svg{height:36px;width:36px;border-radius:10px;padding:7px;color:var(--action)}
+
+
+.desk[data-role=office] .strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+.desk[data-role=office] .strip .db{display:grid;grid-template-columns:auto auto;gap:2px 14px;justify-content:center;text-align:left;font-size:14px;color:var(--sub)}
+.desk[data-role=office] .strip svg{grid-row:1/3}
+.desk[data-role=office] .strip b{grid-column:2;font-size:25px;line-height:1.25;font-variant-numeric:tabular-nums}
+.desk[data-role=office] .strip .db:first-child svg{color:#9a5309;background:#fff2dc}
+.desk[data-role=office] .strip .db:last-child svg{color:#08734e;background:#e4f7f0}
+.desk .strip button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #9fc9f7;background:#f1f7ff}
+.desk .panel h2{font-size:19px;color:var(--ink);line-height:1.45}
+.desk .panel .repair-tip{background:transparent;padding:0;font-size:14px;color:var(--sub)}
+.desk .section-head button,.desk .panel button.secondary,.desk .desk-return{color:var(--action);background:var(--tint);font-weight:500}
+.desk .news .db:last-child{color:var(--action)}
+.desk #workspace .order-list #orders button{padding:14px 12px;border-radius:10px}
+.desk .order-copy strong{color:var(--ink);font-size:16px;line-height:1.5}
+.desk .order-copy .muted,.desk .news small{font-size:14px;color:var(--sub);line-height:1.6}
+.desk .ticket-meta{color:#5e7086;font-size:13px;font-variant-numeric:tabular-nums}
+.desk .wait-time{display:inline-block;color:#955109;margin-left:12px}
+.desk #orders .status{border-radius:7px;font-weight:500;padding:4px 9px;font-size:14px}
+.desk #orders .working{color:var(--action)}
+.desk #orders .assigned{background:#eaf0ff;color:#425596}
+.desk #orders .repaired{background:#def6f4;color:#0a6964}
+.desk #orders.board li{border-radius:12px;background:#f4f6fa;min-height:180px}
+.desk #orders.board li:nth-child(3) h3:before{background:#138576}
+.desk #orders.board li button .status{font-size:13px}
+.desk #orders.board .order-copy strong{font-size:17px}
+.desk .progress [aria-current]{color:var(--action)}
+.desk .progress [aria-current]~span{color:#52667e}
+.desk #detail .description{font-size:17px;padding:14px 16px;border-radius:10px;background:var(--paper)}
+.desk #office-filters{background:#edf2f8}
+.desk #office-filters button{border-radius:999px}
+.desk #desk-content{border-radius:0;box-shadow:none;background:var(--paper);height:calc(100dvh - 80px)}
+.desk.in-panel .header-inner{padding-bottom:12px}
+@media(max-width:899px){
+ body.desk .header-inner{gap:8px;min-height:66px}
+ .desk #header-title{font-size:17px}
+ .desk[data-role=office] .strip .db{display:flex;flex-direction:column;gap:4px}
+ .desk[data-role=office] .strip .db svg{display:none}
+ .desk .strip .db{font-size:15px}
+ .desk .river{padding-left:18px}
+ .desk #desk-content{height:calc(100dvh - 72px)}
+}
+@media(max-width:540px){
+ .desk #findOrder{width:100%}
+ .desk .river h1{font-size:21px}
+ .desk .river p{font-size:14px}
+ .desk .river .bird{right:0;height:85%;top:15%}
+ .desk[data-role=office] .strip .db{font-size:13px}
+ .desk[data-role=office] .strip b{font-size:20px}
+ .desk .rail{padding-inline:10px}
+ .desk .strip .db svg{width:28px;height:28px;padding:4px}
+ .desk .progress span{font-size:12px}
+}
+.desk #recent-work{border-top:1px solid var(--line-ui);margin-top:20px}
+.desk #recent-work button{background:white;color:var(--ink);display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:12px}
+.desk #recent-work button:hover{background:var(--tint)}
+.desk #recent-work .order-copy{flex:1}
+.desk #recent-work .status{color:#08734e;background:#e1f8ee;padding:4px 10px}
+body.desk.desk-large{font-size:18px}
+.desk.desk-large :is(.rail .db,.strip .db,.order-copy strong,.river p,#detail input,#detail textarea,.panel button.secondary,.section-head button){font-size:18px}
+.desk.desk-large :is(.muted,.order-copy .muted,.ticket-meta,.news small,.repair-tip,#orders .status){font-size:16px}
+.desk.desk-large #office-filters button{font-size:clamp(13px,5cqi,18px);min-height:42px}
+.desk.desk-large .panel h2{font-size:22px}
+@media(min-width:900px){body.desk.desk-large{--rail:clamp(195px,16vw,248px)}}
+@media(max-width:560px){.desk.desk-large .strip .db{font-size:14px}.desk.desk-large .rail .db{font-size:16px}}
+.computer body:not([data-role]) form label{font-size:15px;color:var(--ink)}
+.computer body:not([data-role]) form input:not([type=radio]){border:1px solid #cbd7e5;background:#f9fbfd}
+.computer body:not([data-role]) #classroom small,.computer #role-hint{font-size:14px;line-height:1.6;color:var(--sub)}
+.computer body:not([data-role]) form button.secondary{color:var(--action);background:white;border:1px solid #b7cee6}
+.computer body:not([data-role]) #auth-tabs button[aria-pressed=true]{color:var(--action)}
+.desk #workspace .order-list .section-head #new-repair{min-height:42px;padding-inline:18px}
+.desk #workspace .section-head #refresh{min-height:42px}
+@media(prefers-reduced-motion:no-preference){
+ .desk :is(.rail .db,.strip .db,#orders button,.section-head button){transition:background-color .15s,color .15s,box-shadow .15s}
+}
