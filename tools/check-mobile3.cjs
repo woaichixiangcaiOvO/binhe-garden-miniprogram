@@ -116,8 +116,8 @@ async function shot(p,id){await p.waitForTimeout(380);await p.screenshot({path:p
  assert(renderedFont.every(f=>Number(f[1])>=600))
  assert.deepEqual(await resident.evaluate(()=>[5,6,10,16,19].map(h=>{setLight(h);return document.querySelector('#native-page').dataset.light})),['night','dawn','day','dusk','night'])
  await resident.evaluate(()=>setLight(new Date().getHours()))
- const accents=await resident.locator('.service-icon').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).backgroundColor))
- assert(new Set(accents).size>=3)
+ const accents=await resident.locator('.service-icon-wrap .v-glyph').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).color))
+ assert.equal(accents.length,4);assert(new Set(accents).size>=3)
  const selectedTab=resident.locator('#native-tabs button[aria-current=true] img')
  assert.equal(await selectedTab.evaluate(img=>getComputedStyle(img).backgroundColor),'rgb(0, 122, 255)')
  assert.equal(await resident.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 247, 250)')
@@ -452,12 +452,20 @@ console.log('POST PHOTO PUBLICATION PASS')
   await target.goto(base+'/mobile#/'+route);await target.reload()
   await target.locator('#native-page > .page').waitFor()
   await target.waitForFunction(()=>!document.querySelector('#native-page')?.innerText.match(/正在加载|正在连接社区服务/))
+  const covered=await target.evaluate(()=>{
+    const visible=sel=>Array.from(document.querySelectorAll(sel)).filter(e=>e.getClientRects().length)
+    const docks=visible('#native-tabs,.fixed,.phone-float,.floating').filter(e=>getComputedStyle(e).position==='fixed')
+    const limit=Math.min(innerHeight,...docks.map(e=>e.getBoundingClientRect().top))
+    const remaining=document.documentElement.scrollHeight-innerHeight-scrollY
+    return visible('#native-page :is(.card,.post,.field,.v-media,.v-order,.v-detail,.activity-row,.regular-notice,.service-grid,.me-links,.v-logout,.current-order,.notice-hero,.recent-activity,.facility,.v-message,.aid-row,.v-helper,.v-group,.v-result)').filter(e=>!e.closest('.fixed,.bottom-sheet')&&e.getBoundingClientRect().bottom-remaining>limit+2).map(e=>e.className)
+  })
+  assert.deepEqual(covered,[],[role,route,width,large,...covered].join(' '))
   const metrics=await target.evaluate(()=>({
    width:innerWidth,scroll:document.documentElement.scrollWidth,
    bodyText:document.querySelector('#native-page').innerText,
    font:parseFloat(getComputedStyle(document.querySelector('#native-page > .page')).fontSize),
    padding:parseFloat(getComputedStyle(document.querySelector('#native-page > .page')).paddingLeft),
-   offscreen:[...document.querySelectorAll('#native-page button,#native-page input,#native-page textarea,#native-page .native-picker')].filter(e=>{
+   offscreen:[...document.querySelectorAll('#native-page button,#native-page input,#native-page textarea,#native-page .native-picker,#native-page :is(.card,.sheet,.post,.field,.service-grid,.v-group,.current-order,.v-detail,.v-helper,.v-order,.v-message,.notice-hero,.me-links,.profile-head,.regular-notice,.row,.v-wide,.activity-row,.aid-row,.photo-cell,.facility,.bottom-sheet,.photo-grid,.v-media,.v-thumb,.work-count,.recent-activity),dialog[open]')].filter(e=>{
     const r=e.getBoundingClientRect();return r.width && (r.left<-.5||r.right>innerWidth+.5)
    }).map(e=>({tag:e.tagName,class:e.className,text:e.textContent.slice(0,30)})),
   }))

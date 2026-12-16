@@ -366,3 +366,11 @@ html:not(.computer) #classroom button[type=submit]{margin-top:auto}
 html:not(.computer) #classroom #role-hint{margin-bottom:20px}
 html:not(.computer) body #login .entry-fields label:has([aria-invalid=true]) :is(input,.pass-wrap){outline:none!important;border-color:transparent!important;box-shadow:none!important}
 html:not(.computer) body #login:has([aria-invalid=true])::before{background-clip:padding-box}
+
+html:not(.computer) body:not([data-role]) :is(#classroom,#welcome-card) i.bird{background:#d5efff url(/assets/ui3-people.webp) 0 0/200% 200% no-repeat;aspect-ratio:1;height:auto}
+html:not(.computer) body:not([data-role]) :is(#classroom,#welcome-card) i.bird.office{background-position:100% 0}
+html:not(.computer) body:not([data-role]) :is(#classroom,#welcome-card) i.bird.worker{background-position:0 100%}
+html:not(.computer) body:not([data-role]) #login:has([aria-invalid=true]):before{background:none;padding-top:0}
+html:not(.computer) body:not([data-role]) #login:has([aria-invalid=true]):before{position:relative;padding-top:96px}
+html:not(.computer) body:not([data-role]) #login:has([aria-invalid=true]){position:relative}
+html:not(.computer) body:not([data-role]) #login:has([aria-invalid=true]):after{content:'';position:absolute;top:12px;left:calc(50% - 42px);width:84px;height:84px;background:url(/assets/ui3-people.webp) 0 0/200% 200%;border-radius:50%}

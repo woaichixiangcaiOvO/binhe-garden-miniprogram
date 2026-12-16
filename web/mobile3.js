@@ -7,7 +7,7 @@ const mobileScreens = (() => {
   const button=(name,cls,run)=>Object.assign(makeButton(name,run),{className:cls})
   const go=path=>()=>visit('/pages/'+path)
   const photo=(url,cls)=>Object.assign(document.createElement('img'),{alt:'',src:url,className:cls})
-  const avatar=()=>photo('/assets/binbin-avatar.jpg','v-avatar')
+  const avatar=()=>note('','v-avatar')
   const title=name=>{page.title=name;text(document.getElementById('native-title'),name)}
   function start(user,source){
     account=user
@@ -38,6 +38,31 @@ const mobileScreens = (() => {
       root.append(row)
     }
   }
+  // Keep the original accessible button and replace only its decorative artwork.
+  const glyphs={
+    repairs:'M4 4l5 3 1 3 10 10M14 14l-8 7a2 2 0 0 1-3-3l7-7M13 8a6 6 0 0 1 7-6l-4 4 2 3 4-4a6 6 0 0 1-7 8',
+    aid:'M12 9C3 3 8 1 12 4c4-3 9-1 0 5ZM2 14l5-2 6 2c2 1 1 3-1 3l-4-1m6 0 6-3c2-1 3 2 1 3l-8 5-7-2-4 1',
+    notices:'M3 9h5l11-5v15L8 14H3zM8 14l2 6H6l-1-6M22 10v3',
+    map:'M3 20v-9h6v9M9 20V4h7v16m0-11h5v11M2 20h20M12 8h1m-1 4h1m-1 4h1',
+    review:'M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6',
+    clock:'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2',
+    box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10',
+    power:'M13 2L4 14h7l-1 8 10-13h-8z',
+    gym:'M7 7l10 10M3 8l5-5M2 5l3-3m11 19 5-5m-2 6 3-3M5 10l5-5m4 14 5-5',
+    trash:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',
+    bike:'M6 13a4 4 0 1 0 .1 0M18 13a4 4 0 1 0 .1 0M6 17l4-9 4 9 3-9h-4m-6 0h4',
+    wash:'M5 3h2v2H5zm12 0h2v2h-2zM3 13V9h6v4m-3-3v11m12-11v11m-3-6 3-7 3 7z'
+  }
+  function glyph(name){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+    svg.setAttribute('viewBox','0 0 24 24')
+    svg.setAttribute('aria-hidden','true')
+    svg.classList.add('v-glyph')
+    const path=document.createElementNS(svg.namespaceURI,'path')
+    path.setAttribute('d',glyphs[name]||glyphs.map)
+    svg.append(path)
+    return svg
+  }
   function home(owner,role,root){
     const d=owner.data, banner=q('.home-welcome')
     if(!banner)return
@@ -50,6 +75,9 @@ const mobileScreens = (() => {
     const names={resident:['报修','互助','通知','设施'],office:['受理派单','内容审核','发布通知','设施查询']}
     all('.service').forEach((el,i)=>{
       const label=q('.service-label',el)
+      const kind=['repairs','aid','notices','map'].find(key=>el.classList.contains(key))
+      const icon=kind==='aid'?({office:'review',worker:'clock'})[role]||kind:kind
+      q('.service-icon-wrap',el)?.append(glyph(icon))
       if(label && names[role]?.[i]){el.setAttribute('aria-label',label.textContent);text(label,names[role][i])}
     })
     if(role==='office'&&services&&q('.service.aid'))services.insertBefore(q('.service.notices'),q('.service.aid'))
@@ -201,6 +229,12 @@ const mobileScreens = (() => {
       copy.append(note(d.order.place,'small muted'));lead.append(avatar(),copy);root.prepend(lead)
     }
     if(d.kind==='repair'){
+      const caption=q('.repair-fields > .field-label')
+      if(caption){
+        const media=note('','v-media')
+        caption.before(media)
+        media.append(caption,...all('.repair-fields > .photo-grid,.repair-fields > .upload'))
+      }
       all('.repair-fields .phone-section').forEach(el=>el.remove())
       const fields=all('.repair-fields .field').filter(f=>q('.repair-picker,input[data-key]',f))
       if(fields.length){
@@ -209,6 +243,7 @@ const mobileScreens = (() => {
       }
     }
     for(const el of all('.field input[maxlength],.field textarea[maxlength],.publish-text')){
+      if(d.kind==='event'&&el.matches('[data-key=title]'))continue
       if(!el.matches('[data-key=title],[data-key=body],.publish-text'))continue
       const count=note('','v-count')
       const update=()=>text(count,el.value.length+' / '+el.maxLength)
@@ -221,6 +256,7 @@ const mobileScreens = (() => {
     if(!root)return
     const path=owner.route.split('/')[1]
     document.body.dataset.screen=path
+    for(const img of all('img[src$="/binbin-avatar.jpg"]'))img.classList.add('v-resident-art')
     if(path==='form'&&d.kind==='repair')title('提交报修')
     if(path==='form'&&d.kind==='task')title('发布求助')
     if(path==='post')title('发布动态')
@@ -244,12 +280,13 @@ const mobileScreens = (() => {
       head.append(avatar(),note(el.matches('.important-notice')?'重要通知':'日常通知','badge'))
       el.prepend(head)
     }
+    if(path==='map')text(q('.map-example'),'示例位置 · 仅供体验')
     if(path==='map')for(const [i,el] of all('.facility').entries()){
       const label=q('.grow',el)
       const location=d.items?.[i]?.location
       if(label&&location&&!q('.facility-location',el))label.append(note(location,'small muted block facility-location'))
       const pin=q('img',el)
-      if(pin)pin.alt=''
+      if(pin)pin.replaceWith(glyph(['box','power','gym','trash','bike','wash'][d.items[i]?.id-1]))
     }
   }
 
