@@ -806,3 +806,99 @@ body:not(.community-panel) #native-page progress::-webkit-progress-value{backgro
 body:not(.community-panel) #native-page .facility img{filter:brightness(0) saturate(100%) invert(29%) sepia(97%) saturate(2266%) hue-rotate(194deg)}
 body:not(.community-panel) #native-page .upload-status{margin:8px 0;font-size:14px;color:#005bb8}
 body:not(.community-panel) #native-page .upload-status.failed{color:#b3202b}
+
+/* Mobile UI 3.0 — exclude the desktop workbench and its embedded panel. */
+html:not(.computer) {
+  --water:#0067cf;
+  --ink:#14233a;
+  --sub:#52647b;
+  --line:#e6edf5;
+  --mist:#e8f3ff;
+}
+html:not(.computer) #native-page {
+  color:var(--ink);
+  & .page :is(.muted,.small.muted,.arrow){color:var(--sub)}
+  & .page :is(.card,.sheet,.group-row,.joined-group-row,.regular-notice,.aid-record,.aid-row,.club-activity,.activity-row,.resident-order,.office-order-row,.facility,.message-card,.profile-link,.me-links,.post-card,.resident-aid) {
+    border-radius:16px;box-shadow:none;border-color:transparent;background-color:white;
+  }
+  & .page :is(.aid-row,.office-order-row,.resident-order,.activity-row,.regular-notice,.facility) {
+    padding:16px;margin-block:0 12px;text-align:left;overflow-wrap:anywhere;
+  }
+  & .page .badge{border-radius:7px;padding:4px 8px;font-size:max(12px,.78em);font-weight:600;line-height:1.4;box-shadow:none}
+  & .page :is(.btn,.phone-action,.comment-send,.repair-picker,.field-control,input,textarea,select){border-radius:12px;box-shadow:none}
+  & .page :is(.btn-main,.phone-action,.floating.btn-main){background:var(--water);color:white;border:0;min-height:46px}
+  & .page :is(.btn,.menu-row,.group-row,.club-link){min-height:44px}
+  & .page :is(.btn-outline,.btn-soft){background:var(--mist);color:#005cb9;border-color:transparent}
+  & .page :is(.field-label,.strong,.h2){font-weight:600}
+  & .page .field{margin-bottom:16px}
+  & .page :is(input,textarea,select,.field-control):focus-visible{outline:2px solid var(--water);outline-offset:1px}
+  & .page [aria-invalid=true]{outline-color:#bc2936!important;border-color:#bc2936!important}
+  & .page .fixed{border-top:1px solid var(--line);background:#fff;box-shadow:none}
+  & .page :is(.floating,.phone-float){border-radius:24px;box-shadow:0 4px 14px #004f9d22}
+  & .page .neighbor-tabs,& .page :is(.office-repair-tabs,.segmented,.repair-filters,.activity-filters,.aid-filters){
+    background:#f5f7fa!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    box-shadow:none!important;border:0!important;border-radius:0;padding:0;gap:0;
+  }
+  & .page .neighbor-tabs{margin:0 0 5px;background:linear-gradient(#f5f7faf2,#f5f7fa)!important}
+  & .page :is(.neighbor-tab,.office-repair-tabs button,.segment,.aid-filter,.activity-filter){
+    position:relative;border:0!important;box-shadow:none!important;background:none!important;
+    min-height:46px;padding:5px 2px;color:var(--sub);border-radius:0;min-width:0;line-height:1.4;
+  }
+  & .page :is(.neighbor-tab.active,.office-repair-tabs button.active,.segment.active,.aid-filter.active,.activity-filter.selected){
+    font-weight:650;color:var(--water);
+  }
+  & .page :is(.neighbor-tab.active,.office-repair-tabs button.active,.segment.active):after{
+    content:'';position:absolute;bottom:1px;left:calc(50% - 12px);width:24px;height:3px;border-radius:2px;background:var(--water);
+  }
+  & .page .selection-capsule{display:none!important}
+  & .page .aid-filters{justify-content:flex-start;margin:4px 0 10px}
+  & .page .aid-filter{flex:none;padding:0 12px;font-size:.9em}
+  & .page .aid-filter.active{background:var(--mist)!important;border-radius:10px}
+  & .page .aid-filter.active:after{display:none}
+  & .page .aid-row{display:block;width:100%;color:var(--ink);padding:16px 16px 4px}
+  & .aid-row .aid-meta{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+  & .aid-person{flex:1;min-width:5em;font-weight:600;font-size:.92em;line-height:1.5}
+  & .aid-person .small{font-size:.88em;font-weight:400}
+  & .aid-meta img{width:38px;height:38px;flex:none;object-fit:cover;object-position:left top;border-radius:50%;background:var(--mist)}
+  & .aid-row .aid-heading{font-size:1.08em}
+  & .aid-row .aid-body{display:block;font-size:.96em;line-height:1.55;margin:5px 0 14px}
+  & .aid-bottom{border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px}
+  & .aid-bottom .aid-cta{color:var(--water);white-space:nowrap;font-size:.92em}
+  & .page .menu-row{box-shadow:none;min-height:54px;border-color:var(--line)}
+  & .page .phone-empty{padding-block:clamp(24px,8vh,72px)}
+  & .page button:active:not(:disabled){opacity:.72}
+}
+html:not(.computer) body.native-has-tabs #native-tabs {
+  background:#fffffff5!important;box-shadow:0 2px 16px #16335112!important;
+  border:1px solid var(--line);border-radius:22px;width:min(calc(100% - 28px),480px);
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:not(.computer) #native-tabs button{background:none!important;box-shadow:none!important}
+html:not(.computer) #native-tabs .selection-capsule{display:none!important}
+html:not(.computer) #native-tabs button[aria-current=true]{color:#0067cf;--accent:#007aff;font-weight:650}
+html:not(.computer) #native-dialog{border-radius:20px;box-shadow:0 12px 48px #12274b22;color:var(--ink);max-height:85dvh;overflow:auto}
+html:not(.computer) #native-dialog button{min-height:44px;border-radius:12px;box-shadow:none}
+html:not(.computer) #native-dialog::backdrop{background:#0a1b344f;backdrop-filter:none}
+html:not(.computer) #native-page .page.neighbors .aid-filters{gap:8px!important;background:transparent!important}
+html:not(.computer) #native-page .page.neighbors .aid-filter{padding:0 14px!important;min-height:44px;flex:0 1 auto!important}
+html:not(.computer) #native-page .page.neighbors .neighbor-tabs{margin-inline:-16px;padding-inline:16px;background:#f5f7fa!important}
+html:not(.computer) #native-page .page.neighbors .neighbor-banner{height:106px}
+html:not(.computer) #native-page .page :is(.current-order,.recent-activity,.notice-hero,.service-icon-wrap,.profile-head .avatar){box-shadow:none}
+html:not(.computer) #native-page .page :is(.current-order,.recent-activity,.notice-hero){border-radius:16px}
+html:not(.computer) #native-page .page .service-icon-wrap{border-radius:14px;background:var(--mist)}
+html:not(.computer) #native-page .page .group-row .joined{background:#edf7f4;color:#10634e}
+html:not(.computer) #native-page .page .activity-filter{flex:1 1 0!important}
+html:not(.computer) #native-page .page .aid-row .aid-meta img{object-fit:cover!important}
+html:not(.computer) #native-tabs button.task-tab{--glyph:url(/assets/service-repair.png)}
+html:not(.computer) #native-page .home-messages .message-label{display:flex;align-items:center;flex-wrap:wrap;height:auto}
+html:not(.computer) #native-page .show-messages{margin-left:auto;padding-inline:8px;background:none;color:var(--water);font-size:14px;min-height:44px}
+html:not(.computer) #native-dialog .message-list button{background:white;color:var(--ink);border-radius:0;border-bottom:1px solid var(--line);width:100%;text-align:left;padding:12px;overflow-wrap:anywhere}
+html:not(.computer) #native-dialog .message-list .badge{display:inline-block;background:var(--mist);color:var(--water);margin-right:8px;padding:3px 6px;border-radius:6px;font-size:12px}
+html:not(.computer) #native-page .submission-unknown{text-align:center;padding:32px 18px}
+html:not(.computer) #native-page .submission-unknown:before{content:'';display:block;width:78px;height:105px;margin:0 auto 16px;background:url(/assets/binbin-roles.webp) left top/300% auto no-repeat}
+html:not(.computer) #native-page .submission-unknown .summary{color:var(--sub);line-height:1.65}
+html:not(.computer) #native-page .submission-unknown button{width:100%}
+html:not(.computer) #native-page .home-messages{display:block;padding:0 14px 6px}
+html:not(.computer) #native-page .home-messages .message-label{border:none;padding:0}
+html:not(.computer) #native-page .home-messages .message-swiper{width:100%;min-height:44px}
+html:not(.computer) #native-page .home-messages .message-card{border-radius:0;border-top:1px solid var(--line)}

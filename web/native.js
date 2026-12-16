@@ -745,13 +745,7 @@ async function visit(url, mode = 'push', swapping = false) {
   document.getElementById('native-tabs').hidden = !tab
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
-  for (const element of document.querySelectorAll('#native-tabs button')) {
-    if(!window.desktopPanel && element.dataset.path==='pages/neighbors/index') element.querySelector('span').textContent=sessionRole==='worker'?'活动':'邻里'
-    const selected = element.dataset.path === route
-    element.setAttribute('aria-current', String(selected))
-    const configuration = source.tabs.find(tab => tab.pagePath === element.dataset.path)
-    element.querySelector('img').src = '/' + (selected ? configuration.selectedIconPath : configuration.iconPath)
-  }
+  syncTabState(route)
   selectMainCapsule(tab ? document.querySelector('#native-tabs [aria-current=true]') : null)
   const historyMethod = historyReady && !['replace', 'history'].includes(mode) ? 'pushState' : 'replaceState'
   const depth = (history.state?.binheDepth || 0) + (historyMethod === 'pushState' ? 1 : 0)
@@ -796,6 +790,7 @@ function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
   selectMainCapsule(tab ? document.querySelector('#native-tabs [aria-current=true]') : null)
+  if(!window.desktopPanel) syncTabState(page.route)
   if (!fromHistory) { restoringHistory = true; history.go(-count) }
   composingField = null
   render()
@@ -996,7 +991,7 @@ const wx = {
 
 for (const tab of source.tabs) {
   const control = makeButton('', () => {
-    if(!window.desktopPanel && sessionRole==='worker' && tab.pagePath==='pages/neighbors/index') return visit('/pages/activities/index')
+    if(!window.desktopPanel && sessionRole==='worker' && tab.pagePath==='pages/neighbors/index') return visit('/pages/repairs/index')
     return visit('/' + tab.pagePath, 'tab')
   })
   control.dataset.path = tab.pagePath
@@ -1308,6 +1303,50 @@ function refinePhone(owner) {
     el.className=cls
     return el
   }
+  if(d.retrySubmission)find('.card')?.classList.add('submission-unknown')
+  if(find('.home-messages .message-label')){
+    const trigger=makeButton('全部消息',()=>{
+      dialog({title:'我的消息',showCancel:false,confirmText:'关闭'})
+      const list=label('','message-list')
+      for(const message of owner.data.messages){
+        const entry=makeButton(message.title,()=>{
+          modal.close()
+          owner.openMessage({currentTarget:{dataset:{key:message.key}}})
+        })
+        if(message.unread)entry.prepend(label('未读','badge'))
+        list.append(entry)
+      }
+      modal.querySelector('p').replaceWith(list)
+    })
+    trigger.className='show-messages'
+    find('.home-messages .message-label').append(trigger)
+  }
+  if(d.tab==='aid'){
+    pageRoot.querySelectorAll('.aid-group-title').forEach(el=>el.remove())
+    const tasks=(d.aidSections||[]).flatMap(section=>section.tasks)
+    pageRoot.querySelectorAll('.aid-row').forEach((row,i)=>{
+      const task=tasks[i], meta=row.querySelector('.aid-meta'), heading=row.querySelector('.aid-heading')
+      if(!task||!meta||!heading)return
+      const action=task.own && task.state==='review'?'查看并确认':
+        !task.own && task.state==='open' && sessionRole==='resident' && task.status==='published'?'我来帮忙':'查看详情'
+      const author=label(task.author||'邻居','aid-person')
+      author.append(label(task.time||'','small muted'))
+      const avatar=document.createElement('img')
+      avatar.alt='';avatar.src='/assets/binbin-avatar.jpg'
+      meta.replaceChildren(avatar,author)
+      const badge=heading.querySelector('.badge')
+      if(badge){
+        if(task.state==='open'&&task.status==='published')badge.textContent='等待帮助'
+        meta.append(badge)
+      }
+      row.prepend(meta)
+      const footer=label('','aid-bottom')
+      footer.append(label(task.participation||'','small muted'),label(action,'aid-cta'))
+      row.append(footer)
+    })
+    const publish=find('.aid-list .floating') || find('.neighbors .floating.btn')
+    if(publish)publish.textContent='＋ 发布求助'
+  }
   const note=find('textarea[data-key=customIssue]')
   if(note){
     const counter=find('.repair-count')
@@ -1320,6 +1359,9 @@ function refinePhone(owner) {
     pageRoot.querySelectorAll('.repair-picker').forEach((picker,i)=>{
       picker.closest('.field')?.before(label(i?'故障信息':'故障位置','phone-section'))
     })
+  }
+  if(owner.route.startsWith('pages/aid/')){
+    pageRoot.querySelectorAll('.badge.open').forEach(badge=>{badge.textContent='等待帮助'})
   }
   const card=find('.resident-aid')
   if(card){
@@ -1358,6 +1400,18 @@ function refinePhone(owner) {
     for(const button of pageRoot.querySelectorAll('.group-row .joined')){
       if(owner.lastJoined && !owner.lastJoined.includes(button.dataset.id) && !reducedMotion.matches)
         button.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'none'}],{duration:340})
+    }
+    const rows=Array.from(pageRoot.querySelectorAll('.group-row'))
+    const first=rows[0]
+    if(first){
+      const list=document.createDocumentFragment()
+      const anchor=document.createComment('groups')
+      first.before(anchor)
+      for(const member of [true,false]){
+        const items=rows.filter(row=>Boolean(row.querySelector('.joined'))===member)
+        if(items.length)list.append(label(member?'我的小组':'发现小组','phone-section'),...items)
+      }
+      anchor.replaceWith(list)
     }
     owner.lastJoined=joined
     return
@@ -1546,4 +1600,17 @@ function phoneLayout(owner){
   empty.classList.add('phone-empty','bird-empty')
   empty.replaceChildren(heading,help)
   if(action){action.className='btn btn-main phone-action';empty.append(action)}
+}
+
+function syncTabState(route){
+  for (const element of document.querySelectorAll('#native-tabs button')) {
+    if(!window.desktopPanel && element.dataset.path==='pages/neighbors/index'){
+      element.querySelector('span').textContent=sessionRole==='worker'?'维修任务':sessionRole==='office'?'社区':'邻里'
+      element.classList.toggle('task-tab',sessionRole==='worker')
+    }
+    const selected = element.dataset.path === route
+    element.setAttribute('aria-current', String(selected))
+    const configuration = source.tabs.find(tab => tab.pagePath === element.dataset.path)
+    element.querySelector('img').src = '/' + (selected ? configuration.selectedIconPath : configuration.iconPath)
+  }
 }

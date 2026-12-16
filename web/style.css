@@ -296,3 +296,15 @@ html:not(.computer) body:has(#welcome-card:not([hidden])) .hero:after{display:no
 html:not(.computer) #welcome-card:not([hidden]) .bird{animation:arrive .72s ease-out both}
 html:not(.computer) #welcome-card:not([hidden]) :is(strong,p,button){animation:welcome-in .36s .25s both}
 @keyframes arrive{0%{opacity:0;transform:translateY(16px) scale(.84)}60%{transform:translateY(-6px)}100%{transform:none}}}
+
+/* Mobile UI 3.0 account screens */
+html:not(.computer) body:not([data-role]) .panel{background:white;border:0;border-radius:18px;box-shadow:none;padding:20px}
+html:not(.computer) #auth-tabs{background:transparent;border-radius:0;box-shadow:none}
+html:not(.computer) #auth-tabs button{position:relative;background:none;box-shadow:none;min-height:46px;border-radius:0}
+html:not(.computer) #auth-tabs button[aria-pressed=true]::after{content:'';position:absolute;bottom:0;left:calc(50% - 12px);height:3px;width:24px;border-radius:2px;background:#0067cf}
+html:not(.computer) .panel :is(button,input,select,textarea){border-radius:12px;box-shadow:none}
+html:not(.computer) .panel button[type=submit],html:not(.computer) #welcome-card button{background:#0067cf;min-height:48px}
+html:not(.computer) .panel .actions{gap:12px}
+html:not(.computer) .panel [aria-invalid=true]{border-color:#bc2936;outline-color:#bc2936}
+html:not(.computer) .pass-wrap input::-ms-reveal{display:none}
+html:not(.computer) .pass-wrap input::-ms-clear{display:none}
