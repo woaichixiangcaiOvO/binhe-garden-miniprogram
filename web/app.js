@@ -469,6 +469,7 @@ handleForm(byId('classroom'), async fields => {
     const enter = card.querySelector('button')
     enter.textContent = action
     enter.onclick = () => window.desktopDevice ? showProfile(account) : location.replace(account.role === 'resident' ? '/' : '/#/pages/me/index')
+    if(!window.desktopDevice) card.querySelector("h2").textContent = ({resident:"欢迎入住滨和花园", office:"欢迎加入物业服务团队",worker:"欢迎加入维修服务团队"})[account.role]
     card.hidden = false
     enter.focus()
     window.scrollTo(0,0)
@@ -534,3 +535,51 @@ byId('peek').onclick = event => {
   event.target.textContent = show ? '隐藏密码' : '显示密码'
 }
 byId('classroom').addEventListener('reset',()=>{if(byId('peek').getAttribute('aria-pressed')==='true') byId('peek').click()})
+
+if (!window.desktopDevice) {
+  byId('peek').hidden = true
+  const form = byId('classroom'), confirm = form.elements.confirm
+  const error = document.createElement('small')
+  error.id = 'password-error'
+  error.setAttribute('role','alert')
+  error.hidden = true
+  confirm.setAttribute('aria-describedby', error.id)
+  confirm.parentNode.after(error)
+  function validate(show) {
+    const mismatch = confirm.value && confirm.value !== form.elements.password.value
+    if (!mismatch || show) {
+      error.hidden = !mismatch
+      error.textContent = mismatch ? '两次密码不一致，请重新输入' : ''
+      confirm.setAttribute('aria-invalid', String(!!mismatch))
+      if (mismatch && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        confirm.animate([0,-5,5,-3,3,0].map(x=>({transform:'translateX('+x+'px)'})),280)
+    }
+    return mismatch
+  }
+  form.addEventListener('input',()=>validate(false))
+  confirm.onblur = () => validate(true)
+  form.addEventListener('submit',e=>{
+    if(validate(true)){ e.preventDefault(); e.stopImmediatePropagation(); confirm.focus() }
+  },true)
+  for(const input of document.querySelectorAll('form input[type=password]')){
+    const wrap = document.createElement('span'), eye = document.createElement('button')
+    wrap.className='pass-wrap'
+    input.before(wrap)
+    wrap.append(input,eye)
+    eye.type='button'
+    eye.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg>'
+    function reveal(on){
+      input.type=on?'text':'password'
+      eye.setAttribute('aria-label',(on?'隐藏':'显示')+(input===confirm?'确认密码':'密码'))
+      eye.setAttribute('aria-pressed',String(on))
+    }
+    eye.onmousedown=e=>e.preventDefault()
+    eye.onclick=()=>reveal(input.type==='password')
+    input.form.addEventListener('reset',()=>reveal(false))
+    byId('auth-tabs').addEventListener('click',()=>reveal(false))
+    reveal(false)
+  }
+  function clearError(){error.hidden=true; confirm.removeAttribute('aria-invalid')}
+  form.addEventListener('reset',clearError)
+  byId('auth-tabs').addEventListener('click',clearError)
+}

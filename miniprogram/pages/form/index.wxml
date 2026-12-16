@@ -52,9 +52,9 @@
             <view class="field-control between repair-picker"><text class="{{fields.issue ? 'strong' : 'placeholder'}}">{{fields.issue || '请选择故障类型'}}</text><text class="arrow" aria-hidden="true">›</text></view>
           </picker>
         </view>
-        <view wx:if="{{fields.issue === '其他问题'}}" class="field">
-          <text class="field-label">故障说明 <text class="required" aria-hidden="true">*</text></text>
-          <textarea class="field-control" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="故障说明，必填" />
+        <view wx:if="{{mobileWeb || fields.issue === '其他问题'}}" class="field">
+          <text class="field-label">{{fields.issue === '其他问题' ? '故障说明' : '补充说明（选填）'}} <text wx:if="{{fields.issue === '其他问题'}}" class="required" aria-hidden="true">*</text></text>
+          <textarea class="field-control" data-key="customIssue" value="{{fields.customIssue}}" maxlength="160" placeholder="请描述公共设施故障" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" aria-label="{{fields.issue === '其他问题' ? '故障说明，必填' : '补充说明，选填'}}" /><text wx:if="{{mobileWeb}}" class="small muted block repair-count">{{fields.customIssue.length}} / {{noteLimit}}</text>
         </view>
         <text class="field-label">现场照片 <text class="small muted">（选填）</text></text>
         <template is="photoForm" data="{{photos: photos, limit: 1, label: '添加照片', tile: true, choosing: choosing, submitting: submitting}}" />

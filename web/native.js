@@ -664,6 +664,7 @@ function render() {
   pageRoot.dataset.route=page.route.split('/')[1]
   pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
+  if (!window.desktopPanel) refinePhone(page)
   showLiveFeedback(page)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
@@ -708,6 +709,7 @@ async function visit(url, mode = 'push', swapping = false) {
   } else if (mode === 'replace') pageStack.pop()?.onUnload?.()
   const restored = main && mainPages.has(route)
   page = restored ? mainPages.get(route) : loadPage(route)
+  page.data.mobileWeb = !window.desktopPanel
   if(main) mainPages.set(route,page)
   // The card transition snapshots the first render, before activityBoard resolves.
   if (route === 'pages/activities/index') {
@@ -1168,7 +1170,7 @@ function refinePage(owner){
     const line=note(count+' / '+a.capacity+' 人报名','attendance');line.append(meter)
     row.append(line)
   })
-  if(d.kind==='repair'&&find('.repair-picker')){
+  if(window.desktopPanel&&d.kind==='repair'&&find('.repair-picker')){
     const f=d.fields||{}
     find('.ui-form').prepend(note(!f.place?'1 / 3　先选择设施所在区域':!f.customPlace?.trim() || !f.issue || (f.issue==='其他问题' && !f.customIssue?.trim())?'2 / 3　填写具体位置，选择故障类型':'3 / 3　核对信息后提交，可附现场照片'))
   }
@@ -1258,3 +1260,90 @@ async function syncOrders(){
 }
 setInterval(syncOrders,12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOrders()})
+
+function refinePhone(owner) {
+  const d=owner.data, find=s=>pageRoot.querySelector(s)
+  function label(text,cls){
+    const el=document.createElement('div')
+    el.textContent=text
+    el.className=cls
+    return el
+  }
+  const note=find('textarea[data-key=customIssue]')
+  if(note){
+    const counter=find('.repair-count')
+    note.closest('.field').querySelector('.field-label').prepend(counter)
+    note.maxLength=d.noteLimit
+    if(note.value.length>d.noteLimit) {
+      note.setAttribute('aria-invalid','true')
+      find('.repair-count').style.color='#bf3030'
+    }
+    pageRoot.querySelectorAll('.repair-picker').forEach((picker,i)=>{
+      picker.closest('.field')?.before(label(i?'故障信息':'故障位置','phone-section'))
+    })
+  }
+  const card=find('.resident-aid')
+  if(card){
+    const task=d.task
+    const heading=find('.resident-aid-heading')
+    const author=heading.querySelector('.muted')
+    if(author){
+      const icon=document.createElement('img')
+      icon.src='/assets/binbin-avatar.jpg'
+      icon.alt=''
+      icon.className='aid-author-icon'
+      author.prepend(icon)
+    }
+    find('.resident-aid-copy').prepend(label('求助说明','phone-section'))
+    const hint=find('.resident-aid-hint')
+    if(task.status==='published'){
+      const progress=label('','phone-progress')
+      const step=['open','helping','review','done'].indexOf(task.state)
+      if(step>=0){
+        ;['已发布','已接单','待确认','已完成'].forEach((text,i)=>{
+          progress.append(label(text,i<=step?'reached':''))
+        })
+        find('.resident-aid-copy').after(progress)
+      }
+      if(hint && task.own && task.state==='open')hint.textContent='邻居接单后，你可以在这里查看接单人。'
+    }
+  }
+  if(d.loading||d.error)return
+  if(d.showGroups && !d.mine && d.role==='resident'){
+    find('.activity-create')?.remove()
+    find('.activity-filters')?.remove()
+    find('.activity-intro')?.remove()
+    find('.activity-page .h2.space-bottom')?.remove()
+    pageRoot.querySelectorAll('.activity-row,.activity-page>.empty').forEach(el=>el.remove())
+    const joined=d.groups.filter(g=>g.joined).map(g=>g.id)
+    for(const button of pageRoot.querySelectorAll('.group-row .joined')){
+      if(owner.lastJoined && !owner.lastJoined.includes(button.dataset.id) && !reducedMotion.matches)
+        button.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'none'}],{duration:340})
+    }
+    owner.lastJoined=joined
+    return
+  }
+  const feed=find('.feed-empty')
+  const aid=find('.aid-filters') && find('.neighbors .bird-empty')
+  const activity=find('.activity-create')
+  const empty=feed||aid||(activity&&find('.activity-page .bird-empty'))
+  if(empty && d.role==='resident'){
+    let action=feed?find('.feed-publish'):aid?find('.neighbors .floating'):activity
+    if(!action)return
+    if(aid && d.mine){
+      action.remove()
+      action=makeButton('查看全部求助',()=>find('.aid-filter[data-mine=no]').click())
+    }
+    empty.classList.add('bird-empty','phone-empty')
+    empty.removeAttribute('aria-description')
+    action.className='btn btn-main phone-action'
+    if(activity)action.textContent='＋ 发起活动'
+    const name=d.filters?.find(item=>item.id===d.current)?.name
+    const title=feed?'还没有邻里动态':aid?(d.mine?'你还没有参与互助':'暂时没有求助'):(d.current==='all'?'近期还没有活动': '近期还没有'+name+'活动')
+    const hint=feed?'分享小区照片，聊聊邻里新鲜事。':aid?(d.mine?'看看邻居们需要哪些帮助。':'有需要时，可以请邻居搭把手。'):'约上邻居，一起参加吧。'
+    empty.replaceChildren(label(title,'h2'),label(hint,'small muted'),action)
+  }else if(activity){
+    activity.classList.add('phone-float')
+    find('.activity-page').style.paddingBottom='110px'
+  }
+}

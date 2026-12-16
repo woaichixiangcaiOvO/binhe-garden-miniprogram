@@ -34,7 +34,7 @@ Page({
   data: {
     kind: '', large: false, fields: {}, photos: [], choosing: false, submitting: false, keyboard: 0,
     order: null, group: null, availableSlots: null, today: '', address: '', valid: false, loading: true, error: '', retrySubmission: false, residentTask: false,
-    publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0,
+    publicPlaces, issues, eventPlaces, eventGroups: categories, placeIndex: 0, issueIndex: 0, noteLimit: 160,
     document: null, documentBusy: false, documentMessage: '', noticeRecognition: ''
   },
   onLoad(query) {
@@ -101,7 +101,8 @@ Page({
   },
   pickIssue(event) {
     const issueIndex = Number(event.detail.value)
-    this.setData({ issueIndex, 'fields.issue': issues[issueIndex] })
+    const noteLimit = issues[issueIndex] === '其他问题' ? 160 : 159 - issues[issueIndex].length
+    this.setData({ issueIndex, noteLimit, 'fields.issue': issues[issueIndex] })
   },
   pickOutcome(event) { this.setData({ 'fields.outcome': event.currentTarget.dataset.value, 'fields.body': '' }) },
   pickNoticeKind(event) {
@@ -200,6 +201,11 @@ Page({
       values.place = fields.place === '其他公共区域' ? fields.customPlace
         : [fields.place, fields.customPlace].filter(Boolean).join(' · ')
       values.body = fields.issue === '其他问题' ? fields.customIssue : fields.issue
+      if (this.data.mobileWeb) {
+        if (fields.customIssue.length > this.data.noteLimit) return ui.notice('补充说明请缩短至 ' + this.data.noteLimit + ' 字以内')
+        if (fields.issue === '其他问题' && !fields.customIssue.trim()) return ui.notice('请填写故障说明')
+        if (fields.issue !== '其他问题' && fields.customIssue.trim()) values.body += '：' + fields.customIssue.trim()
+      }
       if (!fields.place || !fields.issue) { ui.notice('请选择故障位置和类型'); return }
       if (!fields.customPlace.trim()) { ui.notice('请填写故障的具体位置'); return }
       if (values.place.length > 60) { ui.notice('故障位置最多 60 字'); return }

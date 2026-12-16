@@ -282,3 +282,17 @@ body:not([data-role]) #feedback:not(:empty) { position:sticky; top:4px; z-index:
 
 #peek{display:block;margin:-8px 0 0 auto;background:none;color:#005bb8;font-size:14px;min-height:36px;padding:4px 8px;width:auto}
 #classroom label:has(:checked){outline:2px solid #007aff}
+
+.pass-wrap{display:block;position:relative;margin-top:6px}
+.pass-wrap input{padding-right:46px!important;margin:0!important}
+form .pass-wrap button,#classroom .pass-wrap button{position:absolute;right:0;top:50%;transform:translateY(-50%);display:grid;place-items:center;background:none;color:#52667e;width:44px;min-height:44px;padding:0;margin:0;box-shadow:none;border:0}
+.pass-wrap [aria-pressed=true] path:last-child{display:none}
+.pass-wrap [aria-invalid=true]{border-color:#c73535;box-shadow:0 0 0 1px #c73535}
+#classroom #password-error{color:#bd2727;text-align:left}
+html:not(.computer) body:not([data-role]) .hero{min-height:clamp(108px,17vh,142px);padding:16px}
+html:not(.computer) body:has(#welcome-card:not([hidden])) .hero>*,
+html:not(.computer) body:has(#welcome-card:not([hidden])) .hero:after{display:none}
+@media(prefers-reduced-motion:no-preference){
+html:not(.computer) #welcome-card:not([hidden]) .bird{animation:arrive .72s ease-out both}
+html:not(.computer) #welcome-card:not([hidden]) :is(strong,p,button){animation:welcome-in .36s .25s both}
+@keyframes arrive{0%{opacity:0;transform:translateY(16px) scale(.84)}60%{transform:translateY(-6px)}100%{transform:none}}}

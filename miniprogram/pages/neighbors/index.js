@@ -69,6 +69,7 @@ Page({
     this.setData({ mine })
     return this.refresh('switch')
   },
+  browseActivities() { ui.open('activities') },
   activities() { ui.open('activities', { view: 'groups' }) },
   openUpcoming() { ui.open('activities') },
   join() { ui.form('join') },

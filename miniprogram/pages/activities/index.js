@@ -11,6 +11,7 @@ Page({
     const registered = query.view === 'registered'
     const current = activities.categories.some(item => item.id === query.category) ? query.category : 'all'
     this.setData({ mine, registered, current, showGroups: mine || query.view === 'groups' })
+    if (this.data.mobileWeb && query.view === 'groups') ui.setTitle('兴趣小组')
     if (mine) ui.setTitle('已加入的小组')
     if (registered) ui.setTitle('我报名的活动')
   },
@@ -40,7 +41,7 @@ Page({
   },
   select(event) {
     const current = event.currentTarget.dataset.id
-    if (this.data.mine && this.data.role === 'resident') {
+    if ((this.data.mine || (this.data.mobileWeb && this.data.showGroups)) && this.data.role === 'resident') {
       ui.open('activities', current === 'all' ? { view: 'groups' } : { category: current })
       return
     }
@@ -61,7 +62,12 @@ Page({
   },
   browseUpcoming() { ui.open('activities') },
   joinCommunity() { ui.form('join') },
-  async membership(event) {
+  membership(event) {
+    const group = this.data.groups.find(item => item.id === event.currentTarget.dataset.id)
+    if (this.data.mobileWeb && group?.joined) return ui.confirm("退出" + group.name + "小组？", "退出后可以重新加入。", () => this.changeMembership(event), "退出小组")
+    return this.changeMembership(event)
+  },
+  async changeMembership(event) {
     if (this.data.pending) return
     const group = this.data.groups.find(item => item.id === event.currentTarget.dataset.id)
     if (!group) return
@@ -69,7 +75,11 @@ Page({
     try {
       const { joined } = await formal.call('groupMembership', { category: group.id, joined: !group.joined })
       ui.notice(joined ? '已加入小组' : '已退出小组', 'success')
-      await this.refresh()
+      if (this.data.mobileWeb) {
+        this.boardRequest++
+        const groups = this.data.groups.map(row => row.id === group.id ? { ...row, joined } : row)
+        this.setData({ groups: groups.filter(row => !this.data.mine || row.joined) })
+      } else await this.refresh()
     } catch (error) { ui.notice(error.message || '小组操作失败，请重试') }
     finally { this.setData({ pending: '' }) }
   },

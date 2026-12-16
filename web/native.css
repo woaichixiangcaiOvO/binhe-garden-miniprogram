@@ -731,3 +731,35 @@ background-image:linear-gradient(145deg,#ffffff99,transparent 65%);backdrop-filt
 .role-arrival.class-switch::before{height:36px;width:18px}
 .role-arrival.class-switch{padding:4px 12px;gap:6px;font-size:14px}
 #native-page .me button{scroll-margin-bottom:110px}
+
+body:not(.community-panel) #native-page .arrow{color:#005bb8}
+body:not(.community-panel) #native-page .remove-photo{border-radius:50%;background:#172b46dd}
+body:not(.community-panel) #native-page .phone-section{font-size:1.05em;font-weight:650;color:#172b46;margin:16px 0 10px}
+body:not(.community-panel) #native-page .repair-count{float:right;font-weight:400}
+.aid-author-icon{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:7px}
+body:not(.community-panel) #native-page .neighbor-tabs{background:rgba(245,250,255,.94)!important}
+body:not(.community-panel) #native-page .page :is(.activity-filters,.aid-filters){display:flex!important;width:100%!important;background:#f5f7fa!important;box-shadow:none!important;backdrop-filter:none!important;border:none;border-radius:0;padding:0;gap:0}
+body:not(.community-panel) #native-page .page :is(.aid-filter,.activity-filter){position:relative;flex:1;min-width:0;padding:0 2px;min-height:44px;background:none!important;box-shadow:none!important;border:0!important;border-radius:0;color:#52667e}
+body:not(.community-panel) #native-page .activity-filter .selection-capsule{display:none}
+body:not(.community-panel) #native-page .page :is(.aid-filter.active,.activity-filter.selected){color:#005bb8;font-weight:650}
+body:not(.community-panel) #native-page .page :is(.aid-filter.active,.activity-filter.selected):after{content:'';position:absolute;bottom:1px;left:calc(50% - 11px);height:3px;width:22px;background:#007aff;border-radius:3px}
+body:not(.community-panel) #native-page .page .phone-empty{display:block;text-align:center;padding:44px 8px 32px;color:#172b46}
+body:not(.community-panel) #native-page .phone-empty .small{margin:6px 0 20px;color:#52667e}
+body:not(.community-panel) #native-page .page .phone-empty .phone-action, body:not(.community-panel) #native-page .page .phone-float{width:fit-content;min-height:44px;margin:0 auto;padding:0 22px;background:#006bd1;color:white;border-radius:30px}
+body:not(.community-panel) #native-page .page .phone-float{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));right:16px;z-index:12}
+body:not(.community-panel) #native-page .group-row{gap:8px;border-radius:16px;padding:12px 10px}
+body:not(.community-panel) #native-page .club-thumb{width:44px;height:44px;border-radius:12px;object-fit:cover}
+body:not(.community-panel) #native-page .group-row .group-name{min-width:0;flex:1;padding:0;text-align:left}
+body:not(.community-panel) #native-page .group-row .joined{background:#e9f6f2;color:#08705d}
+body:not(.community-panel) #native-page .page .resident-aid{background:white;margin:16px;padding:18px;border-radius:20px;overflow-wrap:anywhere}
+body:not(.community-panel) #native-page .resident-aid-heading .resident-aid-status{float:right;border-radius:8px}
+body:not(.community-panel) #native-page .resident-aid .resident-aid-copy{padding:0;margin:0;background:none}
+body:not(.community-panel) #native-page .resident-aid .resident-aid-hint{background:none;padding:0;color:#52667e}
+body:not(.community-panel) #native-page .phone-progress{display:flex;margin:26px 0 12px;text-align:center;color:#657589;font-size:.82em}
+body:not(.community-panel) #native-page .phone-progress>div{flex:1;border-top:2px solid #dae5f1}
+body:not(.community-panel) #native-page .phone-progress>div:before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:#dae5f1;margin:-6px auto 6px}
+body:not(.community-panel) #native-page .phone-progress .reached{color:#005bb8;border-color:#007aff}
+body:not(.community-panel) #native-page .phone-progress .reached:before{background:#007aff}
+
+body:not(.community-panel) #native-page .resident-aid-heading img.aid-author-icon{display:inline-block;margin:0 7px 0 0}
+html:not(.computer) #native-page .ui-form :is(input,textarea){scroll-margin-block:90px 120px}

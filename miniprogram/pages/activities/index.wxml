@@ -22,11 +22,12 @@
   <view wx:elif="{{showGroups && !loading && !error}}" class="space-top">
     <text wx:if="{{!mine}}" class="h2 block space-bottom">兴趣小组</text>
     <view wx:for="{{groups}}" wx:key="id" class="group-row">
-      <button class="group-name" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}活动 <text class="arrow">›</text></button>
-      <button wx:if="{{role === 'resident'}}" class="btn btn-small btn-outline" data-id="{{item.id}}" bindtap="membership" disabled="{{!!pending}}" loading="{{pending === item.id}}">{{item.joined ? '退出小组' : '加入小组'}}</button>
+      <image wx:if="{{mobileWeb}}" class="club-thumb" src="{{item.image}}" mode="aspectFill" /><button class="group-name" data-id="{{item.id}}" bindtap="select" hover-class="community-pressed">{{item.name}}活动 <text class="arrow">›</text></button>
+      <button wx:if="{{role === 'resident'}}" class="btn btn-small btn-outline {{mobileWeb && item.joined ? 'joined' : ''}}" data-id="{{item.id}}" bindtap="membership" disabled="{{!!pending}}" loading="{{pending === item.id}}">{{mobileWeb ? (item.joined ? '✓ 已加入' : '＋ 加入') : (item.joined ? '退出小组' : '加入小组')}}</button>
     </view>
     <view wx:if="{{mine && !groups.length}}" class="empty">还没有加入兴趣小组<button class="btn btn-outline space-top" data-id="all" bindtap="select">查看全部小组</button></view>
   </view>
+  <button wx:if="{{mobileWeb && !mine && showGroups && !loading && !error}}" class="btn btn-outline space-top" bindtap="browseUpcoming">查看全部活动</button>
   <button wx:if="{{!mine && !registered && role === 'resident' && !error}}" class="btn btn-main space-top activity-create" bindtap="create" hover-class="community-pressed">发起活动</button>
   <button wx:if="{{!registered && role === 'guest' && !error}}" class="btn btn-outline space-top" bindtap="joinCommunity">加入小区后可报名</button>
   <view wx:if="{{!mine && !registered}}" class="activity-filters">
