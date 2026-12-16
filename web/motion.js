@@ -56,3 +56,36 @@ const buttonMotion = (() => {
   }
   return {burst,success}
 })()
+
+// Mobile forms share one inline alert, even when a credential pair is invalid.
+function fieldAlert(root, controls, message, animate=true) {
+  const fields=controls.filter(Boolean)
+  if(!fields.length)return false
+  const last=fields.at(-1)
+  const alert=document.createElement('div')
+  alert.id='mobile-field-error'
+  alert.className='mobile-field-error'
+  alert.setAttribute('role','alert')
+  alert.textContent=message
+  const target=el=>el.closest('.native-picker') || el
+  for(const el of fields){
+    el.setAttribute('aria-invalid','true')
+    el.setAttribute('aria-errormessage',alert.id)
+    const box=target(el)
+    box.classList.add('field-error-ring')
+    if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      box.animate([0,-5,5,-3,3,0].map(x=>({transform:'translateX('+x+'px)'})),280)
+  }
+  const anchor=last.closest('label,.native-picker') || last
+  anchor.after(alert)
+  if(animate)anchor.scrollIntoView({block:'nearest'})
+  return true
+}
+function clearFieldAlert(root){
+  root.querySelector('.mobile-field-error')?.remove()
+  root.querySelectorAll('.field-error-ring').forEach(el=>el.classList.remove('field-error-ring'))
+  root.querySelectorAll('[aria-errormessage="mobile-field-error"]').forEach(el=>{
+    el.removeAttribute('aria-invalid')
+    el.removeAttribute('aria-errormessage')
+  })
+}

@@ -664,7 +664,10 @@ function render() {
   pageRoot.dataset.route=page.route.split('/')[1]
   pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
-  if (!window.desktopPanel) refinePhone(page)
+  if (!window.desktopPanel) {
+    refinePhone(page)
+    if(page.formError) displayPhoneError(page)
+  }
   showLiveFeedback(page)
   if (before) animateChanges(before)
   if (page.data.loading) pageRoot.querySelector('.clubs-status, .empty')?.setAttribute('aria-busy', 'true')
@@ -853,6 +856,8 @@ const wx = {
   showToast({ title }) {
     if(title==='已确认完成' && page?.route==='pages/repair-detail/index' && page.data.order?.state==='closed'){
       page.thanked=true
+      queueRender()
+    }else if (!window.desktopPanel && ['pages/form/index','pages/post/index'].includes(page?.route) && phoneFormError(page,title)) {
       queueRender()
     }else toast(title)
   },
@@ -1346,4 +1351,42 @@ function refinePhone(owner) {
     activity.classList.add('phone-float')
     find('.activity-page').style.paddingBottom='110px'
   }
+}
+
+function phoneFormError(owner,text){
+  const f=owner.data.fields||{}
+  const rules=[
+    [/请先填写正文/,'post'],
+    [/请输入昵称|请填写昵称/,'name'],[/邀请码.*无效|请填写邀请码|请输入.*邀请码/,'code'],
+    [/补充说明|请填写故障说明|请输入故障描述/,'customIssue'],
+    [/请选择故障位置和类型/,!f.place?'place':'issue'],
+    [/具体位置|故障位置最多/,'customPlace'],
+    [/请填写求助标题|请填写通知标题/,f.title?.trim()?'body':'title'],
+    [/请填写有效手机号/,'phone'],
+    [/请选择检修起止时间/,['startDate','startTime','endDate','endTime','impact'].find(k=>!f[k]?.trim())],
+    [/结束时间须晚于/,'endTime'],[/请选择下架日期/,f.expiryDate?'expiryTime':'expiryDate'],
+    [/请选择兴趣小组/,'group'],[/请填写活动名称/,!f.title?.trim()?'title':!f.place?'place':'customPlace'],
+    [/请选择活动日期/,f.date?'clock':'date'],[/总名额应为/,'capacity'],
+    [/请填写维修说明|请输入维修说明|请填写维修结果/,'body']
+  ]
+  const key=rules.find(([re])=>re.test(text))?.[1]
+  if(!key)return false
+  const selector=key==='post'?'.publish-text':key==='group'?'.event-groups':key==='place'?'select':key==='issue'?'select[aria-label*="故障类型"]':('[data-key="'+key+'"]')
+  if(!pageRoot.querySelector(selector))return false
+  const labels={place:owner.data.kind==='event'?'请选择活动地点':'请选择所属区域',issue:'请选择故障类型',title:owner.data.kind==='event'?'请填写活动名称':owner.data.kind==='task'?'请填写求助标题':'请填写通知标题',date:'请选择活动日期',clock:'请选择活动时间'}
+  owner.formError={selector,text:labels[key]||text,fresh:true}
+  return true
+}
+function displayPhoneError(owner){
+  const problem=owner.formError
+  const el=pageRoot.querySelector(problem.selector)
+  if(!el){owner.formError=null;return}
+  fieldAlert(pageRoot,[el],problem.text,problem.fresh)
+  problem.fresh=false
+  const clear=()=>{owner.formError=null;clearFieldAlert(pageRoot)}
+  el.addEventListener('input',clear,{once:true})
+  el.addEventListener('change',clear,{once:true})
+  if(el.matches('.event-groups'))el.addEventListener('click',clear,{once:true})
+  pageRoot.querySelector('.fixed button')?.addEventListener('click',clear,{capture:true,once:true})
+  if(el.dataset.key==='phone')pageRoot.querySelector('[aria-label*="同意"]')?.addEventListener('change',clear,{once:true})
 }

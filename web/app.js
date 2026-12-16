@@ -212,7 +212,7 @@ function handleForm(form, callback) {
       if(!window.desktopDevice)await buttonMotion.success(submit)
       if (typeof next === 'function') await next()
     } catch (error) {
-      message(error.message, true)
+      if (!form.reportMobileError?.(error.message)) message(error.message, true)
     } finally {
       if (submit) {
         submit.disabled = false
@@ -539,28 +539,54 @@ byId('classroom').addEventListener('reset',()=>{if(byId('peek').getAttribute('ar
 if (!window.desktopDevice) {
   byId('peek').hidden = true
   const form = byId('classroom'), confirm = form.elements.confirm
-  const error = document.createElement('small')
-  error.id = 'password-error'
-  error.setAttribute('role','alert')
-  error.hidden = true
-  confirm.setAttribute('aria-describedby', error.id)
-  confirm.parentNode.after(error)
-  function validate(show) {
-    const mismatch = confirm.value && confirm.value !== form.elements.password.value
-    if (!mismatch || show) {
-      error.hidden = !mismatch
-      error.textContent = mismatch ? '两次密码不一致，请重新输入' : ''
-      confirm.setAttribute('aria-invalid', String(!!mismatch))
-      if (mismatch && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-        confirm.animate([0,-5,5,-3,3,0].map(x=>({transform:'translateX('+x+'px)'})),280)
-    }
-    return mismatch
+  const forms = [byId('login'),form,byId('register')]
+  function resetAuthErrors(){
+    forms.forEach(clearFieldAlert)
+    document.querySelectorAll('.pass-wrap [aria-pressed=true]').forEach(eye=>eye.click())
   }
-  form.addEventListener('input',()=>validate(false))
-  confirm.onblur = () => validate(true)
-  form.addEventListener('submit',e=>{
-    if(validate(true)){ e.preventDefault(); e.stopImmediatePropagation(); confirm.focus() }
-  },true)
+  for(const id of ['auth-tabs','show-register','show-login']) byId(id).addEventListener('click',resetAuthErrors)
+  for(const entry of forms){
+    const fields=entry.elements
+    let changed
+    function show(keys,text) {
+      clearFieldAlert(entry)
+      message()
+      return fieldAlert(entry,keys.map(key=>fields.namedItem(key)),text)
+    }
+    entry.reportMobileError=text=>{
+      if(entry.hidden || changed)return true
+      if(/课堂体验无需邀请码/.test(text))return false
+      if(/账号或密码/.test(text))return show(['login','password'],text)
+      for(const [pattern,key] of [[/两次密码/,'confirm'],[/密码/,'password'],[/邀请码/,'code'],[/账号|用户名/,'login'],[/电话|手机/,'phone'],[/姓名|昵称/,'name']]){
+        if(pattern.test(text))return show([key],text)
+      }
+      return false
+    }
+    entry.addEventListener('reset',()=>clearFieldAlert(entry))
+    entry.addEventListener('input',e=>{
+      changed=true
+      if(e.target.hasAttribute('aria-errormessage') || (e.target.name==='password' && fields.confirm?.value===fields.password.value))clearFieldAlert(entry)
+    })
+    entry.addEventListener('invalid',e=>{
+      e.preventDefault()
+      if(e.target!==entry.querySelector(':invalid'))return
+      const el=e.target
+      const name=el.closest('label').firstChild.textContent.trim()
+      show([el.name],el.validity.valueMissing?'请填写'+name:el.validity.tooShort?name+'至少需要 '+el.minLength+' 位':'请检查'+name+'格式')
+    },true)
+    entry.addEventListener('submit',e=>{
+      clearFieldAlert(entry)
+      changed=false
+      if(entry===form && confirm.value!==fields.password.value){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        show(['confirm'],'两次密码不一致，请重新输入')
+      }
+    },true)
+    if(entry===form)confirm.onblur=()=>{
+      if(confirm.value && confirm.value!==fields.password.value)show(['confirm'],'两次密码不一致，请重新输入')
+    }
+  }
   for(const input of document.querySelectorAll('form input[type=password]')){
     const wrap = document.createElement('span'), eye = document.createElement('button')
     wrap.className='pass-wrap'
@@ -576,10 +602,7 @@ if (!window.desktopDevice) {
     eye.onmousedown=e=>e.preventDefault()
     eye.onclick=()=>reveal(input.type==='password')
     input.form.addEventListener('reset',()=>reveal(false))
-    byId('auth-tabs').addEventListener('click',()=>reveal(false))
+
     reveal(false)
   }
-  function clearError(){error.hidden=true; confirm.removeAttribute('aria-invalid')}
-  form.addEventListener('reset',clearError)
-  byId('auth-tabs').addEventListener('click',clearError)
 }

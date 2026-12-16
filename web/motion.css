@@ -280,3 +280,17 @@ input[type=checkbox].jelly, input[type=checkbox].jelly::before { animation-delay
 .activity-filter .selection-capsule {
   background: white; box-shadow: inset 0 1px 2px white, 0 2px 6px #173c6720;
 }
+
+html:not(.computer) body .field-error-ring,
+html:not(.computer) body .field-error-ring:focus {
+  border-color:#c73535!important;outline:2px solid #c73535!important;outline-offset:0!important;
+  box-shadow:0 0 0 3px #c7353512!important;scroll-margin-block:80px 124px;
+}
+html:not(.computer) body .mobile-field-error{
+  display:block;color:#b3202b;font-size:14px;font-weight:500;line-height:1.5;
+  margin:7px 0 12px;text-align:left;overflow-wrap:anywhere;
+}
+html:not(.computer) #classroom fieldset label:has(:checked){outline:none;box-shadow:none}
+
+html:not(.computer) body :is(.native-picker,.event-groups).field-error-ring{border-radius:14px}
+html:not(.computer) body .event-groups.field-error-ring{outline-offset:3px!important}
