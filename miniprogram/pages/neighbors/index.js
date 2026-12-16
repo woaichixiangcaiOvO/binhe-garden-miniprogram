@@ -23,8 +23,8 @@ Page({
   onPullDownRefresh() { return this.refresh().finally(() => wx.stopPullDownRefresh()) },
   async readBoard(tab, mine, role) {
     if (tab === 'clubs') {
-      const { rows } = await activities.browse()
-      return { upcoming: rows[0] || null }
+      const { rows, groups } = await activities.browse()
+      return { upcoming: rows[0] || null, ...(this.data.mobileWeb ? { mobileGroups: activities.categories.map(g => ({ ...g, joined: groups.includes(g.id) })) } : {}) }
     }
     if (!role) role = (await cloud.call('session')).role
     if (role !== 'resident' && role !== 'office') return { role, posts: [], aidSections: [] }

@@ -51,6 +51,10 @@ function turnPage(kind, rect, update) {
   let pending
   const transition = document.startViewTransition(() => { pending = update() })
   currentTransition = transition
+  // Resizing while the old snapshot is captured cancels animation, not navigation.
+  if (!window.desktopPanel) transition.ready.catch(error => {
+    if (!['AbortError','InvalidStateError'].includes(error.name)) console.error(error)
+  })
   transition.finished.finally(() => {
     if (currentTransition !== transition) return
     currentTransition = null
@@ -127,6 +131,7 @@ function dialog(options) {
   modal.close()
   modal.oncancel = null
   modal.replaceChildren()
+  modal.dataset.sheet=String(!window.desktopPanel && /^退出.*小组/.test(options.title))
   modal.setAttribute('aria-label', options.title || '提示')
   const heading = document.createElement('h2')
   heading.textContent = options.title || ''
@@ -678,6 +683,7 @@ function render() {
     if(page.data.valid && !page.data.loading && page.initialDraft===undefined) page.initialDraft=draftValue(page)
     refinePhone(page)
     phoneLayout(page)
+    mobileScreens.render(page,sessionRole)
     if(page.formError) displayPhoneError(page)
   }
   showLiveFeedback(page)
@@ -725,6 +731,7 @@ async function visit(url, mode = 'push', swapping = false) {
   const restored = main && mainPages.has(route)
   page = restored ? mainPages.get(route) : loadPage(route)
   page.data.mobileWeb = !window.desktopPanel
+  if(page.data.mobileWeb && route==='pages/repairs/index' && sessionRole==='worker' && normalized.searchParams.get('filter')==='closed')page.vFilter='closed'
   if(page.data.mobileWeb && route==='pages/repairs/index' && sessionRole==='worker' && normalized.searchParams.get('filter')==='working') page.data.filter='working'
   if(main) mainPages.set(route,page)
   // The card transition snapshots the first render, before activityBoard resolves.
@@ -1093,6 +1100,7 @@ async function startCommunity() {
     setTimeout(()=>badge.remove(),1500)
   }
   sessionRole = account.role
+  if(!window.desktopPanel) mobileScreens.start(account,source)
   if(window.desktopPanel){
     window.suspendPanel=()=>{
       modal.close()
@@ -1170,6 +1178,7 @@ function refinePage(owner){
             owner.countTime=Date.now()
             if(owner.totals && orderKey(owner.totals)!==orderKey(result.value.orders))highlightUpdate('.work-count')
             owner.totals=result.value.orders
+            if(!window.desktopPanel)mobileScreens.work(owner,role)
             const live=find('.work-count')
             if(live){paint(owner.totals);live.replaceChildren(...box.children)}
           }
@@ -1304,23 +1313,6 @@ function refinePhone(owner) {
     return el
   }
   if(d.retrySubmission)find('.card')?.classList.add('submission-unknown')
-  if(find('.home-messages .message-label')){
-    const trigger=makeButton('全部消息',()=>{
-      dialog({title:'我的消息',showCancel:false,confirmText:'关闭'})
-      const list=label('','message-list')
-      for(const message of owner.data.messages){
-        const entry=makeButton(message.title,()=>{
-          modal.close()
-          owner.openMessage({currentTarget:{dataset:{key:message.key}}})
-        })
-        if(message.unread)entry.prepend(label('未读','badge'))
-        list.append(entry)
-      }
-      modal.querySelector('p').replaceWith(list)
-    })
-    trigger.className='show-messages'
-    find('.home-messages .message-label').append(trigger)
-  }
   if(d.tab==='aid'){
     pageRoot.querySelectorAll('.aid-group-title').forEach(el=>el.remove())
     const tasks=(d.aidSections||[]).flatMap(section=>section.tasks)

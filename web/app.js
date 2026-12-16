@@ -606,3 +606,39 @@ if (!window.desktopDevice) {
     reveal(false)
   }
 }
+
+// Keep the desktop entry and administrator console on their original layout.
+if(!window.desktopDevice){
+  for(const id of ['login','classroom','register']){
+    const form=byId(id)
+    const group=document.createElement('div')
+    group.className='entry-fields'
+    const labels=[...form.querySelectorAll(':scope > label')]
+    labels[0].before(group)
+    for(const row of labels){
+      const input=row.querySelector('input')
+      const name=row.firstChild.textContent.trim()
+      input.setAttribute('aria-label',name)
+      input.placeholder=name
+      row.firstChild.remove()
+      row.dataset.field=input.name
+      group.append(row)
+    }
+    if(id==='register'){
+      const second=group.cloneNode(false)
+      second.append(...labels.slice(3))
+      group.after(second)
+    }
+    if(id!=='login'){
+      form.querySelector('h2')?.remove()
+      const bar=document.createElement('div')
+      bar.className='entry-bar'
+      const back=document.createElement('button')
+      back.type='button';back.setAttribute('aria-label','返回登录');back.textContent='‹'
+      back.onclick=()=>byId('auth-tabs').firstElementChild.click()
+      bar.append(back,id==='register'?'邀请码加入':'注册')
+      if(id==='register')form.prepend(bar)
+      else {bar.id='signup-title';byId('auth-tabs').before(bar)}
+    }
+  }
+}
