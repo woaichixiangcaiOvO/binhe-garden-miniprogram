@@ -76,9 +76,9 @@ function fieldAlert(root, controls, message, animate=true) {
     if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       box.animate([0,-5,5,-3,3,0].map(x=>({transform:'translateX('+x+'px)'})),280)
   }
-  const anchor=last.closest('label,.native-picker') || last
+  const anchor=last.closest('.date-pickers,.consent-row') || last.closest('label,.native-picker') || last
   anchor.after(alert)
-  if(animate)anchor.scrollIntoView({block:'nearest'})
+  if(animate)alert.scrollIntoView({block:'nearest'})
   return true
 }
 function clearFieldAlert(root){

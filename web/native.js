@@ -139,6 +139,14 @@ function dialog(options) {
   actions.className = 'native-dialog-actions'
   const finish = confirm => {
     const entered = modal.querySelector('textarea')?.value || ''
+    if(!window.desktopPanel && confirm && options.editable && !entered.trim()){
+      const input=modal.querySelector('textarea')
+      clearFieldAlert(modal)
+      fieldAlert(modal,[input],'请填写原因，限 160 字')
+      input.oninput=()=>clearFieldAlert(modal)
+      input.focus()
+      return
+    }
     modal.close()
     const result = { confirm, cancel: !confirm, content: entered }
     try { Promise.resolve(options.success?.(result)).catch(error => toast(error.message)) }
@@ -266,6 +274,8 @@ function callHandler(name, element, detail, native) {
   const handler = page?.[name]
   if (!handler) return
   const owner = page
+  if(['addPhoto','removePhoto','save','publish','retryPending'].includes(name))owner.uploadFailure=''
+  if(['pickIssue','pickPlace','pickNoticeKind','toggleExpiry','pickNoticeStartDate'].includes(name))owner.formError=null
   const likedId = name === 'like' && !page.data.pending && !element.classList.contains('liked') && element.dataset.id
   try {
     Promise.resolve(handler.call(page, eventFor(element, detail, native))).then(() => {
@@ -665,7 +675,9 @@ function render() {
   pageRoot.dataset.section=page.data.tab || page.route.split('/')[1]
   refinePage(page)
   if (!window.desktopPanel) {
+    if(page.data.valid && !page.data.loading && page.initialDraft===undefined) page.initialDraft=draftValue(page)
     refinePhone(page)
+    phoneLayout(page)
     if(page.formError) displayPhoneError(page)
   }
   showLiveFeedback(page)
@@ -713,6 +725,7 @@ async function visit(url, mode = 'push', swapping = false) {
   const restored = main && mainPages.has(route)
   page = restored ? mainPages.get(route) : loadPage(route)
   page.data.mobileWeb = !window.desktopPanel
+  if(page.data.mobileWeb && route==='pages/repairs/index' && sessionRole==='worker' && normalized.searchParams.get('filter')==='working') page.data.filter='working'
   if(main) mainPages.set(route,page)
   // The card transition snapshots the first render, before activityBoard resolves.
   if (route === 'pages/activities/index') {
@@ -733,6 +746,7 @@ async function visit(url, mode = 'push', swapping = false) {
   document.body.classList.toggle('native-has-tabs', tab)
   document.getElementById('native-back').style.visibility = tab ? 'hidden' : 'visible'
   for (const element of document.querySelectorAll('#native-tabs button')) {
+    if(!window.desktopPanel && element.dataset.path==='pages/neighbors/index') element.querySelector('span').textContent=sessionRole==='worker'?'活动':'邻里'
     const selected = element.dataset.path === route
     element.setAttribute('aria-current', String(selected))
     const configuration = source.tabs.find(tab => tab.pagePath === element.dataset.path)
@@ -741,6 +755,7 @@ async function visit(url, mode = 'push', swapping = false) {
   selectMainCapsule(tab ? document.querySelector('#native-tabs [aria-current=true]') : null)
   const historyMethod = historyReady && !['replace', 'history'].includes(mode) ? 'pushState' : 'replaceState'
   const depth = (history.state?.binheDepth || 0) + (historyMethod === 'pushState' ? 1 : 0)
+  page.historyDepth=depth
   history[historyMethod]({ binhePage: page.url, binheDepth: depth }, '', '#' + page.url)
   historyReady = true
   if(window.desktopPanel)parent.panelChanged(page.url)
@@ -757,6 +772,7 @@ async function visit(url, mode = 'push', swapping = false) {
 }
 
 function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
+  if (!swapping && !fromHistory && guardDraft(()=>back({delta,fail})))return
   if (window.desktopPanel && pageStack.length < 2 && !history.state?.binheDepth) return parent.closeCommunity()
   if (pageStack.length < 2) {
     if (history.state?.binheDepth > 0) { history.go(-Math.min(delta, history.state.binheDepth)); return }
@@ -790,6 +806,13 @@ function back({ delta = 1, fail, fromHistory = false, swapping = false } = {}) {
 
 addEventListener('popstate', () => {
   if (restoringHistory) { restoringHistory = false; return }
+  if(hasDraft() && history.state?.binheDepth < page.historyDepth){
+    const delta=page.historyDepth-history.state.binheDepth
+    restoringHistory=true
+    history.go(delta)
+    guardDraft(()=>history.go(-delta))
+    return
+  }
   const target = location.hash.slice(1) || '/pages/home/index'
   const index = pageStack.findLastIndex(item => item.url === target)
   if (index >= 0 && index < pageStack.length - 1) back({ delta: pageStack.length - index - 1, fromHistory: true })
@@ -840,6 +863,7 @@ const wx = {
       if (response.status === 401) { window.shellLocation.href = '/login'; throw new Error('请先登录') }
       const result = await response.json()
       if (owner === page && result?.ok && ['create','result','join','profile','activityCreate','noticePublish','aidCreate','postPublish','inviteIssue'].includes(data.action)) {
+        owner.draftSaved=true
         await buttonMotion.success(pageRoot.querySelector('.submit-motion[aria-busy=true]'))
       }
       return { result }
@@ -853,11 +877,15 @@ const wx = {
   switchTab({ url }) { visit(url, 'tab') },
   navigateBack(options) { back(options) },
   setNavigationBarTitle({ title }) { if (page) page.title = title; document.getElementById('native-title').textContent = title },
-  showToast({ title }) {
+  showToast({ title, field }) {
+    if(!window.desktopPanel && page?.data.photos?.length && /图片|照片/.test(title) && /失败|重试|过大|超出/.test(title)){
+      page.uploadFailure=title
+      queueRender()
+    }
     if(title==='已确认完成' && page?.route==='pages/repair-detail/index' && page.data.order?.state==='closed'){
       page.thanked=true
       queueRender()
-    }else if (!window.desktopPanel && ['pages/form/index','pages/post/index'].includes(page?.route) && phoneFormError(page,title)) {
+    }else if (!window.desktopPanel && ['pages/form/index','pages/post/index'].includes(page?.route) && phoneFormError(page,title,field)) {
       queueRender()
     }else toast(title)
   },
@@ -967,7 +995,10 @@ const wx = {
 }
 
 for (const tab of source.tabs) {
-  const control = makeButton('', () => visit('/' + tab.pagePath, 'tab'))
+  const control = makeButton('', () => {
+    if(!window.desktopPanel && sessionRole==='worker' && tab.pagePath==='pages/neighbors/index') return visit('/pages/activities/index')
+    return visit('/' + tab.pagePath, 'tab')
+  })
   control.dataset.path = tab.pagePath
   const image = document.createElement('img'); image.src = '/' + tab.iconPath; image.alt = ''
   const label = document.createElement('span'); label.textContent = tab.text
@@ -985,7 +1016,8 @@ document.getElementById('native-refresh').onclick = () => {
       const refresh = page?.onPullDownRefresh || page?.refresh || page?.onShow
       Promise.resolve(refresh?.call(page)).catch(error => toast(error.message))
     }),
-    makeButton('退出登录', async () => {
+    makeButton('退出登录', async function logout() {
+      if(guardDraft(logout))return
       const result = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
       if (result.ok) window.shellLocation.href = '/login'
       else toast('退出失败，请稍后重试')
@@ -1185,7 +1217,9 @@ function refinePage(owner){
     if(i>=0){
       const bar=note(i<4?'下一步 · '+steps[d.order.state]:steps[d.order.state])
       const meter=document.createElement('progress');meter.max=5;meter.value=Math.min(i+1,5);meter.setAttribute('aria-label','报修进度');bar.append(meter)
-      find('.page')?.prepend(bar)
+      const status=!window.desktopPanel && find('.resident-status,.detail-summary,.office-detail-heading')
+      if(status){bar.classList.add('inline-progress');status.append(bar)}
+      else find('.page')?.prepend(bar)
     }
   }
   if(!d.loading&&!d.error)for(const empty of all('.empty,.clubs-status')){
@@ -1353,27 +1387,16 @@ function refinePhone(owner) {
   }
 }
 
-function phoneFormError(owner,text){
-  const f=owner.data.fields||{}
-  const rules=[
-    [/请先填写正文/,'post'],
-    [/请输入昵称|请填写昵称/,'name'],[/邀请码.*无效|请填写邀请码|请输入.*邀请码/,'code'],
-    [/补充说明|请填写故障说明|请输入故障描述/,'customIssue'],
-    [/请选择故障位置和类型/,!f.place?'place':'issue'],
-    [/具体位置|故障位置最多/,'customPlace'],
-    [/请填写求助标题|请填写通知标题/,f.title?.trim()?'body':'title'],
-    [/请填写有效手机号/,'phone'],
-    [/请选择检修起止时间/,['startDate','startTime','endDate','endTime','impact'].find(k=>!f[k]?.trim())],
-    [/结束时间须晚于/,'endTime'],[/请选择下架日期/,f.expiryDate?'expiryTime':'expiryDate'],
-    [/请选择兴趣小组/,'group'],[/请填写活动名称/,!f.title?.trim()?'title':!f.place?'place':'customPlace'],
-    [/请选择活动日期/,f.date?'clock':'date'],[/总名额应为/,'capacity'],
-    [/请填写维修说明|请输入维修说明|请填写维修结果/,'body']
-  ]
-  const key=rules.find(([re])=>re.test(text))?.[1]
+function phoneFormError(owner,text,field){
+  const key=field || (owner.route==='pages/post/index' && text==='请先填写正文' ? 'post' :
+    /邀请码.*无效|请填写邀请码|请输入.*邀请码/.test(text) ? 'code' : null)
   if(!key)return false
   const selector=key==='post'?'.publish-text':key==='group'?'.event-groups':key==='place'?'select':key==='issue'?'select[aria-label*="故障类型"]':('[data-key="'+key+'"]')
   if(!pageRoot.querySelector(selector))return false
-  const labels={place:owner.data.kind==='event'?'请选择活动地点':'请选择所属区域',issue:'请选择故障类型',title:owner.data.kind==='event'?'请填写活动名称':owner.data.kind==='task'?'请填写求助标题':'请填写通知标题',date:'请选择活动日期',clock:'请选择活动时间'}
+  const labels={startDate:'请选择检修开始日期',startTime:'请选择开始时间',endDate:'请选择结束日期',impact:'请填写影响范围',expiryDate:'请选择下架日期',expiryTime:'请选择下架时间',
+    ...(owner.data.kind==='notice' && !owner.data.fields.endTime?{endTime:'请选择结束时间'}:{}),
+    ...(owner.data.kind==='task'?{body:'请填写求助说明'}:owner.data.kind==='notice'?{body:'请填写通知正文'}:owner.data.kind==='event'?{customPlace:'请填写具体活动地点'}:{}),
+    place:owner.data.kind==='event'?'请选择活动地点':'请选择所属区域',issue:'请选择故障类型',title:owner.data.kind==='event'?'请填写活动名称':owner.data.kind==='task'?'请填写求助标题':'请填写通知标题',date:'请选择活动日期',clock:'请选择活动时间'}
   owner.formError={selector,text:labels[key]||text,fresh:true}
   return true
 }
@@ -1381,12 +1404,146 @@ function displayPhoneError(owner){
   const problem=owner.formError
   const el=pageRoot.querySelector(problem.selector)
   if(!el){owner.formError=null;return}
+  if(el.dataset.key==='phoneConsent') el.closest('.between')?.classList.add('consent-row')
   fieldAlert(pageRoot,[el],problem.text,problem.fresh)
   problem.fresh=false
   const clear=()=>{owner.formError=null;clearFieldAlert(pageRoot)}
   el.addEventListener('input',clear,{once:true})
   el.addEventListener('change',clear,{once:true})
   if(el.matches('.event-groups'))el.addEventListener('click',clear,{once:true})
-  pageRoot.querySelector('.fixed button')?.addEventListener('click',clear,{capture:true,once:true})
-  if(el.dataset.key==='phone')pageRoot.querySelector('[aria-label*="同意"]')?.addEventListener('change',clear,{once:true})
+  pageRoot.querySelector('.fixed button,.inline-submit button,.publish-submit')?.addEventListener('click',clear,{capture:true,once:true})
+  if(el.dataset.key==='phoneConsent')pageRoot.querySelector('[data-key=phone]')?.addEventListener('input',clear,{once:true})
+}
+
+function draftValue(owner){
+  const d=owner.data
+  if(!['pages/form/index','pages/post/index'].includes(owner.route))return
+  return JSON.stringify([d.fields,d.body,d.group?.id,d.document?.id,d.photos])
+}
+function hasDraft(){
+  return !window.desktopPanel && page?.initialDraft!==undefined && !page.draftSaved && draftValue(page)!==page.initialDraft
+}
+function guardDraft(proceed){
+  if(!hasDraft())return false
+  const owner=page
+  if(owner.data.submitting){toast('正在提交，请稍候');return true}
+  dialog({title:'放弃未提交的内容？',content:'离开后，本次填写的内容将不会保存。',confirmText:'放弃并离开',cancelText:'继续填写',
+    success({confirm}){if(confirm && page===owner){owner.draftSaved=true;proceed()}}})
+  return true
+}
+addEventListener('beforeunload',event=>{
+  if(hasDraft()){event.preventDefault();event.returnValue=''}
+})
+
+function phoneLayout(owner){
+  const d=owner.data, route=owner.route, role=sessionRole
+  const find=s=>pageRoot.querySelector(s)
+  const all=s=>pageRoot.querySelectorAll(s)
+  const set=(selector,text)=>{const el=find(selector);if(el)el.textContent=text}
+  const service=(key,title,url,icon)=>{
+    const btn=find('.service.'+key)
+    if(!btn)return
+    btn.querySelector('.service-label').textContent=title
+    if(icon){
+      const shape=icon==='clock'?'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>':'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'
+      const url='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="#006bd1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>')
+      btn.querySelector('img').src=url
+      btn.style.setProperty('--glyph','url("'+url+'")')
+    }
+    if(url)btn.addEventListener('click',e=>{e.stopImmediatePropagation();visit('/pages/'+url)},true)
+  }
+  if(route==='pages/home/index'){
+    service('map','设施查询')
+    if(role==='worker'){
+      service('repairs','待开始任务')
+      service('aid','维修中任务','repairs/index?filter=working','clock')
+    }else if(role==='office'){
+      service('aid','内容审核','moderation/index','review')
+      service('notices','发布通知','form/index?kind=notice')
+    }
+  }
+  if(route==='pages/map/index'){
+    document.getElementById('native-title').textContent=owner.title='设施查询'
+    find('.map-unavailable')?.remove()
+    set('.map-example','示例位置 · 点击设施查看位置说明')
+  }
+  if(route==='pages/moderation/index'){
+    set('[data-tab=published]','已发布')
+    set('[data-tab=reports]','待处理')
+  }
+  if(route==='pages/neighbors/index'){
+    const fab=find('.fab')
+    if(fab){fab.className='floating btn btn-main btn-pill';fab.textContent='＋ 发布动态'}
+    const send=find('.comment-send')
+    if(send)send.disabled=d.pending||!d.comment.trim()
+    if(role==='worker' && find('.empty') && !d.loading && !d.error){
+      set('.empty','维修身份可查看社区活动')
+      const browse=makeButton('查看活动',()=>visit('/pages/activities/index'))
+      browse.className='btn btn-main space-top'
+      find('.empty').append(browse)
+    }
+  }
+  if(d.photos?.length && (route==='pages/form/index'||route==='pages/post/index')){
+    const grid=find('.photo-grid')
+    if(grid && (d.submitting || owner.uploadFailure)){
+      const status=document.createElement('div')
+      status.className='upload-status'+(d.submitting?'':' failed')
+      status.setAttribute('role','status')
+      status.textContent=d.submitting?'正在提交，已选 '+d.photos.length+' 张照片':owner.uploadFailure
+      grid.after(status)
+    }
+  }
+  if(route==='pages/form/index'){
+    for(const el of all('.field-label')){
+      if(!el.querySelector('.required') && /^(维修说明|未修好原因|通知标题|通知正文|检修开始|检修结束|影响范围|求助标题|求助说明)$/.test(el.textContent.trim())){
+        const mark=document.createElement('span')
+        mark.className='required'
+        mark.textContent=' *'
+        el.append(mark)
+      }
+    }
+    if(d.fields?.autoExpiry && find('[data-key=expiryDate]')) {
+      const label=document.createElement('div')
+      label.className='field-label'
+      label.textContent='下架日期和时间 *'
+      find('[data-key=expiryDate]').closest('.date-pickers')?.before(label)
+    }
+    if(d.kind==='repair' && find('.repair-count')){
+      const count=find('.repair-count')
+      if(d.fields.customIssue.length>d.noteLimit)count.textContent='超出 '+(d.fields.customIssue.length-d.noteLimit)+' 字'
+      if(!d.fields.issue) find('[data-key=customIssue]').placeholder='请先选择故障类型，类型和说明共限 160 字'
+    }
+  }
+  if(d.loading||d.error)return
+  const empty=find('.bird-empty:not(.phone-empty),.feed-empty:not(.phone-empty)')
+  if(!empty)return
+  let title=empty.textContent.trim(), hint='', action=empty.querySelector('button')
+  if(route==='pages/repairs/index'){
+    if(role==='resident'){
+      title='暂无报修记录';hint='公共设施有问题，可以在这里提交报修。'
+      action=find('.fixed button')
+      action?.parentElement.remove()
+      if(action)action.textContent='提交报修'
+    }else{
+      title='暂无'+(d.filters.find(item=>item.key===d.filter)?.title||'')+'工单'
+      hint=role==='worker'?'分配给你的任务会显示在对应分类中。':'切换分类可查看其他工单。'
+    }
+  }else if(route==='pages/activities/index' && d.mine){
+    title='还没有加入小组';hint='找到兴趣相投的邻居。'
+  }else if(route==='pages/activities/index' && d.registered){
+    title='暂无即将参加的活动';hint='看看邻居们最近在组织什么。'
+  }else if(route==='pages/aid/records/index'){
+    title='暂无互助记录';hint='从一次举手之劳开始认识邻居。'
+    action=makeButton('查看求助',()=>{globals.globalData.neighborEntry={tab:'aid'};visit('/pages/neighbors/index','tab')})
+  }else if(route==='pages/moderation/index'){
+    hint='新的内容会显示在对应分类中。'
+  }else if(route==='pages/notices/index')hint='社区发布的通知会显示在这里。'
+  else if(route==='pages/map/index')hint='试试搜索设施名称或附近位置。'
+  else if(action)return
+  const heading=document.createElement('div'), help=document.createElement('div')
+  heading.className='h2';heading.textContent=title
+  help.className='small muted';help.textContent=hint
+  empty.classList.add('phone-empty','bird-empty')
+  empty.replaceChildren(heading,help)
+  if(action){action.className='btn btn-main phone-action';empty.append(action)}
 }

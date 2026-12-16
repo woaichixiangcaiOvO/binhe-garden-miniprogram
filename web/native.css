@@ -763,3 +763,46 @@ body:not(.community-panel) #native-page .phone-progress .reached:before{backgrou
 
 body:not(.community-panel) #native-page .resident-aid-heading img.aid-author-icon{display:inline-block;margin:0 7px 0 0}
 html:not(.computer) #native-page .ui-form :is(input,textarea){scroll-margin-block:90px 120px}
+
+/* Mobile business controls */
+body:not(.community-panel) #native-page[data-route=moderation] .segmented,
+body:not(.community-panel) #native-page :is(.office-repair-tabs,.repair-filters){
+ display:flex!important;flex-wrap:nowrap!important;background:none!important;padding:0!important;gap:0;box-shadow:none!important;border:0;backdrop-filter:none!important;width:100%;border-radius:0
+}
+body:not(.community-panel) #native-page:is([data-route=moderation],[data-route=repairs]) :is(.segmented,.office-repair-tabs)>button{
+ flex:1 1 0;min-width:0;min-height:44px;background:transparent!important;border:none!important;box-shadow:none!important;padding:0 2px!important;white-space:nowrap;position:relative;color:#52667e
+}
+body:not(.community-panel) #native-page:is([data-route=moderation],[data-route=repairs]) :is(.segmented,.office-repair-tabs)>button.active{color:#005bb8!important;font-weight:650;background:linear-gradient(#007aff,#007aff) no-repeat center bottom/22px 3px!important}
+body:not(.community-panel) #native-page .page .date-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body:not(.community-panel) #native-page .date-pickers .native-picker{width:100%;min-width:0}
+body:not(.community-panel) #native-page .date-pickers .field-control{width:100%;padding-inline:8px}
+@media(max-width:360px){body:not(.community-panel) #native-page .large .date-pickers{grid-template-columns:minmax(0,1fr)}}
+body:not(.community-panel) #native-page .page :is(.upload,.photo-cell){
+ width:88px!important;height:88px!important;min-width:88px;box-sizing:border-box;border-radius:14px;flex:none
+}
+body:not(.community-panel) #native-page .page button.upload{padding:3px!important;font-size:15px;white-space:nowrap;border:1px dashed #77a9dc;color:#005bb8;background:#f8fbff}
+body:not(.community-panel) #native-page .page .photo-cell img{width:100%;height:100%;object-fit:cover;border-radius:14px}
+body:not(.community-panel) #native-page .page .photo-grid{display:flex;flex-wrap:wrap;gap:8px}
+body:not(.community-panel) #native-page .page .remove-photo{width:30px;height:30px;min-height:30px}
+body:not(.community-panel) #native-page .page .required{color:#bd3030}
+body:not(.community-panel) #native-page .page :is(.green,.activity-status:not(.activity-full)){color:#005bb8}
+body:not(.community-panel) #native-page .service-icon-wrap{color:#006bd1;font-size:26px}
+body:not(.community-panel) #native-page .page .inline-progress{display:block;background:transparent;box-shadow:none;border:0;padding:6px 0 0;margin:0;color:#005bb8;text-align:left;font-size:14px;width:100%}
+body:not(.community-panel) #native-page .office-detail-heading:has(.inline-progress){flex-wrap:wrap}
+body:not(.community-panel) #native-page .inline-progress progress{accent-color:#007aff}
+body:not(.community-panel) #native-page .inline-progress progress::-webkit-progress-value{background:#007aff}
+body:not(.community-panel) #native-page:is([data-role=worker],[data-role=office]) .phone-empty:before{background-image:url(/assets/binbin-roles.webp);background-size:300% 100%;width:48px;height:96px;background-position:center}
+body:not(.community-panel) #native-page[data-role=worker] .phone-empty:before{background-position:right}
+body:not(.community-panel) #native-page .comment-send:disabled{opacity:.45}
+body:not(.community-panel) #native-page .phone-empty .phone-action{white-space:normal;max-width:100%}
+
+body:not(.community-panel) #native-page .order-note{border-left-color:#007aff}
+
+body:not(.community-panel) #native-page .detail-summary:has(.row .badge) .work-status{display:none}
+body:not(.community-panel) #native-page .resident-step:before{background:#acc7e2}
+body:not(.community-panel) #native-page .resident-step-latest:before{background:#007aff}
+body:not(.community-panel) #native-page progress{accent-color:#007aff}
+body:not(.community-panel) #native-page progress::-webkit-progress-value{background:#007aff}
+body:not(.community-panel) #native-page .facility img{filter:brightness(0) saturate(100%) invert(29%) sepia(97%) saturate(2266%) hue-rotate(194deg)}
+body:not(.community-panel) #native-page .upload-status{margin:8px 0;font-size:14px;color:#005bb8}
+body:not(.community-panel) #native-page .upload-status.failed{color:#b3202b}

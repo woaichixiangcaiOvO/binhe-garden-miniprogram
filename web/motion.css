@@ -294,3 +294,7 @@ html:not(.computer) #classroom fieldset label:has(:checked){outline:none;box-sha
 
 html:not(.computer) body :is(.native-picker,.event-groups).field-error-ring{border-radius:14px}
 html:not(.computer) body .event-groups.field-error-ring{outline-offset:3px!important}
+
+.mobile-field-error{scroll-margin-block:125px}
+html:not(.computer) .consent-row:has(.field-error-ring){color:#b3202b}
+html:not(.computer) .consent-row .field-error-ring{outline-offset:3px!important}

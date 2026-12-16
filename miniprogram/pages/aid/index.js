@@ -24,7 +24,7 @@ Page({
         this.viewerRole || cloud.call('session').then(account => account.role).catch(() => '')
       ])
       this.viewerRole = role
-      const residentView = role === 'resident'
+      const residentView = role === 'resident' || (this.data.mobileWeb && role === 'office')
       if (residentView && !this.data.residentView) ui.setTitle('求助详情')
       this.setData({ task: task ? neighbor.aidSummary(task) : null, residentView })
     } catch (error) { this.setData({ task: null, error: error.message || '暂时无法加载求助' }) }

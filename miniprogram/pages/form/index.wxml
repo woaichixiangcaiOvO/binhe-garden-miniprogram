@@ -141,7 +141,7 @@
         <view class="field">
           <text class="field-label">检修开始</text>
           <view class="between date-pickers">
-            <picker mode="date" value="{{fields.startDate || today}}" bindchange="pickNoticeStartDate"><view class="field-control {{fields.startDate ? '' : 'placeholder'}}">{{fields.startDate || '选择日期'}}<text class="arrow">›</text></view></picker>
+            <picker mode="date" value="{{fields.startDate || today}}" data-key="startDate" bindchange="pickNoticeStartDate"><view class="field-control {{fields.startDate ? '' : 'placeholder'}}">{{fields.startDate || '选择日期'}}<text class="arrow">›</text></view></picker>
             <picker mode="time" value="{{fields.startTime || '09:00'}}" data-key="startTime" bindchange="input"><view class="field-control {{fields.startTime ? '' : 'placeholder'}}">{{fields.startTime || '选择时间'}}<text class="arrow">›</text></view></picker>
           </view>
         </view>
@@ -187,7 +187,7 @@
       <view wx:if="{{fields.phone}}" class="field">
         <view class="between">
           <text class="grow strong">向当前接单人共享电话</text>
-          <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向当前接单人共享联系电话" />
+          <switch checked="{{fields.phoneConsent}}" data-key="phoneConsent" bindchange="shareTaskPhone" color="#086447" aria-label="同意向当前接单人共享联系电话" />
         </view>
         <text class="small muted block resident-task-phone-hint">仅在进行中和待确认时可查看。</text>
       </view>
@@ -199,7 +199,7 @@
       <view class="field"><text class="field-label">联系电话（选填）</text><input class="field-control" type="number" data-key="phone" value="{{fields.phone}}" maxlength="11" placeholder="请输入 11 位手机号" placeholder-class="placeholder" bindinput="input" bindkeyboardheightchange="keyboardChange" /></view>
       <view wx:if="{{fields.phone}}" class="between field">
         <text class="grow small">同意把电话提供给当前接单人。对方仅在进行中和待确认时可查看。</text>
-        <switch checked="{{fields.phoneConsent}}" bindchange="shareTaskPhone" color="#086447" aria-label="同意向接单人共享联系电话" />
+        <switch checked="{{fields.phoneConsent}}" data-key="phoneConsent" bindchange="shareTaskPhone" color="#086447" aria-label="同意向接单人共享联系电话" />
       </view>
       <text class="small muted block space-top">通过物业审核后公开给小区居民。</text>
     </block>

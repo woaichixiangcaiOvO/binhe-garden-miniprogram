@@ -196,25 +196,32 @@ Page({
     if (this.data.submitting || this.data.choosing || this.data.documentBusy || !this.data.valid || this.data.retrySubmission) return
     const { kind, order, fields, photos } = this.data
     const values = { ...fields }
-    if (kind === 'profile' && !fields.name.trim()) { ui.notice('请输入昵称'); return }
+    const invalid = (field, title) => this.data.mobileWeb ? wx.showToast({title, field, icon:'none'}) : ui.notice(title)
+    if (this.data.mobileWeb && kind === 'result' && !fields.body.trim()) return invalid('body',fields.outcome === 'fixed' ? '请填写维修说明' : '请填写未修好原因')
+    if (this.data.mobileWeb && kind === 'profile' && fields.phone.trim() && !/^1\d{10}$/.test(fields.phone.trim())) return invalid('phone','请填写有效的 11 位手机号')
+    if (kind === 'profile' && !fields.name.trim()) { invalid('name','请输入昵称'); return }
     if (kind === 'repair') {
       values.place = fields.place === '其他公共区域' ? fields.customPlace
         : [fields.place, fields.customPlace].filter(Boolean).join(' · ')
       values.body = fields.issue === '其他问题' ? fields.customIssue : fields.issue
       if (this.data.mobileWeb) {
-        if (fields.customIssue.length > this.data.noteLimit) return ui.notice('补充说明请缩短至 ' + this.data.noteLimit + ' 字以内')
-        if (fields.issue === '其他问题' && !fields.customIssue.trim()) return ui.notice('请填写故障说明')
+        if (fields.customIssue.length > this.data.noteLimit) return invalid('customIssue','补充说明请缩短至 ' + this.data.noteLimit + ' 字以内')
+        if (fields.issue === '其他问题' && !fields.customIssue.trim()) return invalid('customIssue','请填写故障说明')
         if (fields.issue !== '其他问题' && fields.customIssue.trim()) values.body += '：' + fields.customIssue.trim()
       }
-      if (!fields.place || !fields.issue) { ui.notice('请选择故障位置和类型'); return }
-      if (!fields.customPlace.trim()) { ui.notice('请填写故障的具体位置'); return }
-      if (values.place.length > 60) { ui.notice('故障位置最多 60 字'); return }
+      if (!fields.place || !fields.issue) { invalid(fields.place ? 'issue' : 'place','请选择故障位置和类型'); return }
+      if (!fields.customPlace.trim()) { invalid('customPlace','请填写故障的具体位置'); return }
+      if (values.place.length > 60) { invalid('customPlace','故障位置最多 60 字'); return }
     }
     if (kind === 'result') values.id = order.id
     if (kind === 'task') {
       const phone = fields.phone.trim()
-      if (!fields.title.trim() || !fields.body.trim()) { ui.notice('请填写求助标题和说明'); return }
+      if (!fields.title.trim() || !fields.body.trim()) { invalid(fields.title.trim() ? 'body' : 'title','请填写求助标题和说明'); return }
       if (phone && (!/^1\d{10}$/.test(phone) || !fields.phoneConsent)) {
+        if (this.data.mobileWeb) {
+          if (!/^1\d{10}$/.test(phone)) return invalid('phone','请填写有效的 11 位手机号')
+          return invalid('phoneConsent','请开启电话共享，或清空选填的手机号')
+        }
         ui.notice('请填写有效手机号并同意共享')
         return
       }
@@ -222,21 +229,21 @@ Page({
       values.consent = fields.phoneConsent
     }
     if (kind === 'notice') {
-      if (!fields.title.trim() || !fields.body.trim()) { ui.notice('请填写通知标题和正文'); return }
+      if (!fields.title.trim() || !fields.body.trim()) { invalid(fields.title.trim() ? 'body' : 'title','请填写通知标题和正文'); return }
       if (fields.noticeKind === 'maintenance') {
         const { startDate, startTime, endDate, endTime } = fields
         if (!startDate || !startTime || !endDate || !endTime || !fields.impact.trim()) {
-          ui.notice('请选择检修起止时间并填写影响范围')
+          invalid(noticeFields.find(key=>!fields[key].trim()),'请选择检修起止时间并填写影响范围')
           return
         }
         if (endDate + endTime <= startDate + startTime) {
-          ui.notice('结束时间须晚于开始时间')
+          invalid('endTime','结束时间须晚于开始时间')
           return
         }
       }
       if (fields.autoExpiry) {
         if (!fields.expiryDate || !fields.expiryTime) {
-          ui.notice('请选择下架日期和时间')
+          invalid(fields.expiryDate ? 'expiryTime' : 'expiryDate','请选择下架日期和时间')
           return
         }
       } else {
@@ -250,10 +257,10 @@ Page({
       const group = this.data.group
       const place = fields.place === '其他地点' ? fields.customPlace.trim() : fields.place
       const capacity = eventCapacity(fields.capacity)
-      if (!group) { ui.notice('请选择兴趣小组'); return }
-      if (!fields.title.trim() || !place) { ui.notice('请填写活动名称和地点'); return }
-      if (!fields.date || !fields.clock) { ui.notice('请选择活动日期和时间'); return }
-      if (capacity === null) { ui.notice('总名额应为 1 至 100 的整数'); return }
+      if (!group) { invalid('group','请选择兴趣小组'); return }
+      if (!fields.title.trim() || !place) { invalid(!fields.title.trim() ? 'title' : fields.place ? 'customPlace' : 'place','请填写活动名称和地点'); return }
+      if (!fields.date || !fields.clock) { invalid(fields.date ? 'clock' : 'date','请选择活动日期和时间'); return }
+      if (capacity === null) { invalid('capacity','总名额应为 1 至 100 的整数'); return }
       Object.assign(values, { category: group.id, place, capacity })
     }
     this.setData({ submitting: true })
