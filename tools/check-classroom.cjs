@@ -20,7 +20,7 @@ function client(){
 }
 ;(async()=>{
  try{
- await once(child.stdout,'data')
+ while(!String((await once(child.stdout,'data'))[0]).includes('滨和花园 Web')){}
  const a=client(),b=client(),admin=client()
  const input={login:'student1',password,confirm:password,role:'resident'}
  await a('classroom',{...input,role:'admin'},422)
@@ -54,8 +54,9 @@ function client(){
  await a('logout',{})
  child.send('stop')
  await once(child,'exit')
+ process.env.BINHE_VERIFY_CLASSROOM='1'
  child=launch()
- await once(child.stdout,'data')
+ while(!String((await once(child.stdout,'data'))[0]).includes('滨和花园 Web')){}
  assert.equal((await a('login',{login:input.login,password})).address,first.address)
  console.log('PASS classroom signup, isolation, roles, repair lifecycle and login')
  }finally{child.kill()}

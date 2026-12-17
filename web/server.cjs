@@ -225,7 +225,11 @@ async function main() {
   const original = { db, community }
   const classroom = require('./classroom.cjs')
   const ready = classroom.open(process.env.BINHE_WEB_DATA || path.join(root, '.web-formal-data'), installSchema)
-  ready.catch(error => console.error('Classroom unavailable:', error.message))
+  ready.catch(error => console.error('Classroom unavailable:', error.code || error.name, error.message.slice(0,150)))
+  async function classroomStore() {
+    try { return await ready }
+    catch { fail(503, '课堂体验服务暂时不可用，请稍后重试。无需重新注册。') }
+  }
   const serveStatic = await require('./static-site.cjs').staticSite(root,files,build())
   const attempts = new Map()
   const duration = 8 * 60 * 60
@@ -245,12 +249,13 @@ async function main() {
         return res.end(asset)
       }
       const token = /(?:^|;\s*)binhe_session=([a-f0-9]+)(?:;|$)/.exec(req.headers.cookie || '')?.[1]
-      let demo = token?.length === 66
-      let { db, community } = demo ? await ready : original
+      const authRequest = req.method === 'POST' && ['/api/login','/api/classroom','/api/register'].includes(url.pathname)
+      let demo = !authRequest && token?.length === 66
+      let { db, community } = demo ? await classroomStore() : original
       if (url.pathname.startsWith('/api/attachment/')) return await community.attachment(req, res, url)
 
       const tokenHash = token && digest(token).toString('hex')
-      const sessionResult = tokenHash && await db.query(`
+      const sessionResult = authRequest ? null : tokenHash && await db.query(`
         SELECT u.* FROM binhe.web_sessions s JOIN binhe.web_users u USING(login)
         WHERE s.token_hash=$1 AND s.expires_at>now()
       `, [tokenHash])
@@ -280,7 +285,7 @@ async function main() {
         const query = 'SELECT * FROM binhe.web_users WHERE login=$1'
         let account = (await original.db.query(query, [normalized])).rows[0]
         demo = !account
-        db = demo ? (await ready).db : original.db
+        db = demo ? (await classroomStore()).db : original.db
         if (demo) account = (await db.query(query, [normalized])).rows[0]
         const hash = await derivePassword(demo ? classroom.password(password) : passwordValue(password), account?.salt ?? inviteKey, 64)
         if (!account || !timingSafeEqual(hash, Buffer.from(account.password_hash, 'hex'))) {
@@ -293,14 +298,14 @@ async function main() {
         const name = username(input.login)
         if ((await original.db.query('SELECT 1 FROM binhe.web_users WHERE login=$1', [name])).rows.length) fail(422, '用户名已被使用，请换一个')
         demo = true
-        db = (await ready).db
+        db = (await classroomStore()).db
         return await signIn(await classroom.signup(db, name, input), name)
       }
       if (req.method === 'POST' && url.pathname === '/api/register') {
         const data = await body(req)
         demo = false
         db = original.db
-        if ((await (await ready).db.query('SELECT 1 FROM binhe.web_users WHERE login=$1', [username(data.login)])).rows.length) fail(422, '用户名已被使用，请换一个')
+        if ((await (await classroomStore()).db.query('SELECT 1 FROM binhe.web_users WHERE login=$1', [username(data.login)])).rows.length) fail(422, '用户名已被使用，请换一个')
         return await signIn(await register(db, data), username(data.login))
       }
       if (!url.pathname.startsWith('/api/')) fail(404, '页面不存在')
@@ -402,7 +407,7 @@ async function main() {
       fail(404, '页面不存在')
     } catch (error) {
       const status = error.status || (error.code === 'PT422' ? 422 : 500)
-      if (status === 500) console.error(error.code || error.name)
+      if (status === 500) console.error('API failure',req.url.split('?')[0],error.code || error.name, error instanceof WebAssembly.RuntimeError ? error.message.slice(0,100) : '')
       if (!res.headersSent && !res.destroyed) json(res, status, { error: status === 500 ? '服务暂时无法处理，请稍后重试' : error.message })
     }
   })

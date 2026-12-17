@@ -5,12 +5,17 @@ const { PGlite } = require('@electric-sql/pglite')
 
 // Rebuild only the system catalog. Read business rows from an isolated copy,
 // never run a migration or write a checkpoint on the damaged volume.
-async function inventory(db) {
+async function inventory(db, classroom) {
   const tables = {}
   const { rows } = await db.query("SELECT tablename FROM pg_tables WHERE schemaname='binhe' ORDER BY 1")
   for (const { tablename: name } of rows) {
     assert(/^[a-z_0-9]+$/.test(name))
     tables[name] = (await db.query(`SELECT count(*) n, sum(hashtextextended(to_jsonb(t)::text,0))::text digest FROM binhe."${name}" t`)).rows[0]
+  }
+  if (classroom) {
+    assert(tables.class_roles && tables.web_users && tables.accounts && tables.web_settings.n)
+    assert(tables.class_roles.n >= tables.web_users.n)
+    return tables
   }
   assert(tables.web_users.n >= 2 && tables.accounts.n && tables.web_settings.n)
   assert((await db.query('SELECT 1 FROM binhe.web_users WHERE admin')).rows.length)
@@ -41,7 +46,7 @@ async function copyTree(source, target) {
   }))
 }
 
-async function rebuild(source, target, install) {
+async function rebuild(source, target, install, classroom = false) {
   const existing = await fs.stat(target).catch(error => {
     if (error.code !== 'ENOENT') throw error
   })
@@ -56,12 +61,19 @@ async function rebuild(source, target, install) {
   const copy = path.join(work, 'copy')
   console.log('Copying previous database for logical recovery')
   await copyTree(source, copy)
-  const old = new PGlite(copy)
-  const before = await inventory(old)
+  const old = new PGlite(copy, {onStderr(line) {
+    if (/PANIC|FATAL|checkpoint|could not read/i.test(line)) console.error('Recovery:',line.slice(0,180))
+    return false
+  }})
+  if (classroom) {
+    await old.exec('SET enable_indexscan=off; SET enable_bitmapscan=off; SET enable_indexonlyscan=off')
+  }
+  const before = await inventory(old, classroom)
   console.log('Read', Object.keys(before).length, 'business tables')
   const fresh = new PGlite(stage)
   await install(fresh)
   const names = Object.keys(before)
+  if (classroom) console.log('Classroom verified source rows',before.web_users.n,before.class_roles.n)
   await fresh.transaction(async tx => {
     await tx.exec('TRUNCATE ' + names.map(name => 'binhe."' + name + '"').join(','))
     await tx.exec("SET LOCAL session_replication_role = replica")
@@ -88,7 +100,7 @@ async function rebuild(source, target, install) {
   const saved = path.join(await fs.mkdtemp(target + '-stage-'), 'data')
   await copyTree(stage, saved)
   const check = new PGlite(saved)
-  const after = await inventory(check)
+  const after = await inventory(check, classroom)
   assert.deepEqual(after, before, 'Business data verification failed')
   await check.close()
   await fs.writeFile(path.join(saved, 'verified-copy'), 'verified', { flag: 'wx' })

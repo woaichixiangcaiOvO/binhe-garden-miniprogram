@@ -40,9 +40,16 @@ async function open(originalPath, install) {
     await fs.rename(stage, dir)
   }
   if (!memory) await fs.access(path.join(dir, 'global/pg_control'))
-  const db = new PGlite(dir)
+  const hosted = originalPath === '/mnt/workspace/binhe-web' || (!memory && process.env.BINHE_VERIFY_CLASSROOM === '1')
+  const live = hosted ? await require('./rebuild-catalog.cjs').rebuild(dir, dir+'-verified-20261217', fresh => prepare(fresh, install), true) : dir
+  const db = new PGlite(live, {onStderr(line) {
+    if (/PANIC|FATAL|could not read|invalid checkpoint/i.test(line)) console.error('Classroom startup:',line.slice(0,180))
+    return false
+  }})
   if (memory) await prepare(db, install)
   const { rows } = await db.query("SELECT value FROM binhe.web_settings WHERE key='invite-key'")
+  await db.query('SELECT login FROM binhe.web_users WHERE login=$1', [''])
+  console.log('Classroom ready')
   return { db, community: createCommunity(db, rows[0].value) }
 }
 async function activate(tx, login, role) {
