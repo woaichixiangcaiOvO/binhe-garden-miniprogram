@@ -40,7 +40,7 @@ const mobileScreens = (() => {
   }
   // Keep the original accessible button and replace only its decorative artwork.
   const glyphs={
-    repairs:'M4 4l5 3 1 3 10 10M14 14l-8 7a2 2 0 0 1-3-3l7-7M13 8a6 6 0 0 1 7-6l-4 4 2 3 4-4a6 6 0 0 1-7 8',
+    repairs:'M21.4 5.6l-4.2 4.2-3-3 4.2-4.2A6 6 0 0 0 10 10L3 17a2.83 2.83 0 0 0 4 4l7-7a6 6 0 0 0 7.4-8.4Z',
     aid:'M12 9C3 3 8 1 12 4c4-3 9-1 0 5ZM2 14l5-2 6 2c2 1 1 3-1 3l-4-1m6 0 6-3c2-1 3 2 1 3l-8 5-7-2-4 1',
     notices:'M3 9h5l11-5v15L8 14H3zM8 14l2 6H6l-1-6M22 10v3',
     map:'M3 20v-9h6v9M9 20V4h7v16m0-11h5v11M2 20h20M12 8h1m-1 4h1m-1 4h1',

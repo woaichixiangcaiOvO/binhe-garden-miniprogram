@@ -1333,7 +1333,7 @@ function refinePhone(owner) {
       }
       row.prepend(meta)
       const footer=label('','aid-bottom')
-      footer.append(label(task.participation||'','small muted'),label(action,'aid-cta'))
+      footer.append(label(task.participation||'','small muted'),label(action,action==='我来帮忙'?'aid-cta aid-offer':'aid-cta'))
       row.append(footer)
     })
     const publish=find('.aid-list .floating') || find('.neighbors .floating.btn')
