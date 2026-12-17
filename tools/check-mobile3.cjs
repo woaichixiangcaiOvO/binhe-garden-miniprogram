@@ -25,7 +25,7 @@ function client(){
 ;(async()=>{
  let browser
  try{
- await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw new Error('Server failed')})])
+ await Promise.race([new Promise(resolve=>child.stdout.on('data',chunk=>{if(chunk.toString().includes('43243'))resolve()})),once(child,'exit').then(()=>{throw new Error('Server failed')})])
  const admin=client();await admin('login',{login:'admin',password});await admin('home-create',{address:'3幢2单元301室'})
  const account={}
  for(const role of ['office','worker']){
@@ -187,7 +187,7 @@ async function shot(p,id){await p.waitForTimeout(380);await p.screenshot({path:p
   if(/社区服务暂不可用|缺少页面模块|连接社区服务失败/.test(text))throw new Error(route+': '+text)
   console.log('PAGE',route,text.replace(/\s+/g,' ').slice(0,110))
  }
-  for(const route of ['pages/moderation/index','pages/resident-invites/index','pages/form/index?kind=notice','pages/repairs/index']){
+  for(const route of ['pages/moderation/index','pages/resident-invites/index','pages/form/index?kind=notice','pages/repairs/index','pages/repair-detail/index?id='+repairId,'pages/map/index','pages/notices/index?view=community','pages/neighbors/index','pages/form/index?kind=task','pages/activities/index']){
   await office.goto(base+'/mobile#/'+route);await office.reload()
   await office.locator('#native-page > *').first().waitFor()
   await office.waitForTimeout(250)
@@ -458,6 +458,33 @@ console.log('POST PHOTO PUBLICATION PASS')
   await target.goto(base+'/mobile#/'+route);await target.reload()
   await target.locator('#native-page > .page').waitFor()
   await target.waitForFunction(()=>!document.querySelector('#native-page')?.innerText.match(/正在加载|正在连接社区服务/))
+  if(route==='pages/form/index?kind=task'&&role==='resident'){
+   await target.locator('input[data-key=phone]').fill('13800000000')
+   await target.getByRole('checkbox').waitFor()
+  }
+  if(route==='pages/form/index?kind=notice'||(route==='pages/form/index?kind=task'&&role==='resident')){
+   const toggle=target.getByRole('checkbox').first()
+   await toggle.check()
+   await target.waitForTimeout(350)
+   assert.equal(await toggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 106, 215)')
+   await target.screenshot({path:path.join(output,role+'-switch-on-'+width+'-'+large+'.png')})
+   await toggle.uncheck()
+   await target.waitForTimeout(350)
+   assert.equal(await toggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(203, 210, 221)')
+   await target.evaluate(()=>window.scrollTo(0,0))
+  }
+  const anomalies=await target.evaluate(()=>{
+   const issues=[]
+   for(const el of document.querySelectorAll('#native-page input[type=checkbox],#native-page .menu-row svg,#native-page .v-order svg,.page button,.page .arrow,.page .badge')){
+    if(!el.getClientRects().length)continue
+    const st=getComputedStyle(el)
+    if(el.type==='checkbox'&&(parseFloat(st.borderRadius)<16||getComputedStyle(el,'::before').width!=='26px'))issues.push('bad switch '+st.borderRadius+' '+getComputedStyle(el,'::before').width)
+    if(el.matches('.menu-row svg,.v-order svg')&&st.color!=='rgb(0, 106, 215)')issues.push('bad icon')
+    if([st.color,st.backgroundColor].some(c=>/rgb\(8, 100, 71\)/.test(c)))issues.push(el.getAttribute('class'))
+   }
+   return issues
+  })
+  assert.deepEqual(anomalies,[],[role,route,width,large,...anomalies].join(' '))
   const covered=await target.evaluate(()=>{
     const visible=sel=>Array.from(document.querySelectorAll(sel)).filter(e=>e.getClientRects().length)
     const docks=visible('#native-tabs,.fixed,.phone-float,.floating').filter(e=>getComputedStyle(e).position==='fixed')
@@ -494,9 +521,11 @@ console.log('POST PHOTO PUBLICATION PASS')
   'pages/activities/index?view=groups','pages/activities/index?view=registered','pages/post/index','pages/aid/index?id='+aidId,
   'pages/aid/records/index','pages/form/index?kind=repair','pages/form/index?kind=event','pages/form/index?kind=task','pages/form/index?kind=profile']
  for(const width of [320,390,500])for(const large of [false,true]){
-  for(const route of residentRoutes) await inspect(resident,route,width,large,'resident')
-  for(const route of ['pages/home/index','pages/me/index','pages/moderation/index','pages/resident-invites/index','pages/form/index?kind=notice','pages/repairs/index'])await inspect(office,route,width,large,'office')
-  for(const route of ['pages/home/index','pages/me/index','pages/repairs/index','pages/repair-detail/index?id='+repairId])await inspect(worker,route,width,large,'worker')
+  await Promise.all([
+   (async()=>{for(const route of residentRoutes)await inspect(resident,route,width,large,'resident')})(),
+   (async()=>{for(const route of ['pages/home/index','pages/me/index','pages/moderation/index','pages/resident-invites/index','pages/form/index?kind=notice','pages/repairs/index','pages/repair-detail/index?id='+repairId,'pages/map/index','pages/notices/index?view=community','pages/neighbors/index','pages/form/index?kind=task','pages/activities/index'])await inspect(office,route,width,large,'office')})(),
+   (async()=>{for(const route of ['pages/home/index','pages/me/index','pages/map/index','pages/notices/index?view=community','pages/repairs/index?filter=closed','pages/repairs/index','pages/repair-detail/index?id='+repairId])await inspect(worker,route,width,large,'worker')})()
+  ])
  }
  fs.writeFileSync(path.join(output,'audit.json'),JSON.stringify(audit,null,2))
  console.log('LAYOUT AUDIT PASS',audit.length,'page-size-font combinations',output)

@@ -21,6 +21,9 @@ body[data-screen] #native-page .page{
   & .v-wide{display:block;grid-column:1/-1;width:100%;height:auto;max-height:240px;object-fit:cover;border-radius:12px}
   & :is(.v-order,.v-message){background:white;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border-radius:16px;text-align:left;margin:10px 0;padding:15px;font-size:1em;line-height:1.45;overflow-wrap:anywhere}
   & .v-order .small{margin-top:3px}
+  & .v-order .grow{line-break:strict;text-wrap:balance}
+  & .field .placeholder{color:#64758b}
+  & .field input::placeholder,& .field textarea::placeholder{color:#64758b;opacity:1}
   & .v-order .badge{color:#0064c8;background:var(--wash)}
   & .v-order .badge:is(.waiting,.repaired){color:#94500a;background:#fff0d9}
   & .v-order .badge.closed{color:#087858;background:#dcf7ee}
@@ -110,12 +113,6 @@ body[data-screen=me] #native-page .page.me{
   & .me-links .menu-row,& .me-links .class-switch{display:flex;align-items:center;text-align:left;min-height:49px;gap:12px;padding:7px 0;background:white;color:var(--ink);font-size:1em;font-weight:500;margin:0;border-radius:0;border-bottom:1px solid var(--line)}
   & .me-links>:last-child{border-bottom:0}
   & .menu-row img,& .v-menu-icon{width:21px;height:21px;--accent:var(--blue)}
-  & .menu-row .menu-calendar{--menu-ink:var(--blue);border-color:var(--blue)}
-  & .menu-row .menu-calendar:before{border-color:var(--blue)}
-  & .menu-row .menu-calendar:after{content:'';position:absolute;top:-3px;left:2px;width:2px;height:4px;border-radius:2px;background:var(--blue);box-shadow:7px 0 var(--blue)}
-  & .menu-row input.large-switch[type=checkbox]{box-sizing:border-box;width:52px;height:32px;min-height:32px;padding:0;border:0;border-radius:99px;background:#cbd2dd;box-shadow:none}
-  & .menu-row input.large-switch[type=checkbox]:checked{background:var(--blue)}
-  & .menu-row input.large-switch[type=checkbox]:before{width:26px;height:26px;top:3px;left:3px;border-radius:50%;box-shadow:0 1px 3px #13244238}
   & .class-switch:before{width:23px;height:28px}
   & .v-logout{padding:14px;text-align:left;border-radius:16px;background:white;color:#c83336;width:100%;font-weight:550}
 }
@@ -127,7 +124,7 @@ body[data-screen=me] #native-page .me .profile-head .grow{flex:1;text-align:left
 body[data-screen] #native-page .page{
   & .field{position:relative;background:white;border-radius:16px;margin:0 0 14px;padding:14px}
   & .field-label{display:block;font-size:1em;margin:0 0 9px;line-height:1.4;color:var(--ink)}
-  & .field :is(.field-control,input,textarea){border-radius:11px;border:1px solid #e3e9f2;background:#f6f8fb;font:inherit;color:var(--ink)}
+  & .field :is(.field-control,input:where(:not([type=checkbox])),textarea){border-radius:11px;border:1px solid #e3e9f2;background:#f6f8fb;font:inherit;color:var(--ink)}
   & .field textarea{line-height:1.55;min-height:106px}
   & .v-count{float:right;font-size:.8em;color:var(--sub);font-weight:400}
   & .field textarea+.v-count{position:absolute;right:14px;bottom:14px}
@@ -191,9 +188,9 @@ body[data-screen] #native-page .page{
   & .club-activity>img,& .activity-row .activity-picture{display:block;width:100%;height:clamp(95px,30vw,148px);object-fit:cover;border-radius:11px;position:static;margin:0 0 10px}
   & .activity-info,& .club-activity-copy{padding:0;position:static;width:100%;text-align:left}
   & .activity-info .activity-tag{display:none}
-  & .activity-actions .btn{border-radius:22px;min-height:40px;padding:6px 22px}
+  & .activity-actions .btn{border-radius:12px;min-height:44px;padding:6px 18px}
   & .activity-filters{gap:7px!important;padding:8px 0 12px}
-  & .activity-filters .activity-filter{background:#e8edf4!important;min-height:38px;border-radius:23px;color:var(--ink)}
+  & .activity-filters .activity-filter{background:#e8edf4!important;min-height:44px;border-radius:23px;color:var(--ink)}
   & .activity-filters .activity-filter.selected{background:var(--blue)!important;color:white}
   & .activity-filters .activity-filter:after{display:none}
   &.activity-page .phone-empty:before,& .submission-unknown:before{content:'';display:block;width:176px;height:176px;margin:12px auto;background:url(/assets/ui3-lake.webp) left bottom/202% auto no-repeat;mix-blend-mode:multiply}
@@ -331,7 +328,7 @@ body[data-screen] #native-page .page .bottom-sheet{max-height:calc(var(--native-
 }
 
 body[data-screen=repair-detail] #native-page .page .office-detail-heading{background:white!important;border-radius:16px;padding:16px;min-width:0;overflow-wrap:anywhere}
-body[data-screen=me] #native-page .page.me .menu-row :is(.menu-icon,.v-menu-icon){filter:brightness(0) saturate(100%) invert(33%) sepia(93%) saturate(2841%) hue-rotate(198deg);width:22px;height:22px;object-fit:contain;flex:none}
+body[data-screen=me] #native-page .page.me .menu-row .v-menu-icon{width:22px;height:22px;color:var(--blue);stroke-width:1.9}
 body[data-screen=me] #native-page .page.me .profile-head .row{padding:0!important;margin:0!important}
 body[data-screen=me] #native-page .page.me .profile-head .avatar{width:clamp(58px,17vw,80px);height:auto;aspect-ratio:1}
 
@@ -351,3 +348,34 @@ body[data-screen] #native-page .page :is(.recent-activity,.club-activity,.activi
   &[src*="fitness"]{background-position-y:99%}
 }
 body[data-screen] #native-page .page :is(.v-group,.joined-group-row) img[src*="/assets/club-"]{background-size:auto 310%}
+
+/* Shared phone controls and list rhythm */
+body[data-screen] #native-page .page{
+  & input[type=checkbox]{box-sizing:border-box;width:52px;height:32px;min-height:32px;padding:0;border:0;border-radius:99px;background:#cbd2dd;box-shadow:none}
+  & input[type=checkbox]:checked{background:var(--blue)}
+  & input[type=checkbox].jelly{animation-name:mobile-switch-track}
+  & .field.space-top:has(input[type=checkbox]){margin-top:16px}
+  & .field .between:has(input[type=checkbox])+.field-label{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  & .field .date-pickers:has([data-key=expiryDate]){margin-top:0}
+  & input[type=checkbox]:before{width:26px;height:26px;top:3px;left:3px;border-radius:50%;box-shadow:0 1px 3px #13244238}
+  & .notice-entry .notice-dot{background:var(--blue)}
+  & .finished .v-complete{display:block;margin:12px auto;width:40px;height:40px;box-sizing:border-box;border-radius:50%;padding:8px;color:white;background:#087858;stroke-width:2.6}
+  & :is(.v-order,.detail-summary,.v-message) .v-icon{color:var(--blue);width:40px;height:40px;box-sizing:border-box}
+  & .v-order+.v-order,& .v-group+.v-group,& .v-group-line+.v-group-line,& .activity-row+.activity-row,& .aid-row+.aid-row,& .regular-notice+.regular-notice,& .post+.post{margin-top:12px}
+  & .v-group,& .v-group-line,& .joined-group-row{border-radius:16px}
+  & .v-group-line .v-join,& .joined-group-exit{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:0;font-size:.9em;white-space:nowrap}
+  & .v-group-line .v-join{background:var(--wash);color:#005ebd}
+  & .joined-group-exit{background:#f0f3f8;color:#42536b}
+  & .aid-record-highlight .aid-record-status,& .activity-status,& .registered-activity-list .activity-time{color:var(--blue)}
+  & .v-order :is(.v-open,.v-task-action){min-height:44px;display:flex;align-items:center;justify-content:center}
+  & .field .field-control:focus-visible,& .field textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  & .menu-row:active,& .v-order:active,& .v-group:active{background-color:#edf5ff}
+}
+
+@keyframes mobile-switch-track{
+  from{background-color:#cbd2dd}
+  to{background-color:var(--blue)}
+}
+@media(max-width:355px){
+  body[data-screen] #native-page .page .date-pickers:has([data-key=expiryDate]){grid-template-columns:1fr}
+}

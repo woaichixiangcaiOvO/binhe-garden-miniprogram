@@ -33,13 +33,17 @@ const mobileScreens = (() => {
       const row=button('','v-message',()=>owner.openMessage({currentTarget:{dataset:{key:item.key}}}))
       const copy=note(item.title,'grow strong')
       copy.append(note(item.excerpt||item.reason||'查看消息详情','small muted'))
-      row.append(photo(item.aidId?'/assets/service-help.png':'/assets/service-notices.png','v-icon'),copy,note(item.time?.split(' ').pop()||'','small muted'))
+      row.append(glyph(item.aidId?'aid':'notices','v-icon'),copy,note(item.time?.split(' ').pop()||'','small muted'))
       row.classList.toggle('unread',!!item.unread)
       root.append(row)
     }
   }
   // Keep the original accessible button and replace only its decorative artwork.
   const glyphs={
+    complete:'M5 12l5 5L19 7',
+    registered:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
+    clubs:'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M18 5a4 4 0 0 1 0 7m2 2q3 2 2 6',
+    invite:'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 6v6m-3-3h6',
     repairs:'M21.4 5.6l-4.2 4.2-3-3 4.2-4.2A6 6 0 0 0 10 10L3 17a2.83 2.83 0 0 0 4 4l7-7a6 6 0 0 0 7.4-8.4Z',
     aid:'M12 9C3 3 8 1 12 4c4-3 9-1 0 5ZM2 14l5-2 6 2c2 1 1 3-1 3l-4-1m6 0 6-3c2-1 3 2 1 3l-8 5-7-2-4 1',
     notices:'M3 9h5l11-5v15L8 14H3zM8 14l2 6H6l-1-6M22 10v3',
@@ -53,11 +57,12 @@ const mobileScreens = (() => {
     bike:'M6 13a4 4 0 1 0 .1 0M18 13a4 4 0 1 0 .1 0M6 17l4-9 4 9 3-9h-4m-6 0h4',
     wash:'M5 3h2v2H5zm12 0h2v2h-2zM3 13V9h6v4m-3-3v11m12-11v11m-3-6 3-7 3 7z'
   }
-  function glyph(name){
+  function glyph(name,style){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
     svg.setAttribute('viewBox','0 0 24 24')
     svg.setAttribute('aria-hidden','true')
     svg.classList.add('v-glyph')
+    if(style)svg.classList.add(style)
     const path=document.createElementNS(svg.namespaceURI,'path')
     path.setAttribute('d',glyphs[name]||glyphs.map)
     svg.append(path)
@@ -72,13 +77,13 @@ const mobileScreens = (() => {
     const services=q('.service-grid'), notice=q('.notice-hero'), messages=q('.home-messages')
     const caption=services?.previousElementSibling
     if(caption?.textContent.trim()==='常用服务')caption.classList.add('v-sr')
-    const names={resident:['报修','互助','通知','设施'],office:['受理派单','内容审核','发布通知','设施查询']}
+    const names={worker:['待开始','维修中','通知','设施'],resident:['报修','互助','通知','设施'],office:['受理派单','内容审核','发布通知','设施查询']}
     all('.service').forEach((el,i)=>{
       const label=q('.service-label',el)
       const kind=['repairs','aid','notices','map'].find(key=>el.classList.contains(key))
       const icon=kind==='aid'?({office:'review',worker:'clock'})[role]||kind:kind
       q('.service-icon-wrap',el)?.append(glyph(icon))
-      if(label && names[role]?.[i]){el.setAttribute('aria-label',label.textContent);text(label,names[role][i])}
+      if(label && names[role]?.[i]){const name=names[role][i];el.setAttribute('aria-label',label.textContent);text(label,name)}
     })
     if(role==='office'&&services&&q('.service.aid'))services.insertBefore(q('.service.notices'),q('.service.aid'))
     if(messages){
@@ -117,7 +122,7 @@ const mobileScreens = (() => {
       const row=button('','v-order',go('repair-detail/index?id='+item.id))
       const copy=note(item.body||'公共设施报修','grow strong')
       copy.append(note(item.place,'small muted'),note(item.steps?.[0]?.time||'','small muted'))
-      row.append(item.photos?.[0]?photo(item.photos[0],'v-thumbnail'):photo('/assets/service-repair.png','v-icon'),copy,note(item.label||({assigned:'待开始',working:'维修中',waiting:'待受理'})[item.state],'badge '+item.state))
+      row.append(item.photos?.[0]?photo(item.photos[0],'v-thumbnail'):glyph('repairs','v-icon'),copy,note(item.label||({assigned:'待开始',working:'维修中',waiting:'待受理'})[item.state],'badge '+item.state))
       if(worker)row.append(note(item.state==='working'?'填写维修结果':'查看并开始维修','v-open'))
       host.append(row)
     }
@@ -126,13 +131,18 @@ const mobileScreens = (() => {
     const area=q('.me-links'), selector=q('.class-switch'), settings=all('.me-links').at(-1)
     if(!area)return
     if(selector&&settings)settings.append(selector)
+    const icons={repairs:'repairs',aid:'aid',registered:'registered',clubs:'clubs',moderation:'review',notice:'notices','resident-invites':'invite'}
+    for(const image of all('.me-links .menu-icon,.me-links .menu-calendar')){
+      const name=icons[image.closest('[data-name]')?.dataset.name]
+      if(name)image.replaceWith(glyph(name,'v-menu-icon'))
+    }
     function menu(label,path,icon){
       const b=button('','menu-row',go(path))
-      b.append(photo('/assets/service-'+icon+'.png','v-menu-icon'),note(label,'grow'),note('›','arrow'))
+      b.append(glyph(icon,'v-menu-icon'),note(label,'grow'),note('›','arrow'))
       area.append(b)
     }
     if(role==='worker'){
-      menu('任务记录','repairs/index?filter=closed','repair')
+      menu('任务记录','repairs/index?filter=closed','clock')
       menu('社区通知','notices/index','notices')
       menu('设施查询','map/index','map')
       text(q('[data-name=repairs] .grow'),'维修任务')
@@ -166,7 +176,7 @@ const mobileScreens = (() => {
       const copy=note(t.body||'公共设施故障','grow strong')
       copy.append(note(t.place,'small muted'))
       if(!resident)copy.append(note(t.steps?.[0]?.time||'','small muted'))
-      b.append(resident?photo('/assets/service-repair.png','v-icon'):avatar(),copy,note(t.label,'badge '+t.state))
+      b.append(resident?glyph('repairs','v-icon'):avatar(),copy,note(t.label,'badge '+t.state))
       if(role==='worker'){
         if(t.photos?.length)b.append(photo(t.photos[0],'v-wide'))
         b.append(note('查看任务 ›','v-task-action'))
@@ -182,6 +192,7 @@ const mobileScreens = (() => {
   function repair(owner){
     const d=owner.data
     if(!d.order)return
+    q('.detail-summary .repair-icon')?.replaceWith(glyph('repairs','v-icon'))
     if(d.canConfirm)title('确认维修结果')
     const status=q('.resident-status'), detail=q('.resident-detail-section')
     if(status&&detail){
@@ -339,6 +350,14 @@ const mobileScreens = (() => {
   function aid(d){
     for(const row of all('.aid-record'))row.prepend(avatar())
     const head=q('.resident-aid-heading'),copy=q('.resident-aid-copy')
+    const complete=q('.finished .completion')
+    if(complete){
+      const check=glyph('complete','v-complete')
+      check.removeAttribute('aria-hidden')
+      check.setAttribute('role','img')
+      check.setAttribute('aria-label','已完成')
+      complete.replaceWith(check)
+    }
     if(!head||!copy)return
     const author=q('.muted',head),task=d.task
     if(author){head.prepend(author);author.prepend(q('.resident-aid-status'))}
