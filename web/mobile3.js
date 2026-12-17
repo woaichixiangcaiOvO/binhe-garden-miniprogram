@@ -26,20 +26,34 @@ const mobileScreens = (() => {
     title('消息提醒')
     if(d.error){root.append(button('加载失败，点击重试','btn btn-outline',()=>owner.onShow()));return}
     if(!d.messages.length){root.append(note(d.loading?'正在加载消息…':'暂时没有新消息','empty bird-empty'));return}
+    const dateLabel=days=>{const now=new Date();now.setDate(now.getDate()-days);return [now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-')}
+    const dates={[dateLabel(0)]:'今天',[dateLabel(1)]:'昨天'}
     let last=''
     for(const item of d.messages){
       const day=item.time?.split(' ')[0]||'社区消息'
-      if(day!==last){root.append(section(day));last=day}
+      if(day!==last){root.append(section(dates[day]||day));last=day}
       const row=button('','v-message',()=>owner.openMessage({currentTarget:{dataset:{key:item.key}}}))
       const copy=note(item.title,'grow strong')
       copy.append(note(item.excerpt||item.reason||'查看消息详情','small muted'))
-      row.append(glyph(item.aidId?'aid':'notices','v-icon'),copy,note(item.time?.split(' ').pop()||'','small muted'))
+      row.append(glyph(item.aidId?'aid':item.repairId?'repairs':item.activityId?'registered':'notices','v-icon'),copy,note(item.time?.split(' ').pop()||'','small muted'))
       row.classList.toggle('unread',!!item.unread)
       root.append(row)
     }
   }
   // Keep the original accessible button and replace only its decorative artwork.
   const glyphs={
+    font:'M2 19 8 5l6 14M5 13h6m4 6 3.5-9 3.5 9m-5.5-3h4',
+    shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM12 9v5',
+    logout:'M10 4H5q-2 0-2 2v12q0 2 2 2h5m-1-8h12m-5-5 5 5-5 5',
+    layers:'M2 8l10-6 10 6-10 6ZM2 12l10 6 10-6M2 16l10 6 10-6',
+    bell:'M4 17q2-2 2-7a6 6 0 0 1 12 0q0 5 2 7ZM10 20q2 3 4 0M12 2v2',
+    qr:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM20 14v3M14 20h3m3 0h1',
+    light:'M9 18h6M10 21h4M9 15c0-3-4-3-4-7a7 6 0 1 1 14 0c0 4-4 4-4 7Z',
+    door:'M5 21V3h14v18M3 21h18M14 12h1',
+    seat:'M4 5h16v7H4zM2 15h20M6 12v9m12-9v9',
+    pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6',
+    file:'M5 3h9l5 5v13H5ZM13 3v6h6M8 13h8M8 17h6',
     complete:'M5 12l5 5L19 7',
     registered:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
     clubs:'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M18 5a4 4 0 0 1 0 7m2 2q3 2 2 6',
@@ -68,6 +82,11 @@ const mobileScreens = (() => {
     svg.append(path)
     return svg
   }
+  function faultIcon(order){
+    const label=[order.body,order.place].join(' ')
+    const name=/灯|照明/.test(label)?'light':/门禁|单元门/.test(label)?'door':/长椅|座椅/.test(label)?'seat':'repairs'
+    return glyph(name,'v-icon')
+  }
   function home(owner,role,root){
     const d=owner.data, banner=q('.home-welcome')
     if(!banner)return
@@ -81,7 +100,7 @@ const mobileScreens = (() => {
     all('.service').forEach((el,i)=>{
       const label=q('.service-label',el)
       const kind=['repairs','aid','notices','map'].find(key=>el.classList.contains(key))
-      const icon=kind==='aid'?({office:'review',worker:'clock'})[role]||kind:kind
+      const icon=({office:{repairs:'review',aid:'shield'},resident:{notices:'bell',map:'layers'},worker:{aid:'clock',notices:'bell'}})[role]?.[kind]||kind
       q('.service-icon-wrap',el)?.append(glyph(icon))
       if(label && names[role]?.[i]){const name=names[role][i];el.setAttribute('aria-label',label.textContent);text(label,name)}
     })
@@ -122,7 +141,7 @@ const mobileScreens = (() => {
       const row=button('','v-order',go('repair-detail/index?id='+item.id))
       const copy=note(item.body||'公共设施报修','grow strong')
       copy.append(note(item.place,'small muted'),note(item.steps?.[0]?.time||'','small muted'))
-      row.append(item.photos?.[0]?photo(item.photos[0],'v-thumbnail'):glyph('repairs','v-icon'),copy,note(item.label||({assigned:'待开始',working:'维修中',waiting:'待受理'})[item.state],'badge '+item.state))
+      row.append(item.photos?.[0]?photo(item.photos[0],'v-thumbnail'):faultIcon(item),copy,note(item.label||({assigned:'待开始',working:'维修中',waiting:'待受理'})[item.state],'badge '+item.state))
       if(worker)row.append(note(item.state==='working'?'填写维修结果':'查看并开始维修','v-open'))
       host.append(row)
     }
@@ -131,7 +150,14 @@ const mobileScreens = (() => {
     const area=q('.me-links'), selector=q('.class-switch'), settings=all('.me-links').at(-1)
     if(!area)return
     if(selector&&settings)settings.append(selector)
-    const icons={repairs:'repairs',aid:'aid',registered:'registered',clubs:'clubs',moderation:'review',notice:'notices','resident-invites':'invite'}
+    const icons={repairs:role==='office'?'review':'repairs',aid:'aid',registered:'registered',clubs:'layers',moderation:'shield',notice:'notices','resident-invites':'qr'}
+    const clubs=q('[data-name=clubs]'),calendar=q('[data-name=registered]')
+    if(clubs&&calendar)calendar.before(clubs)
+    for(const row of all('.menu-row',settings||root)){
+      if(q('.large-switch',row))row.prepend(glyph('font','v-menu-icon'))
+      else if(row.textContent.includes('隐私'))row.prepend(glyph('shield','v-menu-icon'))
+    }
+    if(selector)selector.prepend(glyph('clubs','v-menu-icon'))
     for(const image of all('.me-links .menu-icon,.me-links .menu-calendar')){
       const name=icons[image.closest('[data-name]')?.dataset.name]
       if(name)image.replaceWith(glyph(name,'v-menu-icon'))
@@ -143,8 +169,8 @@ const mobileScreens = (() => {
     }
     if(role==='worker'){
       menu('任务记录','repairs/index?filter=closed','clock')
-      menu('社区通知','notices/index','notices')
-      menu('设施查询','map/index','map')
+      menu('社区通知','notices/index','bell')
+      menu('设施查询','map/index','layers')
       text(q('[data-name=repairs] .grow'),'维修任务')
     }
     const logout=button('退出登录','v-logout',()=>dialog({title:'退出登录？',content:'退出后需要重新登录。',confirmText:'退出登录',success:async({confirm})=>{
@@ -153,6 +179,7 @@ const mobileScreens = (() => {
         if(r.ok){location.href='/login';return}}catch{}
       toast('退出失败，请稍后重试')
     }}))
+    logout.prepend(glyph('logout','v-menu-icon'))
     root.append(logout)
   }
   function orders(owner,role,root){
@@ -176,7 +203,7 @@ const mobileScreens = (() => {
       const copy=note(t.body||'公共设施故障','grow strong')
       copy.append(note(t.place,'small muted'))
       if(!resident)copy.append(note(t.steps?.[0]?.time||'','small muted'))
-      b.append(resident?glyph('repairs','v-icon'):avatar(),copy,note(t.label,'badge '+t.state))
+      b.append(resident?faultIcon(t):avatar(),copy,note(t.label,'badge '+t.state))
       if(role==='worker'){
         if(t.photos?.length)b.append(photo(t.photos[0],'v-wide'))
         b.append(note('查看任务 ›','v-task-action'))
@@ -192,7 +219,7 @@ const mobileScreens = (() => {
   function repair(owner){
     const d=owner.data
     if(!d.order)return
-    q('.detail-summary .repair-icon')?.replaceWith(glyph('repairs','v-icon'))
+    q('.detail-summary .repair-icon')?.replaceWith(faultIcon(d.order))
     if(d.canConfirm)title('确认维修结果')
     const status=q('.resident-status'), detail=q('.resident-detail-section')
     if(status&&detail){
@@ -230,9 +257,13 @@ const mobileScreens = (() => {
   }
   function form(d,root){
     root.dataset.kind=d.kind
+    if(d.kind==='notice'){
+      q('.notice-document-row')?.prepend(glyph('file'))
+      for(const item of all('.result-option'))item.setAttribute('aria-pressed',String(item.classList.contains('chosen')))
+    }
     if(d.kind==='profile'){
       const member=q('.member-fields')
-      if(member){member.before(avatar());const address=q('.profile-address');if(address)member.append(address)}
+      if(member){const portrait=avatar();portrait.classList.add('v-profile-photo');member.before(portrait);const address=q('.profile-address');if(address)member.append(address)}
     }
     if(d.kind==='result'&&d.order){
       q('.order-note')?.remove()
@@ -291,7 +322,22 @@ const mobileScreens = (() => {
       head.append(avatar(),note(el.matches('.important-notice')?'重要通知':'日常通知','badge'))
       el.prepend(head)
     }
-    if(path==='map')text(q('.map-example'),'示例位置 · 仅供体验')
+    if(path==='activities'){
+      for(const row of all('.joined-group-row')){
+        const exit=q('.joined-group-exit',row)
+        if(exit){text(exit,'•••');exit.title='管理小组'}
+      }
+      for(const el of all('.activity-info')){
+        const time=q('.activity-time',el),place=time?.nextElementSibling
+        if(time&&place?.matches('.summary')){
+          const meta=note('','v-activity-meta')
+          time.before(meta)
+          time.prepend(glyph('clock'));place.prepend(glyph('pin'));meta.append(time,place)
+        }
+      }
+    }
+    for(const file of all('.notice-document-link'))file.prepend(glyph('file'))
+    if(path==='map'){q('.map-search .green')?.replaceWith(glyph('search'));text(q('.map-example'),'示例位置 · 仅供体验')}
     if(path==='map')for(const [i,el] of all('.facility').entries()){
       const label=q('.grow',el)
       const location=d.items?.[i]?.location

@@ -379,3 +379,121 @@ body[data-screen] #native-page .page{
 @media(max-width:355px){
   body[data-screen] #native-page .page .date-pickers:has([data-key=expiryDate]){grid-template-columns:1fr}
 }
+
+/* UI 3.0 boards 02, 05–09 and profile detail */
+body[data-screen=me] #native-page .page.me{
+  & .profile-head{padding:14px 16px;gap:14px}
+  & .profile-head .grow{min-width:0;overflow-wrap:anywhere}
+  & .profile-head .avatar{width:60px;height:60px}
+  & .profile-head .profile-link{margin-left:auto;flex:0 0 30px}
+  & .me-links .menu-row,& .me-links .class-switch{gap:14px;min-height:50px}
+  & .class-switch:before{display:none}
+  & .class-switch .v-menu-icon{width:22px;height:22px;color:var(--blue)}
+  & .v-logout{display:flex;align-items:center;gap:14px;padding:14px}
+  & .v-logout svg{color:inherit;width:22px;height:22px}
+}
+body[data-screen] #native-page .page{
+  & .v-profile-photo.v-avatar{display:block;width:clamp(96px,28vw,120px);height:auto;aspect-ratio:1;margin:16px auto 24px}
+  & .map-search{border:0;border-radius:14px;display:flex;align-items:center;gap:8px;background:white}
+  & .map-search .v-glyph{width:21px;height:21px;color:var(--sub)}
+  & .map-search input{min-width:0}
+  & .facility-list .facility .v-glyph{width:28px;height:28px;stroke-width:1.65}
+  & .notice-document-link .v-glyph{width:20px;height:20px;color:var(--blue);margin-right:8px}
+  & .notice-document-link{display:flex;align-items:center;max-width:100%;text-align:left;padding:10px 12px;min-height:44px;border-radius:12px}
+  & .notice-document-link-name{flex:1;min-width:0;overflow-wrap:anywhere}
+  & .activity-row .activity-info .v-activity-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;margin:6px 0;color:var(--sub)}
+  & .v-activity-meta :is(.activity-time,.summary){display:flex;gap:5px;align-items:center;min-width:0;margin:0;font-size:.89em;color:var(--sub);font-weight:400}
+  & .v-activity-meta .v-glyph{width:16px;height:16px;color:currentColor}
+  & .activity-row .attendance{display:block;font-size:.8em;line-height:1.4;color:var(--sub);margin-top:4px}
+  & .activity-row .attendance progress{display:none}
+  & .activity-row .activity-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  & .activity-row .activity-actions .grow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  & .activity-row .activity-actions .btn{border-radius:22px;padding:6px 20px}
+  & .activity-row .activity-actions .activity-status{font-size:.85em;color:var(--sub)}
+  & .joined-group-row .joined-group-exit{background:transparent;color:var(--sub);width:44px;padding:0;letter-spacing:2px}
+  & .joined-group-row .joined-group-activities{min-width:0;text-align:left}
+  & .joined-group-row .joined-group-link{font-size:.83em;color:var(--blue)}
+  & .joined-group-row .joined-group-image{width:54px;height:44px;border-radius:10px}
+  & .v-group .v-link{color:var(--blue);background:transparent}
+  & .v-group-line .v-join{background:transparent;color:var(--blue);padding-inline:6px}
+  & .v-group,& .v-group-line{margin:0;border-radius:0;padding:10px 14px}
+  & .v-group-line .v-group{padding:0}
+  & .v-section+:is(.v-group,.v-group-line){border-radius:16px 16px 0 0}
+  & :is(.v-group,.v-group-line):not(:has(+.v-group,+.v-group-line)){border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+  & .v-group+.v-group,& .v-group-line+.v-group-line{margin-top:0;border-top:1px solid var(--line)}
+  & .v-order:has(.badge.assigned) .v-open{color:var(--blue);background:white;border:1px solid var(--blue)}
+  & .v-order .v-wide{border-radius:12px}
+  & .v-order .v-task-action{justify-self:end;padding:8px 18px}
+  & .resident-status .badge.repaired{color:#a96304}
+  & .v-issued .h1{letter-spacing:.055em;overflow-wrap:anywhere;text-align:center}
+  & .v-issued .btn-main{border:1px solid var(--blue);background:white;color:var(--blue)}
+}
+body[data-screen=home] #native-page .page.home{
+  & .home-welcome{height:clamp(178px,51vw,238px)}
+  & .home-welcome:after{width:clamp(82px,25vw,116px);bottom:-4px}
+  & .home-welcome+.work-count{margin-top:-6px;position:relative}
+  & .home-section:not(.v-sr),& .v-section{min-height:46px;font-size:1.06em;font-weight:650;align-items:center}
+  & .service-grid{padding-block:10px;margin:12px 0 4px}
+  & .service-grid .service .service-icon-wrap{width:40px;height:40px;border-radius:13px}
+  & .service-grid .service .v-glyph{width:26px;height:26px;stroke-width:1.9}
+  & .service-grid button.service .service-label{margin-top:6px}
+  & .v-orders .v-order{margin:0 0 10px}
+  & .v-orders .v-order .v-thumbnail{width:64px;height:64px;border-radius:12px;object-fit:cover}
+  & .recent-activity .activity-picture{border-radius:12px}
+}
+body[data-screen] #native-page .page[data-kind=event]{
+  & .field:has(.date-pickers) .date-pickers{margin-top:0}
+  & .field:has(.date-pickers) .native-picker{min-width:0}
+}
+body[data-screen] #native-page .page[data-kind=notice]{
+  & .field:has(.date-pickers){margin-bottom:1px;border-radius:0;padding-block:12px}
+  & .field:has([data-key=startDate]){border-radius:16px 16px 0 0}
+  & .field:has([data-key=impact]){border-radius:0 0 16px 16px}
+  & .field:has([data-key=expiryDate]){border-radius:16px;margin-bottom:14px}
+}
+
+body[data-screen] #native-page .page{
+  & .v-detail .resident-status{grid-template-columns:56px minmax(0,1fr);justify-items:start}
+  & .v-detail .resident-status .inline-progress{grid-column:1/-1;font-size:.86em}
+  & :is(.v-detail,.detail-summary,.office-detail-heading) .inline-progress progress{display:none}
+  & .v-detail .resident-status .inline-progress{color:var(--sub);line-height:1.5}
+  & .v-order .v-icon,& .v-message .v-icon{stroke-width:1.8;background:var(--wash)}
+  & .v-section+.v-message,& .v-message+.v-message{margin:0;border-radius:0}
+  & .v-section+.v-message{border-top-left-radius:16px;border-top-right-radius:16px}
+  & .v-message+.v-message{border-top:1px solid var(--line)}
+  & .v-message:not(:has(+.v-message)){border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+  & .v-message .small{font-size:.82em}
+  &[data-kind=event] .event-fields>.field:nth-child(-n+3){border-radius:0;margin:0;border-bottom:1px solid var(--line);padding:12px 14px}
+  &[data-kind=event] .event-fields>.field:first-child{border-radius:16px 16px 0 0}
+  &[data-kind=event] .event-fields>.field:nth-child(3){border-radius:0 0 16px 16px;margin-bottom:14px;border:0}
+  &[data-kind=event] .event-fields>.field:nth-child(3){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  &[data-kind=event] .event-fields>.field:nth-child(3) .field-label{margin:0}
+  &[data-kind=event] .event-fields>.field:nth-child(3) .native-picker{flex:1;min-width:120px}
+  &[data-kind=event] .event-fields>.field:nth-child(3) .field-control{background:none;border:0;text-align:right;padding-inline:2px}
+  &[data-kind=event] .event-fields>.field:nth-child(3) .field-control.between{justify-content:flex-end;gap:6px}
+}
+body[data-screen=home] #native-page .page.home{
+  & .home-section:not(.v-sr){display:flex;align-items:center}
+  & .service-grid button.service{gap:5px}
+  & .service-grid button.service .service-label{margin-top:0}
+  & .v-section .v-link,& .home-section .activity-link{font-size:14px;color:var(--blue)}
+  & .home-welcome{border-radius:0}
+  & .work-count{padding-block:12px}
+}
+body[data-screen=repairs] #native-page:is([data-role=worker],[data-role=office]) .page,
+body[data-screen=notices] #native-page .page{
+  padding-top:72px;background-size:100% 94px;background-image:linear-gradient(180deg,transparent 50px,var(--paper) 94px),url(/assets/binhe-river.webp)
+}
+
+body[data-screen] #native-page .page[data-kind=notice]{
+  & .field:has(.result-choice){background:transparent;padding:0}
+  & .field:has(.result-choice)>.field-label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  & .field .result-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:4px;background:#e7ecf4;border-radius:14px}
+  & .result-choice .result-option{margin:0;min-height:44px;background:transparent;border:0;color:var(--ink);border-radius:11px}
+  & .result-choice .result-option.chosen{background:var(--blue);color:white;font-weight:600}
+  & .notice-document-row{display:flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:4px 10px;background:var(--paper)}
+  & .notice-document-row .v-glyph{width:20px;height:20px}
+  & .notice-document-name{flex:1;min-width:0;overflow-wrap:anywhere}
+  & .notice-document-remove{min-height:44px;color:var(--blue);padding:4px;flex:none}
+}
+body[data-screen] #native-page .page[data-kind=event] .event-fields>.field:nth-child(3) .native-picker .field-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
